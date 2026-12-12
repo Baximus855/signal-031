@@ -1,0 +1,53 @@
+'use strict';
+const root=self.registration.scope;
+const prefix='signal-031:'+root+':';
+const cacheId=prefix+'e3a41253ce9d31b4';
+const files=[
+  "Needle-Point.wav",
+  "Side-B.wav",
+  "dsp.js",
+  "fonts/BarlowCondensed_700Bold.ttf",
+  "fonts/BebasNeue_400Regular.ttf",
+  "fonts/Caveat_400Regular.ttf",
+  "fonts/DMMono_400Regular.ttf",
+  "fonts/DMSans_400Regular.ttf",
+  "fonts/DMSans_700Bold.ttf",
+  "fonts/barlow-condensed-LICENSE.txt",
+  "fonts/bebas-neue-LICENSE.txt",
+  "fonts/caveat-LICENSE.txt",
+  "fonts/dm-mono-LICENSE.txt",
+  "fonts/dm-sans-LICENSE.txt",
+  "icon-192.png",
+  "icon-512.png",
+  "index.html",
+  "ink.svg",
+  "install.js",
+  "manifest.webmanifest",
+  "maskable-512.png",
+  "needle.png",
+  "receiver.js",
+  "signal.svg",
+  "style.css"
+].map(f=>new URL(f,root).href);
+const list=new Set(files);
+const entry=new URL('index.html',root).href;
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+  const cache=await caches.open(cacheId);
+  await cache.addAll(files.map(f=>new Request(f,{cache:'reload'})));
+})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+  for(const k of await caches.keys())if(k.startsWith(prefix)&&k!==cacheId)await caches.delete(k);
+  await self.clients.claim();
+})()));
+self.addEventListener('fetch',e=>{
+  if(e.request.method!=='GET')return;
+  const u=new URL(e.request.url);
+  if(u.origin!==self.location.origin)return;
+  u.search='';u.hash='';
+  const key=u.href===root?entry:u.href;
+  if(!list.has(key))return;
+  e.respondWith((async()=>{
+    const cache=await caches.open(cacheId);
+    return (await cache.match(key))||fetch(e.request);
+  })());
+});

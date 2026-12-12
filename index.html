@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#09161b">
+<title>Signal 031 · A radio mystery</title>
+<meta name="description" content="An eight-second transmission from a forgotten lighthouse off Durban. A fictional radio mystery you can solve by sight or sound.">
+<meta name="application-name" content="Signal 031">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" href="signal.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/BebasNeue_400Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="needle.png" as="image">
+<link rel="preload" href="Needle-Point.wav" as="fetch" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="dsp.js" defer></script>
+<script src="receiver.js" defer></script>
+<script src="install.js" defer></script>
+</head>
+<body data-scene="0">
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="defs">
+<defs>
+<symbol id="mark" viewBox="0 0 42 36"><path d="M2 16v4M7 12v12m5-16v20m5-25v30m5-25v20m5-16v12m5-17v22m5-14v6" stroke-width="3.25" stroke-linecap="round"/></symbol>
+<symbol id="volume" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><path d="M12 11v5.4M12 7.5v.4" stroke-width="2.25"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke-linejoin="round" d="M6.5 4.5v15L19 12z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+<symbol id="radio" viewBox="0 0 24 24"><circle cx="12" cy="10" r="1.85" fill="currentColor"/><path d="M8.1 5.8a5.7 5.7 0 0 0 0 8.4m7.8 0a5.7 5.7 0 0 0 0-8.4M5.2 3a9.7 9.7 0 0 0 0 14m13.6 0a9.7 9.7 0 0 0 0-14M12 12l-3.4 9m6.8 0-3.4-9m-2.4 6h4.8"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s7.5-6.9 7.5-12a7.5 7.5 0 0 0-15 0c0 5.1 7.5 12 7.5 12Z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5.5 5.5L20 6"/></symbol>
+<symbol id="hint" viewBox="0 0 24 24"><path d="M9 17c0-3.6-4-4.7-4-9a7 7 0 1 1 14 0c0 4.3-4 5.4-4 9Zm1 4h4"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="retry" viewBox="0 0 24 24"><path d="M4 5v6h6M4 10a8.5 8.5 0 1 1 1 7"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><path d="M12 6.5V12l4 2.5"/></symbol>
+</defs></svg>
+<div id="scenery" aria-hidden="true">
+  <div id="art"><img src="needle.png" fetchpriority="high" alt="" id="coast"><div id="glow"></div></div>
+  <canvas id="weather"></canvas><div id="shade"></div>
+</div>
+<div id="shell">
+  <header>
+    <button id="brand" aria-label="Onyx, return to title"><svg viewBox="0 0 42 36"><use href="#mark"/></svg>ONYX</button>
+    <div class="tools">
+      <button type="button" id="sound" aria-pressed="true"><svg><use href="#volume"/></svg><span>Sound on</span></button>
+      <button type="button" class="circle" id="about" aria-label="Field notes and help" title="Field notes"><svg><use href="#info"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="scene cover" id="scene0">
+      <div class="kicker location"><i></i> <div>Durban<em>, South Africa</em></div> <span>/</span> 04:17 SAST</div>
+      <h1 tabindex="-1">Signal <b>031</b></h1>
+      <p class="deck">Needle Point’s radio was sold for scrap in 1996. This morning, someone used its call sign to broadcast eight seconds of rain.</p>
+      <div class="actions front">
+        <button class="primary start" id="start"><svg><use href="#play"/></svg><span>Tune in</span></button>
+        <button class="plain" id="how">How to play</button>
+      </div>
+      <p class="feedback" id="boot" role="status"></p>
+    </section>
+    <section id="scene1" hidden class="scene puzzle">
+      <div class="step">01 / 03 <span></span> Receiver</div>
+      <h2 tabindex="-1">Find the signal</h2>
+      <p class="intro">Three stations are on air. Needle Point signs on with <strong>two short notes and one long one.</strong> Drag the dial to find that rhythm.</p>
+      <div class="console">
+        <div class="display">
+          <div class="readout"><span><b id="mhz">95.0</b> MHz</span><div class="strength" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
+          <div class="trace"><canvas id="signalWave" aria-label="Signal waveform"></canvas><i class="cursor"></i></div>
+          <div class="caption"><span id="identity" aria-live="polite">Static</span><span>8.0 s</span></div>
+        </div>
+        <div class="control radioControl">
+          <button data-adjust="-1" aria-label="Tune down 0.1 MHz">−</button>
+          <div class="dial"><canvas id="ruler" aria-hidden="true"></canvas><input type="range" id="freq" min="880" max="1080" value="950" step="1" aria-label="Frequency in megahertz"></div>
+          <button data-adjust="1" aria-label="Tune up 0.1 MHz">+</button>
+        </div>
+      </div>
+      <p class="feedback" id="tip1" role="status"></p>
+      <div class="actions"><button class="primary" id="lock"><svg><use href="#radio"/></svg>Lock signal</button><button class="plain help"><svg><use href="#hint"/></svg>Hint</button></div>
+    </section>
+    <section id="scene2" hidden class="scene puzzle">
+      <div class="step">02 / 03 <span></span> Tape desk</div>
+      <h2 tabindex="-1">Cancel the rain</h2>
+      <p class="intro">The same thunderclap turns up on the last tape from 1996. <strong>Slide the old tape</strong> until the peaks line up. The desk subtracts it from today’s signal.</p>
+      <div class="console">
+        <div class="display">
+          <div class="caption"><span>Today</span><span class="liveVal" id="rms">−12 dBFS</span></div>
+          <div class="trace twin"><canvas id="nowWave" aria-label="Today’s waveform"></canvas><i class="cursor"></i></div>
+          <div class="caption lower"><span>Archive / 1996</span><span id="offset">+0 ms</span></div>
+          <div class="trace twin"><canvas id="oldWave" aria-label="Archive waveform"></canvas><i class="cursor"></i></div>
+        </div>
+        <div class="control delayControl">
+          <button data-adjust="-10" aria-label="Move the archive 10 milliseconds earlier">−</button>
+          <div class="dial"><canvas id="msRuler" aria-hidden="true"></canvas><input type="range" id="delay" min="-500" max="500" value="0" step="10" aria-label="Archive delay in milliseconds"></div>
+          <button data-adjust="10" aria-label="Move the archive 10 milliseconds later">+</button>
+        </div>
+      </div>
+      <p class="feedback" id="tip2" role="status"></p>
+      <div class="actions"><button class="primary" id="extract">Isolate signal</button><button class="plain help"><svg><use href="#hint"/></svg>Hint</button></div>
+    </section>
+    <section id="scene3" hidden class="scene puzzle">
+      <div class="step">03 / 03 <span></span> Signal analysis</div>
+      <h2 tabindex="-1">Read the rain</h2>
+      <p class="intro">The weather’s gone. The faint hiss left behind has a signature. <strong>Change the view</strong> to read the name below the message.</p>
+      <div class="console analyser">
+        <div class="display">
+          <div class="trace large"><canvas id="recovered" aria-label="Isolated signal"></canvas><i class="cursor"></i></div>
+          <div class="caption"><span id="unit">Amplitude</span><span>8.0 s</span></div>
+        </div>
+        <div class="switches"><button aria-pressed="true" data-show="wave">Waveform</button><button aria-pressed="false" data-show="spec">Spectrogram</button></div>
+      </div>
+      <p class="feedback" id="tip3" role="status"></p>
+      <form id="sign">
+        <input id="name" placeholder="Signature" aria-label="Name signed below the message" autocapitalize="characters" autocomplete="off" maxlength="30" required>
+        <button type="submit" class="primary">Verify</button>
+        <button type="button" class="plain help" aria-label="Hint"><svg><use href="#hint"/></svg><span>Hint</span></button>
+      </form>
+    </section>
+    <section id="scene4" hidden class="scene puzzle done">
+      <div class="step"><svg><use href="#check"/></svg> Signal recovered</div>
+      <h2 tabindex="-1">Thank you, user.</h2>
+      <p class="note">You have now activated Skynet.</p>
+      <p class="satire">*laughing in satire*</p>
+      <div class="console print"><div class="display"><div class="trace large"><canvas id="keepsake" aria-label="A lighthouse in the recovered sound: Thank you, user. You activated Skynet."></canvas></div></div></div>
+      <p class="after">Every bright mark in that image is a real tone hidden inside the rain. The transmitter is yours now. Hide a message of your own.</p>
+      <div class="actions"><button class="primary" id="make"><svg><use href="#mark"/></svg>Make a signal</button><button class="plain" id="showProof">Check my work</button><button class="plain" id="sideB"><svg><use href="#play"/></svg>Side B</button></div>
+    </section>
+    <section id="scene5" hidden class="scene puzzle studio">
+      <div class="step"><svg><use href="#radio"/></svg> Signal studio</div>
+      <h2 tabindex="-1">Write in sound</h2>
+      <p class="intro">Type a message and sign it. This preview is read back from the sound you create. Everything stays on your device.</p>
+      <div class="fields">
+        <label>First line<input id="line1" autocomplete="off" maxlength="14" value="OVER TO"></label>
+        <label>Second line<input id="line2" autocomplete="off" maxlength="14" value="YOU."></label>
+        <label>Signature<input id="author" autocomplete="off" maxlength="10" value="031"></label>
+      </div>
+      <div class="console print"><div class="display"><div class="trace large"><canvas id="created" aria-label="Spectrogram of your message"></canvas><i class="cursor"></i></div></div></div>
+      <div class="actions"><button class="primary" id="save"><svg><use href="#download"/></svg>Save WAV</button><button class="plain" id="playMine"><svg><use href="#play"/></svg><span>Listen</span></button><button class="plain" id="readMine">Read a WAV</button></div>
+      <p class="feedback" id="tip5" role="status"></p>
+      <p class="fine">The stereo WAV pairs your rainy message on the left with the original weather on the right. Use <b>Read a WAV</b> to reveal it again.</p>
+    </section>
+  </main>
+  <footer>
+    <div class="coverFoot"><svg><use href="#clock"/></svg> A 3-minute radio mystery <span></span> Fiction</div>
+    <div id="footSteps" hidden><button class="back plain" id="back">Back</button><span class="progress" aria-hidden="true"><i></i><i></i><i></i></span><button class="plain" id="reset">Restart</button></div>
+    <div class="stationID" aria-hidden="true"><span class="stripes"></span> NP &nbsp;/&nbsp; 031</div>
+  </footer>
+</div>
+<dialog id="modal" aria-labelledby="modalTitle">
+  <div class="inner">
+    <button class="circle" id="dismiss" aria-label="Close"><svg><use href="#close"/></svg></button>
+    <div class="step">Onyx <span></span> Field notes</div>
+    <h2 id="modalTitle">How to play</h2>
+    <div id="notes"></div>
+    <button class="primary" id="ok">Got it</button>
+  </div>
+</dialog>
+<noscript>This radio needs JavaScript to analyse the audio. You can also <a href="Needle-Point.wav">download the recording</a>.</noscript>
+</body>
+</html>

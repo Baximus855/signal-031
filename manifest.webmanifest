@@ -1,0 +1,36 @@
+{
+  "name": "Signal 031",
+  "short_name": "Signal 031",
+  "id": "./",
+  "scope": "./",
+  "start_url": "./",
+  "lang": "en-ZA",
+  "description": "Solve a radio mystery off the Durban coast and write your own postcards in sound.",
+  "display": "standalone",
+  "theme_color": "#09161b",
+  "background_color": "#09161b",
+  "categories": [
+    "games",
+    "entertainment"
+  ],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
