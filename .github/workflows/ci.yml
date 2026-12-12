@@ -1,0 +1,33 @@
+name: Static PWA Audit
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Validate JS syntax and manifest JSON
+        run: |
+          node --check dsp.js
+          node --check receiver.js
+          node --check install.js
+          node --check sw.js
+          node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest', 'utf8'))"
+      - name: Verify no external scripts or trackers
+        run: |
+          python3 -c "
+          import pathlib, re
+          for f in ['index.html', 'receiver.js', 'dsp.js', 'install.js', 'sw.js']:
+              txt = pathlib.Path(f).read_text()
+              urls = [u for u in re.findall(r'https?://[^\s"\x27<>]+', txt) if 'w3.org' not in u and '[x.com/OnyxAudit](https://x.com/OnyxAudit)' not in u]
+              assert not urls, f'Unexpected external URL in {{f}}: {{urls}}'
+          print('Static audit passed.')
+          "
