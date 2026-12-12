@@ -6,7 +6,7 @@ Contributions, audio-DSP improvements, and bug reports are welcome.
 
 1. Clone the repository:
 
-       git clone [https://github.com/Baximus855/signal-031.git](https://github.com/Baximus855/signal-031.git)
+       git clone https://github.com/Baximus855/signal-031.git
        cd signal-031
 
 2. Serve locally over HTTP (required for Web Audio and Service Worker testing):

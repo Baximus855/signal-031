@@ -27,7 +27,7 @@ jobs:
           import pathlib, re
           for f in ['index.html', 'receiver.js', 'dsp.js', 'install.js', 'sw.js']:
               txt = pathlib.Path(f).read_text()
-              urls = [u for u in re.findall(r'https?://[^\s"\x27<>]+', txt) if 'w3.org' not in u and '[x.com/OnyxAudit](https://x.com/OnyxAudit)' not in u]
+              urls = [u for u in re.findall(r'https?://[^\s"\x27<>]+', txt) if 'w3.org' not in u and 'https://x.com/OnyxAudit' not in u]
               assert not urls, f'Unexpected external URL in {{f}}: {{urls}}'
           print('Static audit passed.')
           "
