@@ -261,7 +261,7 @@ function startOver(){
   view='wave';hints=[0,0,0,0];decodedMap=null;
   go(0)
 }
-E('brand').addEventListener('click',()=>{if(stage)go(0);else showNotes()});
+E('brand').addEventListener('click',()=>window.open('https://x.com/OnyxAudit','_blank','noopener'));
 E('back').onclick=()=>{if(stage>0)go(stage-1)};
 E('reset').onclick=()=>{if(stage===1)startOver();else askRestart()};
 E('start').onclick=async()=>{
