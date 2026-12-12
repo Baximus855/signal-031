@@ -15,7 +15,7 @@ body[data-scene="0"] #shade{opacity:.55}
 header,footer,.tools,.kicker,.actions,.step,form,.coverFoot,.stationID,.progress,#footSteps,.caption,.readout,.control,.strength,.fields,.switches{display:flex;align-items:center}
 header,footer{justify-content:space-between;flex:none}header{padding-top:max(26px,4.1vh,env(safe-area-inset-top));z-index:1}
 #brand{font-size:1.22rem;letter-spacing:.195em;font-weight:700;gap:10px;color:var(--cream)}#brand svg{height:36px;width:42px;color:var(--red)}
-.tools{gap:10px}.tools button,.circle{border:1px solid #ece2c454;background:#09171ab0;color:#fff3d8;backdrop-filter:blur(9px);border-radius:40px;font-size:.92rem}#sound{padding:0 17px}.circle{width:44px;height:44px}.circle svg{width:22px;height:22px}
+.tools{gap:10px}.tools button,.circle{border:1px solid #ece2c454;background:#09171ab0;color:#fff3d8;backdrop-filter:blur(9px);border-radius:40px;font-size:.92rem}#sound{white-space:nowrap;padding:0 17px}.circle{width:44px;height:44px}.circle svg{width:22px;height:22px}
 main{flex:1;display:flex;align-items:center;padding:33px 0 42px}.scene{width:100%;animation:arrive .5s cubic-bezier(.12,.63,.21,1) both}
 @keyframes arrive{from{opacity:.15;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 .kicker,.step,.coverFoot,.stationID,.progress,.caption,.readout,.fields label,.lower,.control,.feedback,.fine b{font:400 .88rem/1.35 var(--mono);text-transform:uppercase;letter-spacing:.09em}
