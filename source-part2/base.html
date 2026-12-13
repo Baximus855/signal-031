@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06161c">
+<meta name="description" content="Walk the breakwater at Needle Point. A pixel adventure in three puzzles, full of rain, brass and impossible echoes.">
+<title>Signal 031 · Part II · The Light Below</title>
+<style>%%CSS%%</style>
+</head>
+<body>
+<div class="shell">
+<header>
+  <button class="brand" id="title" title="Chapter menu" aria-label="Chapter menu"><svg viewBox="0 0 20 18" class="logo"><path d="M0 8h2v3H0zm3-3h2v9H3zm3-3h2v15H6zm3 3h2v9H9zm3 2h2v5h-2zm3-5h2v15h-2zm3 5h2v5h-2z"/></svg><span>SIGNAL <b>031</b></span></button>
+  <h1><span>II</span> The light below</h1>
+  <nav>
+    <button id="audio" title="Sound" aria-label="Turn sound on"></button>
+    <button id="bag" title="Inventory (I)" aria-label="Inventory"></button>
+    <button id="menu" title="Menu and hints" aria-label="Menu and hints"></button>
+  </nav>
+</header>
+<main>
+ <section id="world" aria-label="Walkable scene">
+  <canvas id="land" width="480" height="216" role="img" aria-label="A stormy coast at dawn"></canvas>
+  <div id="targets"></div>
+  <div id="intro" aria-hidden="true"></div>
+ </section>
+ <div class="strip">
+  <div id="roomStatus"><span class="beacon"></span><h2 id="place">Breakwater</h2><div id="stages" aria-label="Puzzle progress"></div></div>
+  <div class="ticker" id="readout" role="status" aria-live="polite"></div>
+ </div>
+ <footer>
+    <div class="dpad">
+     <button class="key" id="west" aria-label="Walk left"></button>
+     <button class="key" id="east" aria-label="Walk right"></button>
+    </div>
+    <button class="key" id="type" aria-label="Text adventure commands" title="Type a command (/)"><b>&gt;_</b><span>Command</span></button>
+    <button class="key" id="act"><span>Look</span></button>
+ </footer>
+</main>
+<div class="under"><span id="movesHelp">A / D &nbsp; Walk &nbsp;&nbsp; · &nbsp;&nbsp; E &nbsp; Interact &nbsp;&nbsp; · &nbsp;&nbsp; / &nbsp; Command</span><button id="hintBtn">Hint <span>?</span></button></div>
+</div>
+<dialog id="dialog" aria-labelledby="panelName"><div id="sheet">
+ <div class="eyebrow"><span id="kind"></span><button id="exitPanel" aria-label="Close"></button></div>
+ <h2 id="panelName"></h2>
+ <div id="panel"></div>
+</div></dialog>
+<noscript>Enable JavaScript to play The Light Below.</noscript>
+<script>
+(function(){
+'use strict';
+%%ENGINE%%
+%%ART%%
+%%AUDIO%%
+%%PLAY%%
+})();
+</script>
+</body></html>

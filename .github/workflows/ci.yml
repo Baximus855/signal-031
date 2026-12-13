@@ -14,13 +14,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Validate JS syntax and manifest JSON
+      - name: Validate JS syntax, manifest JSON, and Part II puzzle suite
         run: |
           node --check dsp.js
           node --check receiver.js
           node --check install.js
           node --check sw.js
           node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest', 'utf8'))"
+          node -e "$(cat source-part2/logic.js source-part2/tests.js)"
           python3 - <<'EOF'
           import pathlib, re, subprocess, tempfile
           html = pathlib.Path('part2.html').read_text(encoding='utf-8')
@@ -33,13 +34,24 @@ jobs:
           subprocess.run(['node', '--check', tmp], check=True)
           pathlib.Path(tmp).unlink()
           EOF
-      - name: Verify no external scripts or trackers
+      - name: Verify Service Worker cache hash and no external scripts or trackers
         run: |
           python3 - <<'EOF'
-          import pathlib, re
+          import hashlib, json, pathlib, re
+          sw = pathlib.Path('sw.js').read_text(encoding='utf-8')
+          manifest = json.loads(re.search(r'const files=(\[.*?\])\.map', sw, re.S).group(1))
+          h = hashlib.sha256()
+          for f in manifest:
+              p = pathlib.Path(f)
+              assert p.exists(), f'Missing precached asset: {f}'
+              h.update(f.encode())
+              h.update(p.read_bytes())
+          expected = h.hexdigest()[:16]
+          actual = re.search(r"const cacheId=prefix\+'([a-f0-9]+)';", sw).group(1)
+          assert actual == expected, f'sw.js cacheId mismatch: {actual} != {expected}'
           for f in ['index.html', 'part2.html', 'receiver.js', 'dsp.js', 'install.js', 'sw.js']:
               txt = pathlib.Path(f).read_text(encoding='utf-8')
-              urls = [u for u in re.findall(r'''https?://[^\s"'<>]+''', txt) if 'w3.org' not in u and 'https://x.com/OnyxAudit' not in u]
+              urls = [u for u in re.findall(r'''https?://[^\s"'<>]+''', txt) if 'w3.org' not in u and '[https://x.com/OnyxAudit](https://x.com/OnyxAudit)' not in u]
               assert not urls, f'Unexpected external URL in {f}: {urls}'
-          print('Static audit passed.')
+          print(f'Static audit passed ({len(manifest)} cached assets, cacheId={actual}).')
           EOF
