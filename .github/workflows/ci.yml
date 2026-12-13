@@ -51,7 +51,7 @@ jobs:
           assert actual == expected, f'sw.js cacheId mismatch: {actual} != {expected}'
           for f in ['index.html', 'part2.html', 'receiver.js', 'dsp.js', 'install.js', 'sw.js']:
               txt = pathlib.Path(f).read_text(encoding='utf-8')
-              urls = [u for u in re.findall(r'''https?://[^\s"'<>]+''', txt) if 'w3.org' not in u and '[https://x.com/OnyxAudit](https://x.com/OnyxAudit)' not in u]
+              urls = [u for u in re.findall(r'''https?://[^\s"'<>]+''', txt) if 'w3.org' not in u and 'https://' + 'x.com/OnyxAudit' not in u]
               assert not urls, f'Unexpected external URL in {f}: {urls}'
           print(f'Static audit passed ({len(manifest)} cached assets, cacheId={actual}).')
           EOF
