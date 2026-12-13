@@ -1,7 +1,7 @@
 'use strict';
 const root=self.registration.scope;
 const prefix='signal-031:'+root+':';
-const cacheId=prefix+'786a82bcf71e841b';
+const cacheId=prefix+'580e3e47519a8d23';
 const files=[
   "Needle-Point.wav",
   "Side-B.wav",

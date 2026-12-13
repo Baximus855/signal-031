@@ -36,7 +36,7 @@ Serve locally over HTTP (required for Web Audio and Service Worker testing):
 python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
-Open `[http://127.0.0.1:8080](http://127.0.0.1:8080)` (Part I) or `[http://127.0.0.1:8080/part2.html](http://127.0.0.1:8080/part2.html)` (Part II).
+Open `http://127.0.0.1:8080` (Part I) or `http://127.0.0.1:8080/part2.html` (Part II).
 
 To rebuild `part2.html` and run the Part II puzzle test suite after editing files in `source-part2/`:
 

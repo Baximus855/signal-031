@@ -17,7 +17,7 @@ cd signal-031
 python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
-3. Open `[http://127.0.0.1:8080](http://127.0.0.1:8080)` (Part I) or `[http://127.0.0.1:8080/part2.html](http://127.0.0.1:8080/part2.html)` (Part II) in your browser.
+3. Open `http://127.0.0.1:8080` (Part I) or `http://127.0.0.1:8080/part2.html` (Part II) in your browser.
 
 ## Editing Part II (`source-part2/`)
 
