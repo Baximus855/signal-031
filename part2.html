@@ -1556,7 +1556,10 @@ function ending(){
  S.sent=true;save();
  if(audioOn&&context&&context.state==='suspended'&&!document.hidden)context.resume().then(chime).catch(()=>{});
  else chime();
- show('<div class="terminal">SENT       12 DEC 1996   04:17\nRECEIVED   12 DEC 2026   04:17\n\nRECEIVER   YOURS</div><p>The three notes. The rain. Even the thunderclap.</p><p><strong>You just sent yourself the recording that started all this.</strong></p><p>Then the printer feeds out one more line.</p><div class="note">&gt; SOMEONE HAS GONE EAST.</div>'+row(primary('Keep exploring',close),btn('Replay',sendTape))+'<p class="credit">For Will Crowther, with thanks to Don Woods. Every cave starts with a word.</p>');
+ show('<div class="terminal">SENT       12 DEC 1996   04:17\nRECEIVED   12 DEC 2026   04:17\n\nRECEIVER   YOURS</div><p>The three notes. The rain. Even the thunderclap.</p><p><strong>You just sent yourself the recording that started all this.</strong></p><p>Then the printer feeds out one more line.</p><div class="note">&gt; SOMEONE HAS GONE EAST.</div>'+row(primary('Keep exploring',close),btn('Replay',sendTape))+
+  '<p class="credit">For Will Crowther,<br>with thanks to Don Woods.</p>'+
+  '<p class="credit">Special thanks to Dr Dennis G. Jerz for helping me trace the story of <em>Adventure</em>, and to Will’s daughters, Sandy and Laura, for our conversations.</p>'+
+  '<p class="credit"><em>Every cave starts with a word.</em></p>');
  say(placeText());refresh();renderWorld(now)
 }
 function begin(){
