@@ -1,7 +1,7 @@
 'use strict';
 const root=self.registration.scope;
 const prefix='signal-031:'+root+':';
-const cacheId=prefix+'e3a41253ce9d31b4';
+const cacheId=prefix+'786a82bcf71e841b';
 const files=[
   "Needle-Point.wav",
   "Side-B.wav",
@@ -25,6 +25,7 @@ const files=[
   "manifest.webmanifest",
   "maskable-512.png",
   "needle.png",
+  "part2.html",
   "receiver.js",
   "signal.svg",
   "style.css"
@@ -34,6 +35,7 @@ const entry=new URL('index.html',root).href;
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const cache=await caches.open(cacheId);
   await cache.addAll(files.map(f=>new Request(f,{cache:'reload'})));
+  await self.skipWaiting();
 })()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   for(const k of await caches.keys())if(k.startsWith(prefix)&&k!==cacheId)await caches.delete(k);

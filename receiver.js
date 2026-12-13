@@ -5,7 +5,9 @@ const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
 const {RATE,LEN,W,H}=DSP;
 const reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
 let stage=0,resumeAt=0,station=null,archive=null,original=null,staticNoise;
-let mastered,decodedMap,view='wave',solved=false,studioData;
+const part1Key='onyx.signal031.part1.v1';
+let mastered,decodedMap,view='wave',solved=false,part1Done=false,studioData;
+try{part1Done=localStorage.getItem(part1Key)==='solved'||!!localStorage.getItem('onyx.signal031.lightbelow.v1')}catch(e){}
 let sound=true,ac=null,out=null,voice=null,zero=0,pending=null;
 let hints=[0,0,0,0], busy=false, lastWord='';
 const stations=[909,968,1031];
@@ -314,9 +316,10 @@ E('sign').onsubmit=e=>{
   const name=E('name').value.toUpperCase().replace(/[^A-Z]/g,'');
   if(view!=='spec')return message(3,'Switch to the spectrogram to see the signature first.');
   if(name!=='SKYNET')return message(3,(name==='USER'||name==='ONYX')?'Look between the two lines at the bottom of the spectrogram.':'Look along the bottom of the spectrogram for a six-letter name.');
-  solved=true;go(4)
+  solved=true;part1Done=true;try{localStorage.setItem(part1Key,'solved')}catch(e){}go(4)
 };
 E('make').onclick=()=>go(5);
+if(E('part2'))E('part2').onclick=()=>{try{localStorage.setItem(part1Key,'solved')}catch(e){}location.href='./part2.html?from=radio'};
 const clues=[[],[
   'There are three little triangles above the scale. Try the one furthest to the right.',
   'Tune to 103.1 MHz. Check the three notes and lock the signal.'
@@ -343,7 +346,8 @@ function showNotes(){
     '<p>You can play in silence. The waveforms and captions carry every clue. Tap <strong>Hint</strong> once for a nudge and again for the answer.</p>'+
     '<p class="fine">Needle Point and its history are fictional. The audio is original. The receiver works directly on the recording.</p>'+
     '<p id="installNote" class="fine" aria-live="polite"></p><button class="plain" hidden id="installNow">Install Signal 031</button>'+
-    (solved?'<p><a id="goStudio" href="#">Open signal studio</a></p>':''),stage?'Resume':'Got it');
+    (solved?'<p><a id="goStudio" href="#">Open signal studio</a></p>':'')+
+    ((solved||part1Done)?'<p><a href="./part2.html?from=radio">Part II · The light below</a></p>':''),stage?'Resume':'Got it');
   if(window.showInstallInfo)window.showInstallInfo();
   if(E('goStudio'))E('goStudio').onclick=e=>{e.preventDefault();E('modal').close();go(5)}
 }

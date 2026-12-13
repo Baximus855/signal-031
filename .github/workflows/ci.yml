@@ -21,13 +21,25 @@ jobs:
           node --check install.js
           node --check sw.js
           node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest', 'utf8'))"
+          python3 - <<'EOF'
+          import pathlib, re, subprocess, tempfile
+          html = pathlib.Path('part2.html').read_text(encoding='utf-8')
+          assert '%%' not in html, 'Unresolved placeholder in part2.html'
+          m = re.search(r'<script>([\s\S]*?)</script>', html)
+          assert m, 'Missing script in part2.html'
+          with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False) as tf:
+              tf.write(m.group(1))
+              tmp = tf.name
+          subprocess.run(['node', '--check', tmp], check=True)
+          pathlib.Path(tmp).unlink()
+          EOF
       - name: Verify no external scripts or trackers
         run: |
-          python3 -c "
+          python3 - <<'EOF'
           import pathlib, re
-          for f in ['index.html', 'receiver.js', 'dsp.js', 'install.js', 'sw.js']:
-              txt = pathlib.Path(f).read_text()
-              urls = [u for u in re.findall(r'https?://[^\s"\x27<>]+', txt) if 'w3.org' not in u and 'https://x.com/OnyxAudit' not in u]
-              assert not urls, f'Unexpected external URL in {{f}}: {{urls}}'
+          for f in ['index.html', 'part2.html', 'receiver.js', 'dsp.js', 'install.js', 'sw.js']:
+              txt = pathlib.Path(f).read_text(encoding='utf-8')
+              urls = [u for u in re.findall(r'''https?://[^\s"'<>]+''', txt) if 'w3.org' not in u and 'https://x.com/OnyxAudit' not in u]
+              assert not urls, f'Unexpected external URL in {f}: {urls}'
           print('Static audit passed.')
-          "
+          EOF
