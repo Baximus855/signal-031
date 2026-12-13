@@ -222,7 +222,7 @@ function recovered(show){
   if(spec){
     if(!decodedMap)decodedMap=DSP.spectrum(mastered);
     plot(c,decodedMap);
-    c.setAttribute('aria-label','A lighthouse. The sound reads Thank you, user. You activated Skynet.');
+    c.setAttribute('aria-label','A lighthouse. The sound reads Thank you, user. You activated ONYX.');
     E('unit').textContent='0.78–5.16 kHz';
   }else{
     waveform('recovered',mastered,'#95e3c8',31);
@@ -315,7 +315,7 @@ E('sign').onsubmit=e=>{
   e.preventDefault();
   const name=E('name').value.toUpperCase().replace(/[^A-Z]/g,'');
   if(view!=='spec')return message(3,'Switch to the spectrogram to see the signature first.');
-  if(name!=='SKYNET')return message(3,(name==='USER'||name==='ONYX')?'Look between the two lines at the bottom of the spectrogram.':'Look along the bottom of the spectrogram for a six-letter name.');
+  if(name!=='ONYX')return message(3,(name==='USER'||name==='SKYNET')?'Look between the two lines at the bottom of the spectrogram.':'Look along the bottom of the spectrogram for a four-letter name.');
   solved=true;part1Done=true;try{localStorage.setItem(part1Key,'solved')}catch(e){}go(4)
 };
 E('make').onclick=()=>go(5);
@@ -328,7 +328,7 @@ const clues=[[],[
   'Set the delay to +310 ms. The + and − keys move the tape by 10 ms.'
 ],[
   'A waveform shows how loud the sound gets. A spectrogram separates the pitches. Try that view.',
-  'The name between the two lines is SKYNET.'
+  'The name between the two lines is ONYX.'
 ]];
 $$('.help').forEach(b=>b.onclick=()=>message(stage,clues[stage][Math.min(1,hints[stage]++)]));
 
