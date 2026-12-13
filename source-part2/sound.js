@@ -1,4 +1,4 @@
-let context=null,mix=null,wind=null,windFilter=null,musicBeat=0,musicTime=0,radio=null,tapeBuffer=null,tapeLoading=null,radioToken=0;
+let context=null,mix=null,wind=null,windFilter=null,musicBeat=0,musicTime=0,radio=null,tapeBuffer=null,tapeLoading=null,radioToken=0,radioTimers=[],radioCleanup=null;
 let audioOn=true;
 try{audioOn=localStorage.getItem('031.ii.sound')!=='off'}catch(e){}
 const hz=n=>440*2**((n-69)/12);
@@ -27,7 +27,7 @@ function audioInit(){
  }catch(e){audioOn=false;updateSound()}
 }
 function score(t){
- if(!audioOn||!context||document.hidden)return;
+ if(!audioOn||!context||context.state!=='running'||document.hidden)return;
  const a=context;
  windFilter.frequency.setTargetAtTime([680+sin(t*1.4)*340,269,400][S.room],a.currentTime,.3);
  wind.gain.setTargetAtTime([.18,.065,.103][S.room],a.currentTime,.45);
@@ -53,6 +53,7 @@ function loadTape(){
  if(tapeBuffer)return Promise.resolve(tapeBuffer);
  if(!tapeLoading){
   const ac=context;
+  if(!ac)return Promise.reject(new Error('No audio'));
   tapeLoading=fetch('./Needle-Point.wav')
    .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()})
    .then(buf=>ac.decodeAudioData(buf))
@@ -61,22 +62,62 @@ function loadTape(){
  }
  return tapeLoading;
 }
-function sample(){
- if(!audioOn||!context)return;
+function sample(cb){
+ if(!audioOn){if(cb&&cb.onMuted)cb.onMuted();return}
+ if(!context)audioInit();
+ if(!context){if(cb&&cb.onMuted)cb.onMuted();return}
  stopRadio();
  const tok=++radioToken;
- loadTape().then(b=>{
+ const startNow=b=>{
   if(!audioOn||!context||tok!==radioToken)return;
-  if(context.state==='suspended')context.resume().catch(()=>{});
-  const playing=context.createBufferSource();
-  playing.buffer=b;playing.connect(mix);radio=playing;
-  playing.onended=()=>{if(radio===playing)radio=null};
-  playing.start();
- }).catch(()=>{
-  if(audioOn&&context&&!document.hidden&&tok===radioToken)[false,false,true].forEach((l,i)=>knock(l,i));
+  if(document.hidden){
+   const onVis=()=>{
+    if(document.hidden||tok!==radioToken)return;
+    document.removeEventListener('visibilitychange',onVis);
+    if(radioCleanup===clean)radioCleanup=null;
+    startNow(b);
+   };
+   const clean=()=>document.removeEventListener('visibilitychange',onVis);
+   radioCleanup=clean;
+   document.addEventListener('visibilitychange',onVis);
+   return;
+  }
+  const launch=()=>{
+   if(!audioOn||!context||document.hidden||tok!==radioToken)return;
+   const playing=context.createBufferSource();
+   playing.buffer=b;playing.connect(mix);radio=playing;
+   const t0=context.currentTime;
+   playing.onended=()=>{if(radio===playing)radio=null;if(cb&&cb.onEnded&&tok===radioToken)cb.onEnded()};
+   playing.start();
+   if(cb&&cb.onStart)cb.onStart(b.duration||8,t0);
+  };
+  if(context.state==='suspended')context.resume().then(launch).catch(()=>{if(cb&&cb.onFallback&&tok===radioToken)cb.onFallback()});
+  else launch();
+ };
+ loadTape().then(startNow).catch(()=>{
+  if(tok!==radioToken)return;
+  if(cb&&cb.onFallback)cb.onFallback();
+  if(!audioOn||!context)return;
+  [false,false,true].forEach((l,i)=>{
+   radioTimers.push(setTimeout(()=>{
+    if(audioOn&&context&&context.state==='running'&&!document.hidden&&tok===radioToken)knock(l,0);
+   },i*1000));
+  });
  });
 }
-function stopRadio(){radioToken++;if(radio){try{radio.stop()}catch(e){}radio=null}}
+function stopRadio(){
+ radioToken++;
+ while(radioTimers.length)clearTimeout(radioTimers.pop());
+ if(radioCleanup){radioCleanup();radioCleanup=null}
+ if(radio){try{radio.stop()}catch(e){}radio=null}
+}
+function ensureSound(){
+ if(audioOn)return false;
+ audioOn=true;audioInit();
+ if(context&&mix)mix.gain.setTargetAtTime(.57,context.currentTime,.02);
+ try{localStorage.setItem('031.ii.sound','on')}catch(e){}
+ updateSound();return true
+}
 function updateSound(){
  id('audio').innerHTML=icon(audioOn?'sound':'mute');id('audio').setAttribute('aria-label',audioOn?'Turn sound off':'Turn sound on');
  id('audio').setAttribute('aria-pressed',String(audioOn))

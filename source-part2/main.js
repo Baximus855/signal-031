@@ -50,7 +50,7 @@ function show(html,focus=''){
 function close(){
  clearTimeout(pendingTimer);clearInterval(sendingTimer);wSeq++;stopRadio();sceneName='';
  if(modal.open)modal.close();
- refresh();save()
+ refresh();fit();save()
 }
 modal.addEventListener('cancel',e=>{e.preventDefault();close()});
 id('exitPanel').onclick=close;
@@ -196,14 +196,19 @@ function change(room,x,dir){
  },quiet?0:185)
 }
 function cameraTarget(){
- if(S.room===0&&initial)return clamp(398-.72*view,0,W-view);
+ if(S.room===0&&initial){
+  let c=clamp(398-.72*view,0,W-view);
+  const p=rooms[0].items.find(i=>i[0]==='post');
+  if(p&&p[1]<c+view*.08)c=clamp(p[1]-view*.12,0,W-view);
+  return c;
+ }
  return clamp(walker-view*(S.facing>0?.40:.60),0,W-view)
 }
 function centerNow(){camReal=cameraTarget();cam=round(camReal)}
 let lastAppH=0;
 function fit(){
  if(!modal.open){const h=Math.round(window.innerHeight);if(h>200&&h!==lastAppH){lastAppH=h;document.documentElement.style.setProperty('--app-h',h+'px')}}
- const a=world.clientWidth,b=world.clientHeight;lastPins='';
+ const a=world.clientWidth,b=world.clientHeight;if(!a||!b)return;lastPins='';
  view=clamp(round(H*a/b),206,594);canvas.width=view;canvas.height=H;
  centerNow();pins();renderWorld(now);
  id('movesHelp').textContent=matchMedia('(pointer:coarse)').matches||innerWidth<761?'Tap a marker or hold a direction.':'A / D  Walk    ·    E  Interact    ·    /  Command';
@@ -290,6 +295,7 @@ function hook(){
  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearWalk();save();if(context)context.suspend().catch(()=>{})}else if(context&&audioOn)audioInit()});
  window.addEventListener('pagehide',save);
  window.addEventListener('resize',fit);
- if(window.ResizeObserver)new ResizeObserver(fit).observe(world)
+ if(window.ResizeObserver)new ResizeObserver(fit).observe(world);
+ if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{})
 }
 

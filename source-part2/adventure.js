@@ -84,15 +84,17 @@ function parse(text){
    const ob=choices[0];close();startWalk=performance.now();aim=ob[1]-d*15;say('You head '+(d===1?'east':'west')+' towards the '+itemName(ob).toLowerCase()+'.');return
  }
  if(q==='listen'&&S.room>0){printLog(S.room===1?'Running water. Underneath it a measured click.':'Something is counting seconds on the wrong side of the wall.');return}
- if(q==='take lamp'&&S.lamp){printLog('The lamp is already in your hand.');return}
- if(q==='use lamp'&&S.lamp&&S.room!==2){printLog('It burns steadily. You can take it down the hatch.');return}
+ if(/^(?:take|get|grab|pick up) (?:brass )?(?:lamp|lantern)$/.test(q)&&S.lamp){printLog('The lamp is already in your hand.');return}
+ if(/^use (?:brass )?(?:lamp|lantern)$/.test(q)&&S.lamp&&S.room!==2){printLog('It burns steadily. You can take it down the hatch.');return}
  if(q==='jump'){printLog('You hop. The keeper’s log is unlikely to record this.');return}
- if(/^(?:look|examine|inspect|use|check|x|l) compass$/.test(q)){
+ if(/^(?:(?:look|examine|inspect|use|check|x|l) )?compass$/.test(q)){
   printLog(S.magic?'The tiny brass compass warms in your palm. Its needle swings steadily east, towards the next cave.':'You do not have a compass.');
   return
  }
- const lookM=q.match(/^(?:look|examine|inspect|x|l) (.+)$/);
+ const lookM=q.match(/^(?:look|examine|inspect|check|x|l) (.+)$/);
  if(lookM){
+  if(S.lamp&&/^(?:brass )?lamp$|^lantern$/.test(lookM[1])){printLog('Your brass paraffin lamp burns steadily in your hand.');return}
+  if(S.room===1&&S.lamp&&/^(?:work)?bench$/.test(lookM[1])){printLog('The workbench holds only a faint ring of soot where the lamp sat.');return}
   const target=nameToKey(lookM[1]);
   if(target&&items().some(it=>it[0]===target)){
    const desc={
@@ -112,15 +114,18 @@ function parse(text){
    };
    printLog(desc[target]||describe());return
   }
-  if(lookM[1]==='lamp'&&S.lamp){printLog('Your brass paraffin lamp burns steadily in your hand.');return}
   if(/^(around|room|here)$/.test(lookM[1])){printLog(describe());return}
   printLog('You see nothing special about that here.');return
  }
- const basic={listen:'post',knock:'door',enter:'door',in:'door',inside:'door',out:'exit',down:'hatch',d:'hatch',descend:'hatch',up:'up',u:'up',climb:'up',read:S.room===2?'wall':S.room===1?'log':(current()?.[0]==='door'?'door':'post'),send:'relay'};
- const noun=q.replace(/^(?:go|walk|climb|enter|take|pick up|grab|get|open|turn|light|use|read|knock|ring|send|touch|check|operate|try) /,'');
+ if(/^read (?:brass )?(?:lamp|lantern)$/.test(q)){printLog('There is nothing written on the brass lamp.');return}
+ if(S.room===0&&S.open&&(q==='read door'||q==='read tower door'||(q==='read'&&current()?.[0]==='door'))){printLog('The heavy tower door stands ajar. A brass plate is screwed beside the knocker.');return}
+ const enterKey=S.room===2?'relay':'door';
+ const readKey=S.room===2?(current()?.[0]==='relay'&&S.lit?'relay':'wall'):S.room===1?'log':(current()?.[0]==='skiff'?'skiff':current()?.[0]==='door'?'door':'post');
+ const basic={listen:'post',knock:'door',enter:enterKey,in:enterKey,inside:enterKey,out:'exit',down:'hatch',d:'hatch',descend:'hatch',up:'up',u:'up',climb:'up',read:readKey,send:'relay'};
+ const noun=q.replace(/^(?:go|walk|climb|enter|take|pick up|grab|get|open|turn|light|use|read|knock|ring|send|touch|operate|try) /,'');
  let k=basic[q]||nameToKey(noun);
  if(q==='go down')k='hatch';if(q==='go up')k='up';
- if(q==='go inside'||q==='go in')k='door';
+ if(q==='go inside'||q==='go in')k=enterKey;
  if(q==='go outside'||q==='go out')k='exit';
  if(/^(use|open|take|get)$/.test(q)&&current())k=current()[0];
  if(k&&items().some(it=>it[0]===k)){walkTo(k);return}
@@ -136,29 +141,45 @@ function termParse(input){
  const q=input.trim().toUpperCase().replace(/\s+/g,' ');if(!q)return;
  printLog('\n> '+q);
  if(/^(SEND|SEND TAPE|SEND CALL|BROADCAST|TRANSMIT|TRANSMIT TAPE|USE TAPE|SEND SIGNAL)$/.test(q)){sendTape();return}
- if(/^(LISTEN|PLAY|PLAY TAPE|HEAR)$/.test(q)){stopRadio();sample();printLog('Rain against glass. A familiar three-note call. Eight seconds, exactly.');return}
+ if(/^(LISTEN|PLAY|PLAY TAPE|HEAR)$/.test(q)){const u=ensureSound();stopRadio();sample();printLog((u?'Sound on.\n':'')+'Rain against glass. A familiar three-note call. Eight seconds, exactly.');return}
  if(/^(LOOK|LOOK TAPE|READ|READ TAPE|EXAMINE TAPE|HELP|L)$/.test(q)){printLog('REEL 031 / RAIN / 00:08\nDESTINATION • NEEDLE POINT, 103.1 MHz\nType SEND TAPE to transmit.');return}
  if(q==='XYZZY'){printLog('You can hear someone drawing a map.');return}
  printLog('TRY LOOK, LISTEN OR SEND TAPE.')
 }
 function sendTape(){
  panelStart('sending','Sending tape','Needle Point · 1996');
- const start=performance.now();sample();
+ let mode='loading',dur=8,played=0,startCtx=0,lastWall=null,audioDone=false;
  show('<div class="terminal" id="history">> SEND TAPE\n\nCARRIER OPEN • 103.1 MHz</div><div class="progressTape"><i id="sentFill"></i></div>'+row(btn('Skip transmission',ending,'plain')));
+ sample({
+  onStart(d,t0){mode='audio';dur=d||8;startCtx=t0;played=0;lastWall=null},
+  onEnded(){audioDone=true},
+  onFallback(){mode='fallback';dur=8;lastWall=document.hidden?null:performance.now()},
+  onMuted(){mode='silent';dur=8;lastWall=document.hidden?null:performance.now()}
+ });
+ const lines=['RECORDER TURNING','FIRST NOTE · SHORT','SECOND NOTE · SHORT','THIRD NOTE · LONG','THIRD NOTE · LONG','RAIN ON THE GLASS','WAITING FOR REPLY','RECEIPT FOUND'];
  sendingTimer=setInterval(()=>{
-  let secs=(performance.now()-start)/1000;
-  if(secs>=8){ending();return}
+  if(sceneName!=='sending')return;
+  if(document.hidden){lastWall=null;return}
+  const nowMs=performance.now();
+  if(!audioOn&&(mode==='loading'||mode==='audio')){mode='silent';lastWall=nowMs}
+  if(mode==='audio'){
+   if(context&&context.state==='running')played=audioDone?dur:Math.max(played,context.currentTime-startCtx);
+  }else if(mode==='silent'||mode==='fallback'){
+   if(lastWall!==null)played+=(nowMs-lastWall)/1000;
+   lastWall=nowMs;
+  }
+  if(played>=dur){ending();return}
   if(!id('sentFill'))return;
-  id('sentFill').style.width=Math.floor(secs*12.5)+'%';
-  const n=Math.floor(secs);
-  const lines=['RECORDER TURNING','FIRST NOTE · SHORT','SECOND NOTE · SHORT','THIRD NOTE · LONG','THIRD NOTE · LONG','RAIN ON THE GLASS','WAITING FOR REPLY','RECEIPT FOUND'];
-  id('history').textContent='> SEND TAPE\n\n103.1 MHz    00:0'+n+' / 00:08\n\n'+lines[n]
+  id('sentFill').style.width=Math.min(100,Math.floor(played/dur*100))+'%';
+  const n=Math.min(7,Math.floor(played/dur*8));
+  id('history').textContent=mode==='loading'?'> SEND TAPE\n\nCARRIER OPEN • 103.1 MHz\n\nLOCKING SIGNAL...':'> SEND TAPE\n\n103.1 MHz    00:0'+n+' / 00:08\n\n'+lines[n];
  },70)
 }
 function ending(){
  panelStart('end','The other end','Signal 031 · Part II complete');
  S.sent=true;save();
- chime();
+ if(audioOn&&context&&context.state==='suspended'&&!document.hidden)context.resume().then(chime).catch(()=>{});
+ else chime();
  show('<div class="terminal">SENT       12 DEC 1996   04:17\nRECEIVED   12 DEC 2026   04:17\n\nRECEIVER   YOURS</div><p>The three notes. The rain. Even the thunderclap.</p><p><strong>You just sent yourself the recording that started all this.</strong></p><p>Then the printer feeds out one more line.</p><div class="note">&gt; SOMEONE HAS GONE EAST.</div>'+row(primary('Keep exploring',close),btn('Replay',sendTape))+'<p class="credit">For Will Crowther, with thanks to Don Woods. Every cave starts with a word.</p>');
  say(placeText());refresh();renderWorld(now)
 }

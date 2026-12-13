@@ -13,7 +13,7 @@ Every signal in Part I is processed locally in your browser from genuine 16 kHz 
 
 1. **Receiver (103.1 MHz):** Tune across three coastal transmissions and lock onto the Needle Point Lighthouse call sign (two short notes, one long note).
 2. **Tape Deck (+310 ms):** Align the 1996 archive storm track against today's broadcast. Inverting and summing the right channel at +310 ms (4,960 samples at 16 kHz) cancels the identical rain below -40 dBFS.
-3. **Signal Analysis:** Switch from waveform to linear spectrogram (1,024-sample Hann window, 10 ms hop, 300 to 5,100 Hz, 41 dB display floor) to read the hidden transmission and its signature.
+3. **Signal Analysis:** Switch from waveform to linear spectrogram (1,024-sample Hann window, 10 ms hop, 780 to 5,160 Hz (FFT bins 50–330: 781–5,156 Hz), 41 dB display floor) to read the hidden transmission and its signature.
 4. **Signal Studio:** Synthesize your own hidden spectrogram postcards into downloadable 8-second stereo WAV files using an in-browser inverse radix-2 FFT, and decode them back locally on your device.
 
 ## Part II: The Light Below (Pixel Adventure & Parser)
@@ -21,8 +21,8 @@ Every signal in Part I is processed locally in your browser from genuine 16 kHz 
 Unlocked from Part I's completion screen (and playable standalone at `part2.html`), Part II continues on foot across three rooms: the Breakwater, the Keeper's room, and the Tide cavern.
 
 - **Controls:** Tap scene markers, hold the on-screen direction keys, use keyboard shortcuts (`A`/`D`, `E`, `I`, `/`), or play via the built-in Colossal Cave style text parser (`LOOK`, `READ`, `TAKE`, `USE`, `GO INSIDE`, and classic cave words).
-- **Puzzles:** Reverse the lighthouse beacon echo lock, balance 4 litres across 5 L and 3 L rain counterweight tanks, align six mirrors on the light table, and transmit `Needle-Point.wav` from the cavern terminal.
-- **Zero-Dependency Build:** Compiled from `source-part2/` into a single self-contained `part2.html` that reuses the repo's local `Needle-Point.wav` and `fonts/DMMono_400Regular.ttf`.
+- **Puzzles:** Reverse the lighthouse beacon echo lock, balance 4 litres across 5 L and 3 L rain counterweight tanks, align six of the eight mirrors on the light table, and transmit `Needle-Point.wav` from the cavern terminal.
+- **Zero-Dependency Build:** Compiled from `source-part2/` into a single bundled `part2.html` (inlining CSS, JS, and `Breakwater.ttf`) alongside the repo's local `Needle-Point.wav` and `fonts/DMMono_400Regular.ttf`.
 
 ## Install on Phone (Offline Play)
 

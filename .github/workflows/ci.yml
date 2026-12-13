@@ -14,13 +14,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Validate JS, manifest, Part II tests, and reproducible build
+      - name: Validate JS, manifest, Part II puzzle suite, and reproducible build
         run: |
+          set -euo pipefail
           for f in dsp.js receiver.js install.js sw.js; do node --check "$f"; done
           node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest', 'utf8'))"
-          node -e "$(cat source-part2/logic.js source-part2/tests.js)"
           python3 - <<'EOF'
           import pathlib, re, subprocess, sys, tempfile
+          for req in ('source-part2/logic.js', 'source-part2/tests.js'):
+              assert pathlib.Path(req).is_file(), f'Missing test file: {req}'
+          suite = subprocess.run(
+              ['node', '-e', "const fs=require('fs');eval(fs.readFileSync('source-part2/logic.js','utf8')+'\\n'+fs.readFileSync('source-part2/tests.js','utf8'))"],
+              check=True, capture_output=True, text=True
+          )
+          assert suite.stdout.strip().startswith('Pass.') and '4 winning mirror arrangements' in suite.stdout, f'Unexpected test output: {suite.stdout!r}'
           committed = pathlib.Path('part2.html').read_bytes()
           with tempfile.NamedTemporaryFile(suffix='.html', delete=False) as tf:
               rebuilt = pathlib.Path(tf.name)
@@ -29,21 +36,39 @@ jobs:
               assert rebuilt.read_bytes() == committed, 'part2.html out of sync with source-part2/'
           finally:
               rebuilt.unlink(missing_ok=True)
-          html = committed.decode('utf-8')
-          assert '%%' not in html, 'Unresolved placeholder in part2.html'
-          m = re.search(r'<script>([\s\S]*?)</script>', html)
-          assert m, 'Missing script in part2.html'
-          with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False) as tf:
-              tf.write(m.group(1)); tmp = tf.name
-          subprocess.run(['node', '--check', tmp], check=True)
-          pathlib.Path(tmp).unlink()
+          for page in ('index.html', 'part2.html'):
+              html = pathlib.Path(page).read_text(encoding='utf-8')
+              if page == 'part2.html':
+                  assert '%%' not in html, 'Unresolved placeholder in part2.html'
+              scripts = [m.group(2) for m in re.finditer(r'<script(\b[^>]*)>([\s\S]*?)</script>', html, re.I) if 'src=' not in m.group(1).lower()]
+              if page == 'part2.html':
+                  assert scripts, 'Missing inline script in part2.html'
+              for idx, body in enumerate(scripts):
+                  with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False) as tf:
+                      tf.write(body); tmp = tf.name
+                  try:
+                      subprocess.run(['node', '--check', tmp], check=True)
+                  finally:
+                      pathlib.Path(tmp).unlink(missing_ok=True)
+          print('Build and syntax checks passed:', suite.stdout.strip())
           EOF
-      - name: Verify SW cache hash and strict external URL allowlist
+      - name: Verify SW precache completeness, hash, and strict URL allowlist
         run: |
           python3 - <<'EOF'
-          import hashlib, json, pathlib, re, urllib.parse
+          import hashlib, json, pathlib, re
           sw = pathlib.Path('sw.js').read_text(encoding='utf-8')
           manifest = json.loads(re.search(r'const files=(\[.*?\])\.map', sw, re.S).group(1))
+          mset = set(manifest)
+          required = {
+              'index.html', 'part2.html', 'style.css', 'dsp.js', 'receiver.js', 'install.js',
+              'manifest.webmanifest', 'signal.svg', 'ink.svg', 'needle.png',
+              'icon-192.png', 'icon-512.png', 'maskable-512.png',
+              'Needle-Point.wav', 'Side-B.wav', 'fonts/DMMono_400Regular.ttf'
+          }
+          css_fonts = re.findall(r'url\(\.?/?(fonts/[^)"\']+)', pathlib.Path('style.css').read_text(encoding='utf-8'))
+          web_icons = [ic['src'].lstrip('./') for ic in json.loads(pathlib.Path('manifest.webmanifest').read_text(encoding='utf-8')).get('icons', [])]
+          missing_req = (required | set(css_fonts) | set(web_icons)) - mset
+          assert not missing_req, f'Required assets missing from sw.js: {sorted(missing_req)}'
           h = hashlib.sha256()
           for f in manifest:
               p = pathlib.Path(f)
@@ -52,12 +77,19 @@ jobs:
           expected = h.hexdigest()[:16]
           actual = re.search(r"const cacheId=prefix\+'([a-f0-9]+)';", sw).group(1)
           assert actual == expected, f'sw.js cacheId mismatch: {actual} != {expected}'
-          def allowed(u):
-              p = urllib.parse.urlparse(u)
-              if p.scheme in ('http', 'https') and p.hostname in ('w3.org', 'www.w3.org'): return True
-              return p.scheme == 'https' and p.hostname == 'x.com' and p.path.rstrip('/') == '/OnyxAudit' and not p.query and not p.fragment
-          for f in ['index.html', 'part2.html', 'receiver.js', 'dsp.js', 'install.js', 'sw.js']:
-              bad = [u for u in re.findall(r'''https?://[^\s"'<>]+''', pathlib.Path(f).read_text(encoding='utf-8')) if not allowed(u)]
+          allowed = {
+              'http://' + 'www.w3.org/2000/svg',
+              'https://' + 'www.w3.org/2000/svg',
+              'https://' + 'x.com/OnyxAudit',
+              'https://' + 'x.com/OnyxAudit/',
+          }
+          scan = ['index.html', 'part2.html', 'style.css', 'receiver.js', 'dsp.js', 'install.js', 'sw.js', 'manifest.webmanifest']
+          scan += sorted(p.as_posix() for p in pathlib.Path('source-part2').glob('*') if p.suffix in ('.html', '.css', '.js'))
+          for f in scan:
+              txt = pathlib.Path(f).read_text(encoding='utf-8')
+              urls = re.findall(r'''https?://[^\s"'<>)]+''', txt)
+              proto = re.findall(r'''(?:href|src)\s*=\s*["']?(//[^\s"'<>]+)|url\(\s*["']?(//[^)"'\s]+)|["'](//[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}[^"']*)["']''', txt)
+              bad = [u for u in urls if u not in allowed] + [next(x for x in m if x) for m in proto]
               assert not bad, f'Unexpected external URL in {f}: {bad}'
           print(f'Static audit passed ({len(manifest)} assets, cacheId={actual}).')
           EOF
