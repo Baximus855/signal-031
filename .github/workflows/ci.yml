@@ -14,12 +14,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Validate JS syntax, manifest JSON, Part II tests, and reproducible build
+      - name: Validate JS, manifest, Part II tests, and reproducible build
         run: |
-          node --check dsp.js
-          node --check receiver.js
-          node --check install.js
-          node --check sw.js
+          for f in dsp.js receiver.js install.js sw.js; do node --check "$f"; done
           node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest', 'utf8'))"
           node -e "$(cat source-part2/logic.js source-part2/tests.js)"
           python3 - <<'EOF'
@@ -29,7 +26,7 @@ jobs:
               rebuilt = pathlib.Path(tf.name)
           try:
               subprocess.run([sys.executable, 'source-part2/build.py', str(rebuilt)], check=True)
-              assert rebuilt.read_bytes() == committed, 'part2.html is out of sync with source-part2/'
+              assert rebuilt.read_bytes() == committed, 'part2.html out of sync with source-part2/'
           finally:
               rebuilt.unlink(missing_ok=True)
           html = committed.decode('utf-8')
@@ -37,12 +34,11 @@ jobs:
           m = re.search(r'<script>([\s\S]*?)</script>', html)
           assert m, 'Missing script in part2.html'
           with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False) as tf:
-              tf.write(m.group(1))
-              tmp = tf.name
+              tf.write(m.group(1)); tmp = tf.name
           subprocess.run(['node', '--check', tmp], check=True)
           pathlib.Path(tmp).unlink()
           EOF
-      - name: Verify Service Worker cache hash and strict external URL allowlist
+      - name: Verify SW cache hash and strict external URL allowlist
         run: |
           python3 - <<'EOF'
           import hashlib, json, pathlib, re, urllib.parse
@@ -52,87 +48,16 @@ jobs:
           for f in manifest:
               p = pathlib.Path(f)
               assert p.exists(), f'Missing precached asset: {f}'
-              h.update(f.encode())
-              h.update(p.read_bytes())
+              h.update(f.encode()); h.update(p.read_bytes())
           expected = h.hexdigest()[:16]
           actual = re.search(r"const cacheId=prefix\+'([a-f0-9]+)';", sw).group(1)
           assert actual == expected, f'sw.js cacheId mismatch: {actual} != {expected}'
-          def allowed(url):
-              p = urllib.parse.urlparse(url)
-              if p.scheme in ('http', 'https') and p.hostname in ('w3.org', 'www.w3.org'):
-                  return True
-              return p.scheme == 'https' and p.hostname == 'x.com' and p.path.rstrip('/') == '/OnyxAudit' and not p.query and not p.fragment
-          for f in ['index.
-set +e
-cd "$HOME/signal-031"
-cat <<'YAML' > .github/workflows/ci.yml
-name: Static PWA Audit
-
-on:
-  push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
-
-jobs:
-  audit:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-      - name: Validate JS syntax, manifest JSON, Part II tests, and reproducible build
-        run: |
-          node --check dsp.js
-          node --check receiver.js
-          node --check install.js
-          node --check sw.js
-          node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest', 'utf8'))"
-          node -e "$(cat source-part2/logic.js source-part2/tests.js)"
-          python3 - <<'EOF'
-          import pathlib, re, subprocess, sys, tempfile
-          committed = pathlib.Path('part2.html').read_bytes()
-          with tempfile.NamedTemporaryFile(suffix='.html', delete=False) as tf:
-              rebuilt = pathlib.Path(tf.name)
-          try:
-              subprocess.run([sys.executable, 'source-part2/build.py', str(rebuilt)], check=True)
-              assert rebuilt.read_bytes() == committed, 'part2.html is out of sync with source-part2/'
-          finally:
-              rebuilt.unlink(missing_ok=True)
-          html = committed.decode('utf-8')
-          assert '%%' not in html, 'Unresolved placeholder in part2.html'
-          m = re.search(r'<script>([\s\S]*?)</script>', html)
-          assert m, 'Missing script in part2.html'
-          with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False) as tf:
-              tf.write(m.group(1))
-              tmp = tf.name
-          subprocess.run(['node', '--check', tmp], check=True)
-          pathlib.Path(tmp).unlink()
-          EOF
-      - name: Verify Service Worker cache hash and strict external URL allowlist
-        run: |
-          python3 - <<'EOF'
-          import hashlib, json, pathlib, re, urllib.parse
-          sw = pathlib.Path('sw.js').read_text(encoding='utf-8')
-          manifest = json.loads(re.search(r'const files=(\[.*?\])\.map', sw, re.S).group(1))
-          h = hashlib.sha256()
-          for f in manifest:
-              p = pathlib.Path(f)
-              assert p.exists(), f'Missing precached asset: {f}'
-              h.update(f.encode())
-              h.update(p.read_bytes())
-          expected = h.hexdigest()[:16]
-          actual = re.search(r"const cacheId=prefix\+'([a-f0-9]+)';", sw).group(1)
-          assert actual == expected, f'sw.js cacheId mismatch: {actual} != {expected}'
-          def allowed(url):
-              p = urllib.parse.urlparse(url)
-              if p.scheme in ('http', 'https') and p.hostname in ('w3.org', 'www.w3.org'):
-                  return True
+          def allowed(u):
+              p = urllib.parse.urlparse(u)
+              if p.scheme in ('http', 'https') and p.hostname in ('w3.org', 'www.w3.org'): return True
               return p.scheme == 'https' and p.hostname == 'x.com' and p.path.rstrip('/') == '/OnyxAudit' and not p.query and not p.fragment
           for f in ['index.html', 'part2.html', 'receiver.js', 'dsp.js', 'install.js', 'sw.js']:
-              txt = pathlib.Path(f).read_text(encoding='utf-8')
-              bad = [u for u in re.findall(r'''https?://[^\s"'<>]+''', txt) if not allowed(u)]
+              bad = [u for u in re.findall(r'''https?://[^\s"'<>]+''', pathlib.Path(f).read_text(encoding='utf-8')) if not allowed(u)]
               assert not bad, f'Unexpected external URL in {f}: {bad}'
-          print(f'Static audit passed ({len(manifest)} cached assets, cacheId={actual}).')
+          print(f'Static audit passed ({len(manifest)} assets, cacheId={actual}).')
           EOF
