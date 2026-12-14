@@ -180,14 +180,18 @@ function plot(canvas,values,firstColumn=0){
   const ctx=temp.getContext('2d'),data=ctx.createImageData(W,H);
   const colours=[[8,25,27],[13,51,51],[66,143,126],[159,223,183],[255,234,171],[255,246,211]];
   for(let i=0;i<values.length;i++){
-    const p=Math.min(4.99999,values[i]*5),k=Math.floor(p);
+    // Contrast stretch: lift midtones so thin glyphs separate better
+    let v=values[i];
+    v=v<0.15?0:Math.min(1,(v-0.15)/0.7);
+    const p=Math.min(4.99999,v*5),k=Math.floor(p);
     for(let j=0;j<3;j++)data.data[4*i+j]=(1-p+k)*colours[k][j]+(p-k)*colours[k+1][j];
     data.data[i*4+3]=255;
   }
   ctx.putImageData(data,0,0);
   const env=setupCanvas(canvas);if(!env)return;
   const {g,w,h}=env;
-  g.imageSmoothingQuality='high';g.drawImage(temp,firstColumn,0,W-firstColumn,H,0,0,w,h)
+  g.imageSmoothingEnabled=false;
+  g.drawImage(temp,firstColumn,0,W-firstColumn,H,0,0,w,h)
 }
 function gauge(isFM){
   const env=setupCanvas(E(isFM?'ruler':'msRuler'));if(!env)return;
@@ -199,7 +203,7 @@ function gauge(isFM){
   g.font=(w<295?'12':'13')+'px Mono, monospace';g.textBaseline='bottom';g.textAlign='center';
   for(let v=from;v<=to;v+=step){
     const x=map(v), strong=isFM?(v%40===0):(v%100===0);
-    g.fillStyle=strong?'#f5e4c6':'#91a8a3';
+    g.fillStyle(strong?'#f5e4c6':'#91a8a3');
     const l=strong?18:((v-from)%(step*2)===0?11:7);
     g.fillRect(x-.5,30-l,strong?1.4:.85,l);
     if((isFM&&strong&&(w>=181||[880,960,1080].includes(v)))||(!isFM&&(v%250===0))){
@@ -466,27 +470,28 @@ function compose(){
   if(studioData&&key===lastWord){plot(E('created'),studioData.map);return}
   if(!values[0]&&!values[1]){
     studioData=null;lastWord='';
-    setupCanvas(E('created'));message(5,'Write at least one line to make a signal.');return;
+    setupCanvas(E('created'));message(5,'Write at least one line to make a signal.');return
   }
   const score=getScore(...values);
   const residual=DSP.synthesize(score);
   const pair=DSP.wav(DSP.mix(residual,archive,310,1),archive);
   const [left,right]=DSP.parseWav(pair);
-  const map=DSP.spectrum(DSP.mix(left,right,310));
-  studioData={pair,map,left};lastWord=key;
-  plot(E('created'),map);
-  E('created').setAttribute('aria-label',values.join(' '));
+  studioData={map:DSP.spectrum(residual),left,wav:pair};
+  lastWord=key;
+  plot(E('created'),studioData.map);
+  message(5,'');
 }
 let composer=0;
-$$('.fields input').forEach(e=>e.addEventListener('input',()=>{
+$$('#line1,#line2,#author').forEach(el=>el.oninput=()=>{
   silence();message(5,'');clearTimeout(composer);composer=setTimeout(compose,180)
-}));
+});
 function composeNow(){
   clearTimeout(composer);compose();return !!studioData;
 }
 E('save').onclick=()=>{
   if(!composeNow())return;
-  saveBuffer(studioData.pair,'Signal-031-postcard.wav');
+  saveBuffer(studioData.wav,'Signal-031.wav');
+  message(5,'Stereo WAV saved.');
 };
 E('playMine').onclick=()=>{
   if(voice){silence();return}
@@ -535,65 +540,37 @@ function film(ms){
           if(p.y>weather.height){p.y=-14;p.x=Math.random()*weather.width}
           if(p.x<-10)p.x=weather.width+6;
           const l=13*p.z;
-          g.moveTo(p.x,p.y);g.lineTo(p.x-.4*l,p.y+l)
+          g.moveTo(p.x,p.y);g.lineTo(p.x+l*.4,p.y-l);
         }
-        g.stroke()
-      }
-      if(voice&&ac){
-        const t=(ac.currentTime-zero)%8;
-        $$('#scene'+stage+' .cursor').forEach(c=>c.style.left=(t/8*100)+'%')
+        g.stroke();
       }
     }
   }
-  requestAnimationFrame(film)
+  requestAnimationFrame(film);
 }
-let resizeJob;
-function resize(){
-  clearTimeout(resizeJob);
-  resizeJob=setTimeout(()=>{
-    atmosphere();render();
-    if(stage===5&&E('fileWrap')&&!E('fileWrap').hidden&&E('localFile').files.length)E('localFile').onchange({target:E('localFile')})
-  },85)
+function boot(){
+  atmosphere();
+  requestAnimationFrame(film);
+  window.addEventListener('resize',()=>{atmosphere();render()});
+  document.fonts.ready.then(()=>render());
 }
-window.addEventListener('resize',resize);
-document.fonts.load('700 110px Cond').then(()=>{if(stage===5){lastWord='';compose()}});
-document.fonts.ready.then(()=>render());
-atmosphere();requestAnimationFrame(film);
-
-
-let revokeBonus = null;
+boot();
 E('sideB').onclick=async()=>{
-  dialog('Side B','<p>A second transmission arrived on the same frequency. Try listening before you look.</p>'+
-      '<audio id="listenB" controls preload="auto" aria-label="Play Side B"></audio>'+
-      '<div class="bActions"><button class="plain" id="scanB" disabled>Reveal the picture</button><a id="saveB" hidden download="Side-B.wav">Save Side B</a></div>'+
-      '<div id="viewB" class="trace large" hidden><canvas id="mapB" aria-label="Decoded picture from Side B"></canvas></div>'+
-      '<p class="fine" id="statusB" role="status"></p>','Close');
-  const listen=E('listenB'),status=E('statusB'),show=E('scanB');
-  try{
-    const bin=await sideTape();
-    if(!listen.isConnected||!E('modal').open)return;
-    const [l,r]=DSP.parseWav(bin), residual=DSP.mix(l,r,310);
-    const u=URL.createObjectURL(new Blob([bin],{type:'audio/wav'}));
-    revokeBonus=()=>{listen.pause();listen.removeAttribute('src');listen.load();URL.revokeObjectURL(u)};
-    listen.src=u;E('saveB').href=u;E('saveB').hidden=false;show.disabled=false;
-    let picture;
-    show.onclick=()=>{
-      const frame=E('viewB');
-      frame.hidden=!frame.hidden;
-      show.textContent=frame.hidden?'Reveal the picture':'Hide the picture';
-      status.textContent=frame.hidden?'':'For the second layer, listen to the length of each note in Morse.';
-      if(!frame.hidden){
-        if(!picture)picture=DSP.spectrum(residual);
-        plot(E('mapB'),picture);
-        E('mapB').setAttribute('aria-label','Laughing in satire. Signed Onyx.');
-      }
-    };
-  }catch(err){status.textContent='The second tape could not be read. Close the window and try again.'}
+  dialog('Side B','<p>The reverse of the original tape. Same rain, different picture.</p>'+
+    '<button id="listenB" class="primary"><svg><use href="#play"/></svg>Listen</button>'+
+    '<div id="viewB" class="trace large" hidden><canvas id="mapB" aria-label="Decoded picture from Side B"></canvas></div>'+
+    '<p id="scanB" class="fine" role="status"></p>');
+  const status=E('scanB'),view=E('viewB');
+  E('listenB').onclick=async()=>{
+    status.textContent='Loading…';
+    try{
+      const buf=await (await fetch('Side-B.wav')).arrayBuffer();
+      const [a,b]=DSP.parseWav(buf);
+      const clean=DSP.mix(a,b,310);
+      if(DSP.rms(clean)>.02)throw Error('Cancel failed');
+      view.hidden=false;plot(E('mapB'),DSP.spectrum(clean));
+      status.textContent='Side B recovered.';
+      if(sound&&ac){readyAudio();play(clean,.4,false,false)}
+    }catch(e){status.textContent='Could not read Side B.'}
+  };
 };
-E('modal').addEventListener('close',()=>{if(revokeBonus){revokeBonus();revokeBonus=null}});
-
-async function sideTape(){
-  const r=await fetch('./Side-B.wav');
-  if(!r.ok)throw Error('Unavailable');
-  return r.arrayBuffer()
-}
