@@ -77,13 +77,14 @@ button:focus-visible{outline:3px solid #fff6cc;outline-offset:3px}button:active,
  #banner{top:25%}
 }
 @media(max-aspect-ratio:4/5){
+ #full{display:none!important}
  #marque{left:3%;width:94%;top:13%}
  #brand{top:calc(var(--top) + .65em);font-size:clamp(13px,3.35vw,18px);gap:.4em}
  #choice{left:5%;width:90%;bottom:max(9%,calc(var(--bt) + 45px))}
  #choice p{position:absolute;bottom:calc(55dvh - 1.8em);font-size:clamp(15px,3.95vw,21px);letter-spacing:-.03em;max-width:32ch}
  #choice button{flex:1 1 auto;padding:.78em .65em;font-size:clamp(13px,3.42vw,19px);min-height:51px}
  #choice .buttons{gap:7px;flex-wrap:nowrap}
- #locale{font-size:clamp(11px,2.9vw,18px);letter-spacing:.025em}
+ #locale{font-size:clamp(10px,2.7vw,16px);letter-spacing:.02em;white-space:nowrap}
  #credit,#record{bottom:max(3.4%,var(--bt));font-size:clamp(10px,2.65vw,14px)}
  #tools{gap:5px}#tools button{width:36px;height:37px}
  #game{--lt:max(10px,env(safe-area-inset-left));--rt:max(10px,env(safe-area-inset-right))}

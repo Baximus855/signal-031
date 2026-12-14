@@ -152,13 +152,12 @@ function seaScene(s,t){
   }
  }
  if(beachH<H)surf(g,t,beachH,true);
- for(let j of [-1,1]){
-  const a=t*3.9+(j>0?0:PI),v=s.stroking?sin(a)*.5+.5:.09,d=(1-smooth((p-.87)/.13));
-  if(d>.01){
-   let x=W*.5+j*(W*.39-v*W*.21),Y=H-H*(.08+.23*v)*d;
-   polygon(g,'#222337',x+j*W*.14,H,x-12,Y+8,x+10,Y,x+j*W*.26,H);
-   oval(g,x,Y,10,7,'#ad7152');line(g,x-7,Y-4,x+4,Y-6,'#e4a570',2);
-   for(let m=0;m<8;m++)fill(g,x+cos(a+m)*15,Y+7+sin(m)*5,5,1,'#cefff0')
+ if(s.stroking&&p<.92){
+  const fade=1-smooth((p-.82)/.12);
+  for(let j of [-1,1]){
+   const a=t*4.2+(j>0?0:PI),v=sin(a)*.5+.5;
+   const x=W*.5+j*(W*.24+v*W*.14),Y=H-H*(.07+.11*v)*fade;
+   for(let m=0;m<6;m++)fill(g,x+cos(a+m*1.1)*18-6,Y+sin(m*1.3)*5,8+m,1,'#b8f6e8aa')
   }
  }
 }
