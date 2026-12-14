@@ -2,33 +2,35 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#08161b">
 <title>Signal 031 · V / The Other Shore</title>
-<meta name="description" content="Cross a searchlight and reach the service door. A top-down stealth prototype from ONYX Digital Intelligence.">
+<meta name="description" content="Third-person stealth. Offset lights, third-turn gap, box, magazine, sleeper. From ONYX Digital Intelligence.">
 <style>
-:root{--night:#08161b;--cream:#fff0cf;--red:#ff5a32;--aqua:#91e1ca;--mono:ui-monospace,monospace}
-*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--night);color:var(--cream);font:15px/1.4 var(--mono);overflow:hidden}
-#shell{position:relative;width:100%;height:100%;display:flex;flex-direction:column}
-header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;z-index:2}
-#brand{letter-spacing:.14em;font-weight:700;color:var(--cream)}
-#tools{display:flex;gap:8px}
-#tools button{background:#09171ab0;border:1px solid #ece2c454;color:var(--cream);border-radius:20px;padding:6px 12px;min-height:36px}
+:root{--night:#06161c;--cream:#ffedaa;--red:#cd7550;--aqua:#91e1ca;--orange:#edb052;--mono:ui-monospace,monospace}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--night);color:var(--cream);font:14px/1.4 var(--mono);overflow:hidden;image-rendering:pixelated}
+#shell{position:relative;width:100%;height:100dvh;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;z-index:2;background:#0a1c22;border-bottom:2px solid #385059}
+#brand{letter-spacing:.18em;font-weight:700;font-size:13px}
+#tools{display:flex;gap:5px}
+#tools button{background:#10292e;border:1px solid #4c6e6e;color:var(--cream);border-radius:2px;padding:5px 9px;min-height:32px;font:12px var(--mono)}
 #view{flex:1;position:relative}
-canvas{display:block;width:100%;height:100%;background:#08161b;touch-action:none}
-#hud{position:absolute;top:8px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none;z-index:3}
-#sus{background:#041014d9;border-left:3px solid var(--red);padding:6px 10px;min-width:140px}
+canvas{display:block;width:100%;height:100%;background:#06161c;touch-action:none;image-rendering:pixelated}
+#hud{position:absolute;top:4px;left:6px;pointer-events:none;z-index:3}
+#sus{background:#041014e6;border-left:3px solid var(--red);padding:5px 8px;min-width:110px}
 #sus b{display:block;font-size:1.1rem}
-#sus i{display:inline-block;width:8px;height:8px;margin-right:4px;background:#555}
+#sus i{display:inline-block;width:7px;height:7px;margin-left:4px;background:#3a4a48;vertical-align:middle}
 #sus i.on{background:var(--red)}
-#caption{position:absolute;bottom:18%;left:50%;transform:translateX(-50%);background:#010b10d9;padding:6px 12px;max-width:80%;text-align:center;pointer-events:none;z-index:3;border-bottom:2px solid #56847a}
-#controls{position:absolute;bottom:12px;left:0;right:0;display:flex;justify-content:space-between;padding:0 12px;z-index:4;pointer-events:none}
-#stick{width:110px;height:110px;border-radius:50%;background:#0c1b21aa;border:2px solid #557077;position:relative;pointer-events:auto;touch-action:none}
-#knob{width:44px;height:44px;border-radius:50%;background:#ff7e42;position:absolute;left:33px;top:33px}
-#actions{display:flex;flex-direction:column;gap:8px;pointer-events:auto}
-#actions button{min-width:72px;min-height:48px;background:#10242c;border:1px solid #446269;color:var(--cream);border-radius:6px}
-#title,#end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#08161bee;z-index:5;text-align:center;padding:20px}
-#title h1,#end h1{font-size:clamp(2.2rem,8vw,3.6rem);margin:.2em 0;letter-spacing:.04em}
-#title button,#end button{margin-top:16px;background:#ff7e42;color:#111e20;border:0;padding:12px 22px;min-height:48px;font-weight:700;border-radius:4px}
+#caption{position:absolute;bottom:24%;left:50%;transform:translateX(-50%);background:#010b10e8;padding:6px 10px;max-width:76%;text-align:center;pointer-events:none;z-index:3;border-bottom:2px solid #56847a;font-size:12px}
+#controls{position:absolute;bottom:max(8px,env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:space-between;padding:0 8px;z-index:4;pointer-events:none}
+#stick{width:96px;height:96px;border-radius:50%;background:#0c1b21cc;border:2px solid #557077;position:relative;pointer-events:auto;touch-action:none}
+#knob{width:38px;height:38px;border-radius:50%;background:var(--orange);position:absolute;left:29px;top:29px}
+#actions{display:flex;flex-direction:column;gap:6px;pointer-events:auto}
+#actions button{min-width:72px;min-height:42px;background:#10242c;border:1px solid #446269;color:var(--cream);border-radius:2px;font:13px var(--mono)}
+#title,#end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,#041018f2,#06161cf0);z-index:5;text-align:center;padding:20px}
+#title .kicker{letter-spacing:.24em;font-size:11px;color:#91e1ca}
+#title h1,#end h1{font-size:clamp(2.2rem,8vw,3.4rem);margin:.1em 0 .25em;letter-spacing:.04em;font-weight:700}
+#title p,#end p{max-width:260px;color:#d9e6d8;margin:0;font-size:13px}
+#title button,#end button{margin-top:18px;background:var(--orange);color:#111e20;border:0;padding:12px 24px;min-height:46px;font-weight:700;border-radius:2px;font-size:15px}
 .hidden{display:none!important}
-@media(max-width:420px){#stick{width:96px;height:96px}#knob{left:26px;top:26px}}
+@media(max-width:400px){#stick{width:84px;height:84px}#knob{left:23px;top:23px;width:34px;height:34px}}
 </style></head><body>
 <div id="shell">
 <header>
@@ -41,57 +43,55 @@ canvas{display:block;width:100%;height:100%;background:#08161b;touch-action:none
 </header>
 <div id="view">
   <canvas id="c"></canvas>
-  <div id="hud">
-    <div id="sus"><b id="susVal">0</b><span id="susLabel">CLEAR</span> <i id="dot"></i></div>
-  </div>
-  <div id="caption">Cross the sweep. Stay out of the cones.</div>
+  <div id="hud"><div id="sus"><b id="susVal">0</b><span id="susLabel">CLEAR</span><i id="dot"></i></div></div>
+  <div id="caption">Behind the figure. Lights overlap. Wait for the third turn.</div>
   <div id="controls">
     <div id="stick"><div id="knob"></div></div>
-    <div id="actions">
-      <button id="act">Use</button>
-      <button id="crouch">Crouch</button>
-    </div>
+    <div id="actions"><button id="act">Use</button><button id="crouch">Crouch</button></div>
   </div>
   <div id="title">
-    <div>SIGNAL 031 / V</div>
+    <div class="kicker">SIGNAL 031 / V</div>
     <h1>THE OTHER SHORE</h1>
-    <p>No weapons. Read the cones. Reach the door.</p>
+    <p>Third person behind the figure. Lights overlap at the worst times. The third turn opens a gap. Box, girly mag, sleeper.</p>
     <button id="start">Start</button>
   </div>
   <div id="end" class="hidden">
-    <h1 id="endTitle">CHECKPOINT</h1>
-    <p id="endText">The service door opens.</p>
+    <h1 id="endTitle">INSIDE</h1>
+    <p id="endText">The service wing is open.</p>
     <button id="again">Play again</button>
   </div>
 </div>
 </div>
 <script>
-// Signal 031 · Part V prototype — deterministic tile map.
-// 0 empty/ground, 1 wall (blocks LOS and movement), 2 water, 3 cover (blocks LOS, passable),
-// 4 checkpoint, 5 distraction spawn, 6 player start, 7 guard path marker (cosmetic).
-const TILE = 32;
+// Signal 031 · Part V — third-person shore. Sequenced lights and guard turns.
+// 0 ground, 1 wall, 2 water, 3 cover, 4 door, 5 mag, 6 start, 7 box, 8 sleep.
+const TILE = 26;
 const MAP = {
-  w: 22,
-  h: 16,
+  w: 26,
+  h: 20,
   tiles: [
-    '1111111111111111111111',
-    '1..................4.1',
-    '1..11111......11111..1',
-    '1..1...1......1...1..1',
-    '1..1...1......1...1..1',
-    '1..11111......11111..1',
-    '1........33..........1',
-    '1........33..........1',
-    '1...5................1',
-    '1....................1',
-    '1.....22222222.......1',
-    '1.....2......2.......1',
-    '1.....2......2.......1',
-    '1.....22222222.......1',
-    '1.6..................1',
-    '1111111111111111111111'
-  ].map(row => row.padEnd(22, '.').slice(0, 22).split('').map(c => ({
-    '.': 0, '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6
+    '11111111111111111111111111',
+    '1........................1',
+    '1..11111........11111....1',
+    '1..1...1........1.4.1....1',
+    '1..1...1........11111....1',
+    '1..11111.................1',
+    '1........33..............1',
+    '1........33.....111......1',
+    '1................1.......1',
+    '1....5...........1.......1',
+    '1................1..7....1',
+    '1......22222222..1.......1',
+    '1......2......2..1.......1',
+    '1......22222222..........1',
+    '1........................1',
+    '1..8.....................1',
+    '1........................1',
+    '1.6......................1',
+    '1........................1',
+    '11111111111111111111111111'
+  ].map(row => row.padEnd(26, '.').slice(0, 26).split('').map(c => ({
+    '.': 0, '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8
   }[c] || 0)))
 };
 
@@ -101,18 +101,12 @@ function findTile(kind) {
       if (MAP.tiles[y][x] === kind) return { x, y };
   return null;
 }
-
 function tileAt(x, y) {
   const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
   if (tx < 0 || ty < 0 || tx >= MAP.w || ty >= MAP.h) return 1;
   return MAP.tiles[ty][tx];
 }
-
-function blocked(x, y) {
-  return tileAt(x, y) === 1;
-}
-
-// Tile-ray LOS. Steps in tile space; walls (1) and cover (3) occlude.
+function blocked(x, y) { return tileAt(x, y) === 1; }
 function losClear(ax, ay, bx, by) {
   let x0 = Math.floor(ax / TILE), y0 = Math.floor(ay / TILE);
   const x1 = Math.floor(bx / TILE), y1 = Math.floor(by / TILE);
@@ -129,64 +123,40 @@ function losClear(ax, ay, bx, by) {
     if (x0 < 0 || y0 < 0 || x0 >= MAP.w || y0 >= MAP.h) return false;
   }
 }
-
 if (typeof module !== 'undefined') module.exports = { TILE, MAP, findTile, tileAt, blocked, losClear };
 
-// Signal 031 · Part V prototype — fixed 30 Hz simulation.
-// Pure: no DOM. Deterministic given inputs.
-const HZ = 30;
-const DT = 1 / HZ;
-const PLAYER_SPEED = 92;
-const CROUCH_SPEED = 46;
-const GUARD_SPEED = 58;
-const SIGHT_RANGE = 168;
-const SIGHT_HALF = 0.42; // radians
-const SUS_RATE = 38;     // suspicion per second while seen
-const SUS_DECAY = 18;
-const ALERT_AT = 100;
-const RECOVER_TIME = 4.2; // seconds of search before returning to patrol
-const DISTRACT_RANGE = 96;
-const DISTRACT_HOLD = 3.4;
+// Signal 031 · Part V — third-person sim. Offset lights, third-turn gap, hearing, box, mag, sleeper.
+const HZ = 30, DT = 1 / HZ;
+const SPEED = 78, CROUCH = 34;
+const HEAR_RANGE = 118;
 
 function createState() {
-  const start = findTile(6) || { x: 2, y: 14 };
-  const lamp = findTile(5) || { x: 4, y: 8 };
-  const door = findTile(4) || { x: 19, y: 1 };
+  const start = findTile(6) || { x: 2, y: 17 };
+  const mag = findTile(5) || { x: 5, y: 9 };
+  const box = findTile(7) || { x: 20, y: 10 };
+  const sleep = findTile(8) || { x: 3, y: 15 };
+  const door = findTile(4) || { x: 16, y: 3 };
   return {
     t: 0,
     player: {
-      x: (start.x + 0.5) * TILE,
-      y: (start.y + 0.5) * TILE,
-      crouch: false,
-      hasLamp: false
+      x: (start.x + 0.5) * TILE, y: (start.y + 0.5) * TILE,
+      face: -Math.PI / 2, crouch: false, inBox: false, hasMag: false, noise: 0
     },
     guard: {
-      x: 11.5 * TILE,
-      y: 9.5 * TILE,
-      path: [
-        { x: 8.5 * TILE, y: 9.5 * TILE },
-        { x: 14.5 * TILE, y: 9.5 * TILE },
-        { x: 14.5 * TILE, y: 6.5 * TILE },
-        { x: 8.5 * TILE, y: 6.5 * TILE }
-      ],
-      pi: 0,
-      state: 'patrol', // patrol | investigate | search | alert
-      timer: 0,
-      face: 0
+      x: 12 * TILE, y: 8 * TILE,
+      path: [{ x: 9 * TILE, y: 8 * TILE }, { x: 15 * TILE, y: 8 * TILE }, { x: 15 * TILE, y: 5 * TILE }, { x: 9 * TILE, y: 5 * TILE }],
+      pi: 0, turns: 0, state: 'patrol', timer: 0, face: 0, gap: false, gapTimer: 0
     },
-    camera: {
-      x: 16.5 * TILE,
-      y: 3.5 * TILE,
-      angle: 0,
-      sweep: 1.1
-    },
-    lamp: { x: (lamp.x + 0.5) * TILE, y: (lamp.y + 0.5) * TILE, used: false },
-    door: { x: (door.x + 0.5) * TILE, y: (door.y + 0.5) * TILE },
-    suspicion: 0,
-    seenBy: null,
-    done: false,
-    fail: false,
-    caption: 'Cross the sweep. Stay out of the cones.'
+    sleeper: { x: (sleep.x + 0.5) * TILE, y: (sleep.y + 0.5) * TILE, out: false },
+    lights: [
+      { x: 18 * TILE, y: 6 * TILE, phase: 0, period: 8, onTime: 6.4, on: true },
+      { x: 8 * TILE, y: 11 * TILE, phase: 1.9, period: 8, onTime: 6.4, on: true }
+    ],
+    mag: { x: (mag.x + 0.5) * TILE, y: (mag.y + 0.5) * TILE, used: false, thrown: null },
+    box: { x: (box.x + 0.5) * TILE, y: (box.y + 0.5) * TILE },
+    door: { x: (door.x + 0.5) * TILE, y: (door.y + 0.5) * TILE, locked: true },
+    suspicion: 0, seenBy: null, done: false, fail: false,
+    caption: 'Behind the figure. Lights overlap. Wait for the third turn.'
   };
 }
 
@@ -194,183 +164,181 @@ function step(s, input) {
   if (s.done || s.fail) return s;
   s.t += DT;
 
-  // Player movement.
-  const speed = s.player.crouch ? CROUCH_SPEED : PLAYER_SPEED;
-  let vx = 0, vy = 0;
-  if (input.left) vx -= 1;
-  if (input.right) vx += 1;
-  if (input.up) vy -= 1;
-  if (input.down) vy += 1;
-  const mag = Math.hypot(vx, vy) || 1;
-  vx = (vx / mag) * speed * DT;
-  vy = (vy / mag) * speed * DT;
-  const nx = s.player.x + vx, ny = s.player.y + vy;
-  if (!blocked(nx, s.player.y)) s.player.x = nx;
-  if (!blocked(s.player.x, ny)) s.player.y = ny;
-
+  // Movement. Box locks position until action again.
+  if (!s.player.inBox) {
+    let vx = 0, vy = 0;
+    if (input.left) vx -= 1;
+    if (input.right) vx += 1;
+    if (input.up) vy -= 1;
+    if (input.down) vy += 1;
+    const mag = Math.hypot(vx, vy) || 1;
+    if (vx || vy) s.player.face = Math.atan2(vy, vx);
+    const sp = s.player.crouch ? CROUCH : SPEED;
+    const nx = s.player.x + (vx / mag) * sp * DT;
+    const ny = s.player.y + (vy / mag) * sp * DT;
+    if (!blocked(nx, s.player.y)) s.player.x = nx;
+    if (!blocked(s.player.x, ny)) s.player.y = ny;
+    s.player.noise = (vx || vy) && !s.player.crouch ? 1 : 0;
+  } else {
+    s.player.noise = 0;
+  }
   if (input.crouchToggle) s.player.crouch = !s.player.crouch;
 
-  // Pickup / throw.
+  // Actions: box, mag, sleeper, throw.
   if (input.action) {
-    if (!s.player.hasLamp && !s.lamp.used) {
-      const d = Math.hypot(s.player.x - s.lamp.x, s.player.y - s.lamp.y);
-      if (d < 28) {
-        s.player.hasLamp = true;
-        s.lamp.used = true;
-        s.caption = 'Lamp taken. Throw it to pull the guard.';
-      }
-    } else if (s.player.hasLamp) {
-      const tx = s.player.x + (input.aimX || 0) * DISTRACT_RANGE;
-      const ty = s.player.y + (input.aimY || -1) * DISTRACT_RANGE;
+    const near = (ox, oy, r) => Math.hypot(s.player.x - ox, s.player.y - oy) < r;
+    if (near(s.box.x, s.box.y, 28)) {
+      s.player.inBox = !s.player.inBox;
+      s.caption = s.player.inBox ? 'In the box. Hidden. Action to leave.' : 'Out of the box.';
+    } else if (!s.player.hasMag && !s.mag.used && near(s.mag.x, s.mag.y, 28)) {
+      s.player.hasMag = true; s.mag.used = true;
+      s.caption = 'Girly mag taken. Throw it to pull the guard.';
+    } else if (s.player.hasMag) {
+      const tx = s.player.x + Math.cos(s.player.face) * 110;
+      const ty = s.player.y + Math.sin(s.player.face) * 110;
       if (!blocked(tx, ty)) {
-        s.guard.state = 'investigate';
-        s.guard.timer = DISTRACT_HOLD;
-        s.guard.tx = tx;
-        s.guard.ty = ty;
-        s.player.hasLamp = false;
-        s.caption = 'Distraction thrown. Guard is investigating.';
+        s.mag.thrown = { x: tx, y: ty, t: 4 };
+        s.guard.state = 'investigate'; s.guard.timer = 5.5; s.guard.tx = tx; s.guard.ty = ty;
+        s.player.hasMag = false; s.door.locked = false;
+        s.caption = 'Mag thrown. Guard pulled. Door unlocked.';
       }
+    } else if (!s.sleeper.out && near(s.sleeper.x, s.sleeper.y, 30) && s.player.crouch) {
+      s.sleeper.out = true;
+      s.caption = 'Sleeper incapacitated. He stays down.';
     }
   }
 
-  // Camera sweep.
-  s.camera.angle = Math.sin(s.t * 0.7) * s.camera.sweep;
+  // Lights: offset phases, heavy overlap. Both on most of the cycle.
+  s.lights.forEach(L => {
+    const cycle = (s.t + L.phase) % L.period;
+    L.on = cycle < L.onTime;
+  });
 
-  // Guard AI.
   const g = s.guard;
+  if (g.gapTimer > 0) g.gapTimer -= DT;
   if (g.state === 'patrol') {
     const wp = g.path[g.pi];
-    const dx = wp.x - g.x, dy = wp.y - g.y;
-    const d = Math.hypot(dx, dy);
-    if (d < 4) g.pi = (g.pi + 1) % g.path.length;
-    else {
-      g.x += (dx / d) * GUARD_SPEED * DT;
-      g.y += (dy / d) * GUARD_SPEED * DT;
+    const dx = wp.x - g.x, dy = wp.y - g.y, d = Math.hypot(dx, dy);
+    if (d < 4) {
+      g.pi = (g.pi + 1) % g.path.length;
+      g.turns++;
+      g.gap = (g.turns % 3 === 0);
+      if (g.gap) {
+        g.gapTimer = 2.8;
+        g.face += Math.PI; // turns the other way for the gap
+        s.caption = 'Third turn. Gap is open.';
+      }
+    } else if (g.gapTimer <= 0) {
+      g.x += (dx / d) * 46 * DT; g.y += (dy / d) * 46 * DT;
       g.face = Math.atan2(dy, dx);
     }
-  } else if (g.state === 'investigate' || g.state === 'search') {
-    const dx = (g.tx || g.x) - g.x, dy = (g.ty || g.y) - g.y;
-    const d = Math.hypot(dx, dy);
-    if (d > 6) {
-      g.x += (dx / d) * GUARD_SPEED * DT;
-      g.y += (dy / d) * GUARD_SPEED * DT;
-      g.face = Math.atan2(dy, dx);
-    }
+  } else if (g.state === 'investigate') {
+    const dx = (g.tx || g.x) - g.x, dy = (g.ty || g.y) - g.y, d = Math.hypot(dx, dy);
+    if (d > 6) { g.x += (dx / d) * 50 * DT; g.y += (dy / d) * 50 * DT; g.face = Math.atan2(dy, dx); }
     g.timer -= DT;
-    if (g.timer <= 0) {
-      g.state = 'patrol';
-      s.caption = 'Guard returning to patrol.';
-    }
-  } else if (g.state === 'alert') {
-    g.timer -= DT;
-    if (g.timer <= 0) {
-      g.state = 'search';
-      g.timer = RECOVER_TIME;
-      s.caption = 'Alert fading. Stay hidden.';
-    }
+    if (g.timer <= 0) { g.state = 'patrol'; s.caption = 'Guard back on the route.'; }
+  }
+  if (s.mag.thrown) {
+    s.mag.thrown.t -= DT;
+    if (s.mag.thrown.t <= 0) s.mag.thrown = null;
   }
 
-  // Sight checks.
+  // Sight and hearing. Box hides both. Gap suppresses light pressure.
   let seen = false;
-  const check = (ox, oy, face, range, half) => {
-    const dx = s.player.x - ox, dy = s.player.y - oy;
-    const dist = Math.hypot(dx, dy);
-    if (dist > range) return false;
-    const ang = Math.atan2(dy, dx);
-    let diff = ang - face;
-    while (diff > Math.PI) diff -= Math.PI * 2;
-    while (diff < -Math.PI) diff += Math.PI * 2;
-    if (Math.abs(diff) > half) return false;
-    if (!losClear(ox, oy, s.player.x, s.player.y)) return false;
-    return true;
-  };
-
-  if (check(g.x, g.y, g.face, SIGHT_RANGE * (s.player.crouch ? 0.72 : 1), SIGHT_HALF)) {
-    seen = true;
-    s.seenBy = 'guard';
-  } else if (check(s.camera.x, s.camera.y, s.camera.angle, SIGHT_RANGE * 1.15, 0.55)) {
-    seen = true;
-    s.seenBy = 'camera';
-  } else {
-    s.seenBy = null;
-  }
-
-  if (seen) {
-    s.suspicion = Math.min(ALERT_AT, s.suspicion + SUS_RATE * DT * (s.player.crouch ? 0.55 : 1));
-    if (s.suspicion >= ALERT_AT && g.state !== 'alert') {
-      g.state = 'alert';
-      g.timer = 2.4;
-      s.caption = 'Seen. Break sight or restart the zone.';
-    } else if (s.suspicion > 40 && g.state === 'patrol') {
-      g.state = 'investigate';
-      g.timer = 2.0;
-      g.tx = s.player.x;
-      g.ty = s.player.y;
+  if (!s.player.inBox) {
+    const check = (ox, oy, face, range, half) => {
+      const dx = s.player.x - ox, dy = s.player.y - oy, dist = Math.hypot(dx, dy);
+      if (dist > range) return false;
+      let diff = Math.atan2(dy, dx) - face;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      if (Math.abs(diff) > half) return false;
+      return losClear(ox, oy, s.player.x, s.player.y);
+    };
+    if (check(g.x, g.y, g.face, 150, 0.48)) { seen = true; s.seenBy = 'guard'; }
+    else if (g.gapTimer <= 0 && s.lights.some(L => L.on && check(L.x, L.y, 0, 170, 1.15))) { seen = true; s.seenBy = 'light'; }
+    else s.seenBy = null;
+    // Hearing — offset reaction. Running noise pulls him.
+    if (s.player.noise && Math.hypot(s.player.x - g.x, s.player.y - g.y) < HEAR_RANGE) {
+      s.suspicion = Math.min(100, s.suspicion + 26 * DT);
+      if (g.state === 'patrol') {
+        g.state = 'investigate'; g.timer = 2.4; g.tx = s.player.x; g.ty = s.player.y;
+        s.caption = 'He heard you.';
+      }
     }
-  } else {
-    s.suspicion = Math.max(0, s.suspicion - SUS_DECAY * DT);
-  }
+  } else s.seenBy = null;
 
-  // Checkpoint.
-  if (Math.hypot(s.player.x - s.door.x, s.player.y - s.door.y) < 26 && s.suspicion < 80) {
-    s.done = true;
-    s.caption = 'Checkpoint reached. The service door opens.';
-  }
+  if (seen) s.suspicion = Math.min(100, s.suspicion + 30 * DT * (s.player.crouch ? 0.45 : 1));
+  else s.suspicion = Math.max(0, s.suspicion - 14 * DT);
 
-  // Fail if fully alerted for too long while still seen.
-  if (g.state === 'alert' && seen && s.suspicion >= ALERT_AT && g.timer < 0.4) {
-    s.fail = true;
-    s.caption = 'Caught. Restart the zone.';
-  }
+  if (s.suspicion >= 100 && !s.fail) { s.fail = true; s.caption = 'Caught. Restart.'; }
+
+  const nearDoor = Math.hypot(s.player.x - s.door.x, s.player.y - s.door.y) < 26;
+  if (nearDoor && s.door.locked) s.caption = 'Locked. Distract him with the magazine.';
+  else if (nearDoor && !s.door.locked && s.suspicion < 55) { s.done = true; s.caption = 'Inside.'; }
 
   return s;
 }
-
-function restart() {
-  return createState();
-}
-
+function restart() { return createState(); }
 if (typeof module !== 'undefined') {
   const map = require('./map.js');
-  global.TILE = map.TILE;
-  global.MAP = map.MAP;
-  global.findTile = map.findTile;
-  global.tileAt = map.tileAt;
-  global.blocked = map.blocked;
-  global.losClear = map.losClear;
-  module.exports = { HZ, DT, createState, step, restart, DISTRACT_RANGE, RECOVER_TIME, ALERT_AT };
+  Object.assign(global, map);
+  module.exports = { HZ, DT, createState, step, restart };
 }
 
-// Signal 031 · Part V prototype — Canvas 2D display.
-function drawFrame(ctx, s, cam, w, h) {
+// Signal 031 · Part V — pixel-art third-person draw. Palette matched to Part II lighthouse.
+// Night teals, cream, orange accents. Crisp pixels, no smoothing.
+function drawFrame(ctx, s, w, h) {
+  ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, w, h);
-  ctx.save();
-  ctx.translate(w / 2 - cam.x, h / 2 - cam.y);
 
-  // Tiles.
+  // Camera behind the player.
+  const back = 96;
+  const camX = s.player.x - Math.cos(s.player.face) * back;
+  const camY = s.player.y - Math.sin(s.player.face) * back;
+  ctx.save();
+  ctx.translate(Math.round(w / 2 - camX), Math.round(h / 2 - camY + 48));
+
+  // Tiles with pixel detail.
   for (let y = 0; y < MAP.h; y++) {
     for (let x = 0; x < MAP.w; x++) {
       const t = MAP.tiles[y][x];
       const px = x * TILE, py = y * TILE;
-      if (t === 1) ctx.fillStyle = '#1a2e34';
-      else if (t === 2) ctx.fillStyle = '#0c3a48';
-      else if (t === 3) ctx.fillStyle = '#2a4038';
-      else if (t === 4) ctx.fillStyle = '#3a2a1a';
-      else ctx.fillStyle = '#122428';
-      ctx.fillRect(px, py, TILE, TILE);
       if (t === 1) {
-        ctx.strokeStyle = '#0a161a';
-        ctx.strokeRect(px + 0.5, py + 0.5, TILE - 1, TILE - 1);
-      }
-      if (t === 2) {
-        ctx.fillStyle = '#14586a';
-        ctx.fillRect(px + 4, py + 6, 10, 3);
-        ctx.fillRect(px + 16, py + 16, 8, 2);
+        ctx.fillStyle = '#0c1e26';
+        ctx.fillRect(px, py, TILE, TILE);
+        ctx.fillStyle = '#08161b';
+        ctx.fillRect(px + 2, py + 2, TILE - 4, 4);
+        ctx.fillStyle = '#122830';
+        ctx.fillRect(px + 1, py + TILE - 5, TILE - 2, 3);
+      } else if (t === 2) {
+        ctx.fillStyle = '#0a2a36';
+        ctx.fillRect(px, py, TILE, TILE);
+        ctx.fillStyle = '#145060';
+        if ((x + y) % 3 === 0) ctx.fillRect(px + 6, py + 8, 8, 2);
+        if ((x + y) % 4 === 1) ctx.fillRect(px + 4, py + 14, 6, 2);
+      } else if (t === 3) {
+        ctx.fillStyle = '#1a2e28';
+        ctx.fillRect(px, py, TILE, TILE);
+        ctx.fillStyle = '#2a4a3e';
+        ctx.fillRect(px + 3, py + 3, TILE - 6, TILE - 6);
+        ctx.fillStyle = '#1e3a32';
+        ctx.fillRect(px + 5, py + 5, 4, 4);
+      } else if (t === 4) {
+        ctx.fillStyle = '#2c2418';
+        ctx.fillRect(px, py, TILE, TILE);
+      } else {
+        ctx.fillStyle = ((x + y) % 2) ? '#0e1c22' : '#0c181e';
+        ctx.fillRect(px, py, TILE, TILE);
+        if ((x * 3 + y) % 7 === 0) {
+          ctx.fillStyle = '#12242a';
+          ctx.fillRect(px + 8, py + 10, 4, 2);
+        }
       }
     }
   }
 
-  // Sight cones (only if player can observe them — always shown in prototype for readability).
+  // Light and guard cones (soft, pixel-friendly).
   function cone(ox, oy, face, range, half, color) {
     ctx.save();
     ctx.translate(ox, oy);
@@ -383,71 +351,153 @@ function drawFrame(ctx, s, cam, w, h) {
     ctx.fill();
     ctx.restore();
   }
-  cone(s.guard.x, s.guard.y, s.guard.face, 168, 0.42, 'rgba(255,90,50,0.13)');
-  cone(s.camera.x, s.camera.y, s.camera.angle, 190, 0.55, 'rgba(145,225,202,0.12)');
+  if (s.guard.gapTimer <= 0) cone(s.guard.x, s.guard.y, s.guard.face, 148, 0.46, 'rgba(255,90,50,0.14)');
+  s.lights.forEach(L => {
+    if (L.on && s.guard.gapTimer <= 0) cone(L.x, L.y, 0, 168, 1.1, 'rgba(255,220,120,0.10)');
+  });
 
-  // Lamp.
-  if (!s.lamp.used) {
-    ctx.fillStyle = '#ffc071';
-    ctx.beginPath();
-    ctx.arc(s.lamp.x, s.lamp.y, 6, 0, Math.PI * 2);
-    ctx.fill();
+  // Box — pixel cardboard.
+  function drawBox(x, y) {
+    ctx.fillStyle = '#5a4330';
+    ctx.fillRect(x - 10, y - 8, 20, 16);
+    ctx.fillStyle = '#6a5340';
+    ctx.fillRect(x - 8, y - 6, 16, 12);
+    ctx.fillStyle = '#4a3828';
+    ctx.fillRect(x - 6, y - 4, 12, 3);
+    ctx.fillStyle = '#ffedaa';
+    ctx.font = '7px monospace';
+    ctx.fillText('BOX', x - 7, y - 10);
+  }
+  drawBox(s.box.x, s.box.y);
+
+  // Mag.
+  if (!s.mag.used) {
+    ctx.fillStyle = '#cd7550';
+    ctx.fillRect(s.mag.x - 4, s.mag.y - 6, 8, 12);
+    ctx.fillStyle = '#edb052';
+    ctx.fillRect(s.mag.x - 3, s.mag.y - 5, 6, 4);
+    ctx.fillStyle = '#ffedaa';
+    ctx.font = '6px monospace';
+    ctx.fillText('MAG', s.mag.x - 7, s.mag.y - 8);
+  }
+  if (s.mag.thrown) {
+    ctx.fillStyle = '#ff5a32';
+    ctx.fillRect(s.mag.thrown.x - 3, s.mag.thrown.y - 5, 6, 10);
+    ctx.fillStyle = '#ffedaa';
+    ctx.fillText('!', s.mag.thrown.x - 1, s.mag.thrown.y - 7);
   }
 
-  // Checkpoint door.
-  ctx.fillStyle = '#ff7e42';
-  ctx.fillRect(s.door.x - 8, s.door.y - 12, 16, 22);
-  ctx.fillStyle = '#fff0cf';
-  ctx.font = '10px monospace';
-  ctx.fillText('DOOR', s.door.x - 12, s.door.y - 16);
+  // Sleeper.
+  if (!s.sleeper.out) {
+    ctx.fillStyle = '#6a8a8a';
+    ctx.fillRect(s.sleeper.x - 7, s.sleeper.y - 3, 14, 6);
+    ctx.fillStyle = '#8aa';
+    ctx.fillRect(s.sleeper.x - 5, s.sleeper.y - 2, 4, 3);
+    ctx.fillStyle = '#ffedaa';
+    ctx.font = '6px monospace';
+    ctx.fillText('ZZZ', s.sleeper.x - 6, s.sleeper.y - 6);
+  }
 
-  // Guard.
-  ctx.fillStyle = s.guard.state === 'alert' ? '#ff5a32' : '#d9e6d8';
-  ctx.fillRect(s.guard.x - 7, s.guard.y - 9, 14, 18);
-  ctx.fillStyle = '#ff5a32';
-  ctx.fillRect(s.guard.x - 5, s.guard.y - 11, 10, 4);
+  // Door.
+  ctx.fillStyle = s.door.locked ? '#8a4a32' : '#edb052';
+  ctx.fillRect(s.door.x - 7, s.door.y - 11, 14, 22);
+  ctx.fillStyle = s.door.locked ? '#5a3020' : '#cd7550';
+  ctx.fillRect(s.door.x - 5, s.door.y - 9, 10, 18);
+  ctx.fillStyle = '#ffedaa';
+  ctx.font = '6px monospace';
+  ctx.fillText(s.door.locked ? 'LOCK' : 'OPEN', s.door.x - 10, s.door.y - 14);
 
-  // Camera body.
-  ctx.fillStyle = '#91e1ca';
-  ctx.fillRect(s.camera.x - 6, s.camera.y - 5, 12, 10);
+  // Guard — pixel figure.
+  function drawFigure(x, y, face, body, head, crouch) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(face);
+    const h = crouch ? 10 : 14;
+    // shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.fillRect(-5, 6, 10, 3);
+    // body
+    ctx.fillStyle = body;
+    ctx.fillRect(-5, -h / 2 + 2, 10, h - 4);
+    // head
+    ctx.fillStyle = head;
+    ctx.fillRect(-3, -h / 2 - 1, 6, 5);
+    // arms
+    ctx.fillStyle = body;
+    ctx.fillRect(-8, -2, 3, 3);
+    ctx.fillRect(5, -2, 3, 3);
+    // visor / detail
+    ctx.fillStyle = '#ff5a32';
+    ctx.fillRect(-2, -h / 2, 4, 2);
+    ctx.restore();
+  }
+  drawFigure(
+    s.guard.x, s.guard.y, s.guard.face,
+    s.guard.gapTimer > 0 ? '#ffc071' : '#c8ddd4',
+    '#8aa',
+    false
+  );
 
   // Player.
-  ctx.fillStyle = s.player.crouch ? '#ffaf75' : '#fff0cf';
-  ctx.beginPath();
-  ctx.arc(s.player.x, s.player.y, s.player.crouch ? 6 : 8, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#ff5a32';
-  ctx.fillRect(s.player.x - 3, s.player.y - 2, 6, 3);
+  if (!s.player.inBox) {
+    drawFigure(
+      s.player.x, s.player.y, s.player.face,
+      s.player.crouch ? '#e09a60' : '#ffedaa',
+      '#fff0cf',
+      s.player.crouch
+    );
+  } else {
+    drawBox(s.player.x, s.player.y);
+  }
 
   ctx.restore();
 }
-
 if (typeof module !== 'undefined') module.exports = { drawFrame };
 
-// Signal 031 · Part V prototype — minimal audio (muteable, optional).
+// Signal 031 · Part V — optional audio with a soft ambient bed.
 function createAudio() {
-  let ac = null, on = false;
+  let ac = null, on = false, bed = null;
   function ensure() {
     if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
     if (ac.state === 'suspended') ac.resume();
+  }
+  function startBed() {
+    if (!ac || bed) return;
+    const o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter();
+    o.type = 'sine';
+    o.frequency.value = 62;
+    f.type = 'lowpass';
+    f.frequency.value = 180;
+    g.gain.value = 0.018;
+    o.connect(f); f.connect(g); g.connect(ac.destination);
+    o.start();
+    bed = { o, g };
+  }
+  function stopBed() {
+    if (!bed) return;
+    try { bed.o.stop(); } catch (e) {}
+    bed = null;
   }
   function tone(freq, dur, type) {
     if (!on || !ac) return;
     const o = ac.createOscillator(), g = ac.createGain();
     o.type = type || 'square';
     o.frequency.value = freq;
-    g.gain.value = 0.04;
+    g.gain.value = 0.035;
     o.connect(g); g.connect(ac.destination);
     o.start();
     g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
     o.stop(ac.currentTime + dur);
   }
   return {
-    toggle() { on = !on; if (on) ensure(); return on; },
+    toggle() {
+      on = !on;
+      if (on) { ensure(); startBed(); } else stopBed();
+      return on;
+    },
     isOn() { return on; },
-    step() { tone(180, 0.04, 'square'); },
-    alert() { tone(90, 0.2, 'sawtooth'); },
-    success() { tone(440, 0.15, 'square'); setTimeout(() => tone(660, 0.2, 'square'), 120); }
+    alert() { tone(88, 0.22, 'sawtooth'); },
+    success() { tone(392, 0.12, 'square'); setTimeout(() => tone(523, 0.18, 'square'), 110); }
   };
 }
 
@@ -493,7 +543,7 @@ function createAudio() {
   function loop(now) {
     requestAnimationFrame(loop);
     if (!playing) {
-      drawFrame(ctx, state, { x: state.player.x, y: state.player.y }, canvas.clientWidth, canvas.clientHeight);
+      drawFrame(ctx, state, canvas.clientWidth, canvas.clientHeight);
       return;
     }
     const dt = Math.min(0.05, (now - last) / 1000 || 0);
@@ -506,7 +556,7 @@ function createAudio() {
       actionQueued = false;
       crouchQueued = false;
     }
-    drawFrame(ctx, state, { x: state.player.x, y: state.player.y }, canvas.clientWidth, canvas.clientHeight);
+    drawFrame(ctx, state, canvas.clientWidth, canvas.clientHeight);
     document.getElementById('susVal').textContent = Math.round(state.suspicion);
     const label = document.getElementById('susLabel');
     const dot = document.getElementById('dot');
@@ -517,7 +567,7 @@ function createAudio() {
     document.getElementById('caption').textContent = state.caption;
     if (state.done || state.fail) {
       playing = false;
-      document.getElementById('endTitle').textContent = state.done ? 'CHECKPOINT' : 'CAUGHT';
+      document.getElementById('endTitle').textContent = state.done ? 'INSIDE' : 'CAUGHT';
       document.getElementById('endText').textContent = state.caption;
       document.getElementById('end').classList.remove('hidden');
       if (state.done) audio.success(); else audio.alert();

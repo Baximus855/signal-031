@@ -40,7 +40,7 @@
   function loop(now) {
     requestAnimationFrame(loop);
     if (!playing) {
-      drawFrame(ctx, state, { x: state.player.x, y: state.player.y }, canvas.clientWidth, canvas.clientHeight);
+      drawFrame(ctx, state, canvas.clientWidth, canvas.clientHeight);
       return;
     }
     const dt = Math.min(0.05, (now - last) / 1000 || 0);
@@ -53,7 +53,7 @@
       actionQueued = false;
       crouchQueued = false;
     }
-    drawFrame(ctx, state, { x: state.player.x, y: state.player.y }, canvas.clientWidth, canvas.clientHeight);
+    drawFrame(ctx, state, canvas.clientWidth, canvas.clientHeight);
     document.getElementById('susVal').textContent = Math.round(state.suspicion);
     const label = document.getElementById('susLabel');
     const dot = document.getElementById('dot');
@@ -64,7 +64,7 @@
     document.getElementById('caption').textContent = state.caption;
     if (state.done || state.fail) {
       playing = false;
-      document.getElementById('endTitle').textContent = state.done ? 'CHECKPOINT' : 'CAUGHT';
+      document.getElementById('endTitle').textContent = state.done ? 'INSIDE' : 'CAUGHT';
       document.getElementById('endText').textContent = state.caption;
       document.getElementById('end').classList.remove('hidden');
       if (state.done) audio.success(); else audio.alert();

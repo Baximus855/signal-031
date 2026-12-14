@@ -1,58 +1,35 @@
-// Signal 031 · Part V prototype — fixed 30 Hz simulation.
-// Pure: no DOM. Deterministic given inputs.
-const HZ = 30;
-const DT = 1 / HZ;
-const PLAYER_SPEED = 92;
-const CROUCH_SPEED = 46;
-const GUARD_SPEED = 58;
-const SIGHT_RANGE = 168;
-const SIGHT_HALF = 0.42; // radians
-const SUS_RATE = 38;     // suspicion per second while seen
-const SUS_DECAY = 18;
-const ALERT_AT = 100;
-const RECOVER_TIME = 4.2; // seconds of search before returning to patrol
-const DISTRACT_RANGE = 96;
-const DISTRACT_HOLD = 3.4;
+// Signal 031 · Part V — third-person sim. Offset lights, third-turn gap, hearing, box, mag, sleeper.
+const HZ = 30, DT = 1 / HZ;
+const SPEED = 78, CROUCH = 34;
+const HEAR_RANGE = 118;
 
 function createState() {
-  const start = findTile(6) || { x: 2, y: 14 };
-  const lamp = findTile(5) || { x: 4, y: 8 };
-  const door = findTile(4) || { x: 19, y: 1 };
+  const start = findTile(6) || { x: 2, y: 17 };
+  const mag = findTile(5) || { x: 5, y: 9 };
+  const box = findTile(7) || { x: 20, y: 10 };
+  const sleep = findTile(8) || { x: 3, y: 15 };
+  const door = findTile(4) || { x: 16, y: 3 };
   return {
     t: 0,
     player: {
-      x: (start.x + 0.5) * TILE,
-      y: (start.y + 0.5) * TILE,
-      crouch: false,
-      hasLamp: false
+      x: (start.x + 0.5) * TILE, y: (start.y + 0.5) * TILE,
+      face: -Math.PI / 2, crouch: false, inBox: false, hasMag: false, noise: 0
     },
     guard: {
-      x: 11.5 * TILE,
-      y: 9.5 * TILE,
-      path: [
-        { x: 8.5 * TILE, y: 9.5 * TILE },
-        { x: 14.5 * TILE, y: 9.5 * TILE },
-        { x: 14.5 * TILE, y: 6.5 * TILE },
-        { x: 8.5 * TILE, y: 6.5 * TILE }
-      ],
-      pi: 0,
-      state: 'patrol', // patrol | investigate | search | alert
-      timer: 0,
-      face: 0
+      x: 12 * TILE, y: 8 * TILE,
+      path: [{ x: 9 * TILE, y: 8 * TILE }, { x: 15 * TILE, y: 8 * TILE }, { x: 15 * TILE, y: 5 * TILE }, { x: 9 * TILE, y: 5 * TILE }],
+      pi: 0, turns: 0, state: 'patrol', timer: 0, face: 0, gap: false, gapTimer: 0
     },
-    camera: {
-      x: 16.5 * TILE,
-      y: 3.5 * TILE,
-      angle: 0,
-      sweep: 1.1
-    },
-    lamp: { x: (lamp.x + 0.5) * TILE, y: (lamp.y + 0.5) * TILE, used: false },
-    door: { x: (door.x + 0.5) * TILE, y: (door.y + 0.5) * TILE },
-    suspicion: 0,
-    seenBy: null,
-    done: false,
-    fail: false,
-    caption: 'Cross the sweep. Stay out of the cones.'
+    sleeper: { x: (sleep.x + 0.5) * TILE, y: (sleep.y + 0.5) * TILE, out: false },
+    lights: [
+      { x: 18 * TILE, y: 6 * TILE, phase: 0, period: 8, onTime: 6.4, on: true },
+      { x: 8 * TILE, y: 11 * TILE, phase: 1.9, period: 8, onTime: 6.4, on: true }
+    ],
+    mag: { x: (mag.x + 0.5) * TILE, y: (mag.y + 0.5) * TILE, used: false, thrown: null },
+    box: { x: (box.x + 0.5) * TILE, y: (box.y + 0.5) * TILE },
+    door: { x: (door.x + 0.5) * TILE, y: (door.y + 0.5) * TILE, locked: true },
+    suspicion: 0, seenBy: null, done: false, fail: false,
+    caption: 'Behind the figure. Lights overlap. Wait for the third turn.'
   };
 }
 
@@ -60,149 +37,124 @@ function step(s, input) {
   if (s.done || s.fail) return s;
   s.t += DT;
 
-  // Player movement.
-  const speed = s.player.crouch ? CROUCH_SPEED : PLAYER_SPEED;
-  let vx = 0, vy = 0;
-  if (input.left) vx -= 1;
-  if (input.right) vx += 1;
-  if (input.up) vy -= 1;
-  if (input.down) vy += 1;
-  const mag = Math.hypot(vx, vy) || 1;
-  vx = (vx / mag) * speed * DT;
-  vy = (vy / mag) * speed * DT;
-  const nx = s.player.x + vx, ny = s.player.y + vy;
-  if (!blocked(nx, s.player.y)) s.player.x = nx;
-  if (!blocked(s.player.x, ny)) s.player.y = ny;
-
+  // Movement. Box locks position until action again.
+  if (!s.player.inBox) {
+    let vx = 0, vy = 0;
+    if (input.left) vx -= 1;
+    if (input.right) vx += 1;
+    if (input.up) vy -= 1;
+    if (input.down) vy += 1;
+    const mag = Math.hypot(vx, vy) || 1;
+    if (vx || vy) s.player.face = Math.atan2(vy, vx);
+    const sp = s.player.crouch ? CROUCH : SPEED;
+    const nx = s.player.x + (vx / mag) * sp * DT;
+    const ny = s.player.y + (vy / mag) * sp * DT;
+    if (!blocked(nx, s.player.y)) s.player.x = nx;
+    if (!blocked(s.player.x, ny)) s.player.y = ny;
+    s.player.noise = (vx || vy) && !s.player.crouch ? 1 : 0;
+  } else {
+    s.player.noise = 0;
+  }
   if (input.crouchToggle) s.player.crouch = !s.player.crouch;
 
-  // Pickup / throw.
+  // Actions: box, mag, sleeper, throw.
   if (input.action) {
-    if (!s.player.hasLamp && !s.lamp.used) {
-      const d = Math.hypot(s.player.x - s.lamp.x, s.player.y - s.lamp.y);
-      if (d < 28) {
-        s.player.hasLamp = true;
-        s.lamp.used = true;
-        s.caption = 'Lamp taken. Throw it to pull the guard.';
-      }
-    } else if (s.player.hasLamp) {
-      const tx = s.player.x + (input.aimX || 0) * DISTRACT_RANGE;
-      const ty = s.player.y + (input.aimY || -1) * DISTRACT_RANGE;
+    const near = (ox, oy, r) => Math.hypot(s.player.x - ox, s.player.y - oy) < r;
+    if (near(s.box.x, s.box.y, 28)) {
+      s.player.inBox = !s.player.inBox;
+      s.caption = s.player.inBox ? 'In the box. Hidden. Action to leave.' : 'Out of the box.';
+    } else if (!s.player.hasMag && !s.mag.used && near(s.mag.x, s.mag.y, 28)) {
+      s.player.hasMag = true; s.mag.used = true;
+      s.caption = 'Girly mag taken. Throw it to pull the guard.';
+    } else if (s.player.hasMag) {
+      const tx = s.player.x + Math.cos(s.player.face) * 110;
+      const ty = s.player.y + Math.sin(s.player.face) * 110;
       if (!blocked(tx, ty)) {
-        s.guard.state = 'investigate';
-        s.guard.timer = DISTRACT_HOLD;
-        s.guard.tx = tx;
-        s.guard.ty = ty;
-        s.player.hasLamp = false;
-        s.caption = 'Distraction thrown. Guard is investigating.';
+        s.mag.thrown = { x: tx, y: ty, t: 4 };
+        s.guard.state = 'investigate'; s.guard.timer = 5.5; s.guard.tx = tx; s.guard.ty = ty;
+        s.player.hasMag = false; s.door.locked = false;
+        s.caption = 'Mag thrown. Guard pulled. Door unlocked.';
       }
+    } else if (!s.sleeper.out && near(s.sleeper.x, s.sleeper.y, 30) && s.player.crouch) {
+      s.sleeper.out = true;
+      s.caption = 'Sleeper incapacitated. He stays down.';
     }
   }
 
-  // Camera sweep.
-  s.camera.angle = Math.sin(s.t * 0.7) * s.camera.sweep;
+  // Lights: offset phases, heavy overlap. Both on most of the cycle.
+  s.lights.forEach(L => {
+    const cycle = (s.t + L.phase) % L.period;
+    L.on = cycle < L.onTime;
+  });
 
-  // Guard AI.
   const g = s.guard;
+  if (g.gapTimer > 0) g.gapTimer -= DT;
   if (g.state === 'patrol') {
     const wp = g.path[g.pi];
-    const dx = wp.x - g.x, dy = wp.y - g.y;
-    const d = Math.hypot(dx, dy);
-    if (d < 4) g.pi = (g.pi + 1) % g.path.length;
-    else {
-      g.x += (dx / d) * GUARD_SPEED * DT;
-      g.y += (dy / d) * GUARD_SPEED * DT;
+    const dx = wp.x - g.x, dy = wp.y - g.y, d = Math.hypot(dx, dy);
+    if (d < 4) {
+      g.pi = (g.pi + 1) % g.path.length;
+      g.turns++;
+      g.gap = (g.turns % 3 === 0);
+      if (g.gap) {
+        g.gapTimer = 2.8;
+        g.face += Math.PI; // turns the other way for the gap
+        s.caption = 'Third turn. Gap is open.';
+      }
+    } else if (g.gapTimer <= 0) {
+      g.x += (dx / d) * 46 * DT; g.y += (dy / d) * 46 * DT;
       g.face = Math.atan2(dy, dx);
     }
-  } else if (g.state === 'investigate' || g.state === 'search') {
-    const dx = (g.tx || g.x) - g.x, dy = (g.ty || g.y) - g.y;
-    const d = Math.hypot(dx, dy);
-    if (d > 6) {
-      g.x += (dx / d) * GUARD_SPEED * DT;
-      g.y += (dy / d) * GUARD_SPEED * DT;
-      g.face = Math.atan2(dy, dx);
-    }
+  } else if (g.state === 'investigate') {
+    const dx = (g.tx || g.x) - g.x, dy = (g.ty || g.y) - g.y, d = Math.hypot(dx, dy);
+    if (d > 6) { g.x += (dx / d) * 50 * DT; g.y += (dy / d) * 50 * DT; g.face = Math.atan2(dy, dx); }
     g.timer -= DT;
-    if (g.timer <= 0) {
-      g.state = 'patrol';
-      s.caption = 'Guard returning to patrol.';
-    }
-  } else if (g.state === 'alert') {
-    g.timer -= DT;
-    if (g.timer <= 0) {
-      g.state = 'search';
-      g.timer = RECOVER_TIME;
-      s.caption = 'Alert fading. Stay hidden.';
-    }
+    if (g.timer <= 0) { g.state = 'patrol'; s.caption = 'Guard back on the route.'; }
+  }
+  if (s.mag.thrown) {
+    s.mag.thrown.t -= DT;
+    if (s.mag.thrown.t <= 0) s.mag.thrown = null;
   }
 
-  // Sight checks.
+  // Sight and hearing. Box hides both. Gap suppresses light pressure.
   let seen = false;
-  const check = (ox, oy, face, range, half) => {
-    const dx = s.player.x - ox, dy = s.player.y - oy;
-    const dist = Math.hypot(dx, dy);
-    if (dist > range) return false;
-    const ang = Math.atan2(dy, dx);
-    let diff = ang - face;
-    while (diff > Math.PI) diff -= Math.PI * 2;
-    while (diff < -Math.PI) diff += Math.PI * 2;
-    if (Math.abs(diff) > half) return false;
-    if (!losClear(ox, oy, s.player.x, s.player.y)) return false;
-    return true;
-  };
-
-  if (check(g.x, g.y, g.face, SIGHT_RANGE * (s.player.crouch ? 0.72 : 1), SIGHT_HALF)) {
-    seen = true;
-    s.seenBy = 'guard';
-  } else if (check(s.camera.x, s.camera.y, s.camera.angle, SIGHT_RANGE * 1.15, 0.55)) {
-    seen = true;
-    s.seenBy = 'camera';
-  } else {
-    s.seenBy = null;
-  }
-
-  if (seen) {
-    s.suspicion = Math.min(ALERT_AT, s.suspicion + SUS_RATE * DT * (s.player.crouch ? 0.55 : 1));
-    if (s.suspicion >= ALERT_AT && g.state !== 'alert') {
-      g.state = 'alert';
-      g.timer = 2.4;
-      s.caption = 'Seen. Break sight or restart the zone.';
-    } else if (s.suspicion > 40 && g.state === 'patrol') {
-      g.state = 'investigate';
-      g.timer = 2.0;
-      g.tx = s.player.x;
-      g.ty = s.player.y;
+  if (!s.player.inBox) {
+    const check = (ox, oy, face, range, half) => {
+      const dx = s.player.x - ox, dy = s.player.y - oy, dist = Math.hypot(dx, dy);
+      if (dist > range) return false;
+      let diff = Math.atan2(dy, dx) - face;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      if (Math.abs(diff) > half) return false;
+      return losClear(ox, oy, s.player.x, s.player.y);
+    };
+    if (check(g.x, g.y, g.face, 150, 0.48)) { seen = true; s.seenBy = 'guard'; }
+    else if (g.gapTimer <= 0 && s.lights.some(L => L.on && check(L.x, L.y, 0, 170, 1.15))) { seen = true; s.seenBy = 'light'; }
+    else s.seenBy = null;
+    // Hearing — offset reaction. Running noise pulls him.
+    if (s.player.noise && Math.hypot(s.player.x - g.x, s.player.y - g.y) < HEAR_RANGE) {
+      s.suspicion = Math.min(100, s.suspicion + 26 * DT);
+      if (g.state === 'patrol') {
+        g.state = 'investigate'; g.timer = 2.4; g.tx = s.player.x; g.ty = s.player.y;
+        s.caption = 'He heard you.';
+      }
     }
-  } else {
-    s.suspicion = Math.max(0, s.suspicion - SUS_DECAY * DT);
-  }
+  } else s.seenBy = null;
 
-  // Checkpoint.
-  if (Math.hypot(s.player.x - s.door.x, s.player.y - s.door.y) < 26 && s.suspicion < 80) {
-    s.done = true;
-    s.caption = 'Checkpoint reached. The service door opens.';
-  }
+  if (seen) s.suspicion = Math.min(100, s.suspicion + 30 * DT * (s.player.crouch ? 0.45 : 1));
+  else s.suspicion = Math.max(0, s.suspicion - 14 * DT);
 
-  // Fail if fully alerted for too long while still seen.
-  if (g.state === 'alert' && seen && s.suspicion >= ALERT_AT && g.timer < 0.4) {
-    s.fail = true;
-    s.caption = 'Caught. Restart the zone.';
-  }
+  if (s.suspicion >= 100 && !s.fail) { s.fail = true; s.caption = 'Caught. Restart.'; }
+
+  const nearDoor = Math.hypot(s.player.x - s.door.x, s.player.y - s.door.y) < 26;
+  if (nearDoor && s.door.locked) s.caption = 'Locked. Distract him with the magazine.';
+  else if (nearDoor && !s.door.locked && s.suspicion < 55) { s.done = true; s.caption = 'Inside.'; }
 
   return s;
 }
-
-function restart() {
-  return createState();
-}
-
+function restart() { return createState(); }
 if (typeof module !== 'undefined') {
   const map = require('./map.js');
-  global.TILE = map.TILE;
-  global.MAP = map.MAP;
-  global.findTile = map.findTile;
-  global.tileAt = map.tileAt;
-  global.blocked = map.blocked;
-  global.losClear = map.losClear;
-  module.exports = { HZ, DT, createState, step, restart, DISTRACT_RANGE, RECOVER_TIME, ALERT_AT };
+  Object.assign(global, map);
+  module.exports = { HZ, DT, createState, step, restart };
 }
