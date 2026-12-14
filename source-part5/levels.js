@@ -1,10 +1,10 @@
 const TILE = 28;
 
-// 0: floor, 1: wall/bunker, 2: bush/cover, 3: metal rail/pipe, 4: interior gate, 5: terminal
+// 0: floor, 1: wall/bunker, 2: bush/cover, 3: metal rail/pipe, 4: neural hub, 5: override terminal
 const STAGE_GRIDS = [
   [
     '111111111111111111111111',
-    '1...2...0...0...2...0.51',
+    '1...2...0...0...2...4.51',
     '1.0.0.111.333.111.0.0..1',
     '1.0...0...0...0...0...01',
     '1.0.111.2.0.0.2.111.0..1',
@@ -19,11 +19,16 @@ const STAGE_GRIDS = [
 
 const STAGES = [
   {
-    name: 'SHORE APPROACH · INSTALLATION',
+    name: 'SHORE APPROACH · NEURAL HUB',
     spawn: { x: 2, y: 8, face: 0 },
     wrench: { x: 6, y: 7 },
     mags: [{ x: 10, y: 5 }],
     weaponCache: { x: 15, y: 8 },
+    dossiers: [
+      { x: 9, y: 1, title: 'PROPAGANDA LOG: BORDER PACIFICATION DIRECTIVE' },
+      { x: 15, y: 1, title: 'PROJECT ONYX FILE: IMPLANT RELAY & SIGNAL KEY' }
+    ],
+    neuralHub: { x: 20, y: 1 },
     terminal: { x: 21, y: 1 },
     sleeper: { x: 15, y: 7, awake: false, alertTimer: 0 },
     guards: [
@@ -39,7 +44,7 @@ const STAGES = [
     lights: [
       { x: 12, y: 5, yaw: 0, sweep: 0.75, speed: 1.15, range: 5.2, halfFov: 0.44 }
     ],
-    hint: 'Out of the water. Slip through bush cover, find the wrench to tap metal, scavenge the weapon quietly, and avoid firing.'
+    hint: 'Slip through cover, find the wrench to tap metal, recover ONYX records, and reach the neural terminal.'
   }
 ];
 
@@ -67,6 +72,8 @@ function getStage(index) {
     wrench: { ...spec.wrench, taken: false },
     mags: spec.mags.map(m => ({ ...m })),
     weaponCache: { ...spec.weaponCache, taken: false },
+    dossiers: spec.dossiers.map((d, i) => ({ id: 'doc_' + i, x: d.x, y: d.y, title: d.title, read: false })),
+    neuralHub: { ...spec.neuralHub, linked: false },
     terminal: { ...spec.terminal },
     sleeper: { ...spec.sleeper },
     guards: spec.guards.map(g => ({
