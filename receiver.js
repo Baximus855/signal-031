@@ -203,7 +203,7 @@ function gauge(isFM){
   g.font=(w<295?'12':'13')+'px Mono, monospace';g.textBaseline='bottom';g.textAlign='center';
   for(let v=from;v<=to;v+=step){
     const x=map(v), strong=isFM?(v%40===0):(v%100===0);
-    g.fillStyle(strong?'#f5e4c6':'#91a8a3');
+    g.fillStyle=strong?'#f5e4c6':'#91a8a3';
     const l=strong?18:((v-from)%(step*2)===0?11:7);
     g.fillRect(x-.5,30-l,strong?1.4:.85,l);
     if((isFM&&strong&&(w>=181||[880,960,1080].includes(v)))||(!isFM&&(v%250===0))){
