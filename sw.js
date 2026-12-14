@@ -1,8 +1,8 @@
 'use strict';
 const root=self.registration.scope;
 const prefix='signal-031:'+root+':';
-const cacheId=prefix+'081be533c76a6568';
-const files=["Needle-Point.wav", "Side-B.wav", "dsp.js", "fonts/BarlowCondensed_700Bold.ttf", "fonts/BebasNeue_400Regular.ttf", "fonts/Caveat_400Regular.ttf", "fonts/DMMono_400Regular.ttf", "fonts/DMSans_400Regular.ttf", "fonts/DMSans_700Bold.ttf", "fonts/barlow-condensed-LICENSE.txt", "fonts/bebas-neue-LICENSE.txt", "fonts/caveat-LICENSE.txt", "fonts/dm-mono-LICENSE.txt", "fonts/dm-sans-LICENSE.txt", "icon-192.png", "icon-512.png", "index.html", "ink.svg", "install.js", "manifest.webmanifest", "maskable-512.png", "needle.png", "part2.html", "harbour.js", "receiver.js", "signal.svg", "style.css", "part3.html", "part4.html"].map(f=>new URL(f,root).href);
+const cacheId=prefix+'f35bca0dab968214';
+const files=["Needle-Point.wav", "Side-B.wav", "dsp.js", "fonts/BarlowCondensed_700Bold.ttf", "fonts/BebasNeue_400Regular.ttf", "fonts/Caveat_400Regular.ttf", "fonts/DMMono_400Regular.ttf", "fonts/DMSans_400Regular.ttf", "fonts/DMSans_700Bold.ttf", "fonts/barlow-condensed-LICENSE.txt", "fonts/bebas-neue-LICENSE.txt", "fonts/caveat-LICENSE.txt", "fonts/dm-mono-LICENSE.txt", "fonts/dm-sans-LICENSE.txt", "icon-192.png", "icon-512.png", "index.html", "ink.svg", "install.js", "manifest.webmanifest", "maskable-512.png", "needle.png", "part2.html", "harbour.js", "receiver.js", "signal.svg", "style.css", "part3.html", "part4.html", "refresh.html"].map(f=>new URL(f,root).href);
 const list=new Set(files);
 const entry=new URL('index.html',root).href;
 self.addEventListener('install',e=>e.waitUntil((async()=>{
@@ -14,6 +14,9 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
   for(const k of await caches.keys())if(k.startsWith(prefix)&&k!==cacheId)await caches.delete(k);
   await self.clients.claim();
 })()));
+self.addEventListener('message',event=>{
+  if(event.data==='signal-cache-version'&&event.ports[0])event.ports[0].postMessage(cacheId.slice(prefix.length));
+});
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET')return;
   const u=new URL(e.request.url);

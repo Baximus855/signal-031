@@ -6,7 +6,7 @@ const {RATE,LEN,W,H}=DSP;
 const reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
 let stage=0,resumeAt=0,station=null,archive=null,original=null,staticNoise;
 const part1Key='onyx.signal031.part1.v1';
-let mastered,decodedMap,view='wave',solved=false,part1Done=false,studioData;
+let mastered,decodedMap,view='wave',zoomSpec=false,solved=false,part1Done=false,studioData;
 try{part1Done=localStorage.getItem(part1Key)==='solved'||!!localStorage.getItem('onyx.signal031.lightbelow.v1')}catch(e){}
 let sound=true,ac=null,out=null,voice=null,zero=0,pending=null;
 let harbour = null;
@@ -175,7 +175,7 @@ function waveform(id,pcm,colour='#95e3c8',zoom=1,delta=0){
     g.fillRect(j*w/count,mid-size,1.32,2*size)
   }
 }
-function plot(canvas,values){
+function plot(canvas,values,firstColumn=0){
   const temp=document.createElement('canvas');temp.width=W;temp.height=H;
   const ctx=temp.getContext('2d'),data=ctx.createImageData(W,H);
   const colours=[[8,25,27],[13,51,51],[66,143,126],[159,223,183],[255,234,171],[255,246,211]];
@@ -187,7 +187,7 @@ function plot(canvas,values){
   ctx.putImageData(data,0,0);
   const env=setupCanvas(canvas);if(!env)return;
   const {g,w,h}=env;
-  g.imageSmoothingQuality='high';g.drawImage(temp,0,0,w,h)
+  g.imageSmoothingQuality='high';g.drawImage(temp,firstColumn,0,W-firstColumn,H,0,0,w,h)
 }
 function gauge(isFM){
   const env=setupCanvas(E(isFM?'ruler':'msRuler'));if(!env)return;
@@ -250,9 +250,14 @@ function recovered(show){
   view=show;
   const spec=show==='spec', c=E('recovered');
   $$('.switches button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.show===show));
+  const zoom=spec&&zoomSpec;
+  E('zoomSpec').hidden=!spec;
+  E('zoomSpec').textContent=zoom?'Full spectrogram':'Zoom lettering';
+  E('zoomSpec').setAttribute('aria-pressed',String(zoom));
+  c.parentElement.classList.toggle('zoomed',zoom);
   if(spec){
     if(!decodedMap)decodedMap=DSP.spectrum(mastered);
-    plot(c,decodedMap);
+    plot(c,decodedMap,zoom?279:0);
     c.setAttribute('aria-label','A lighthouse. The sound reads Thank you, user. You activated ONYX.');
     E('unit').textContent='0.78–5.16 kHz';
   }else{
@@ -280,7 +285,7 @@ function go(next){
   E('back').textContent=stage===1?'Title':(stage===5?'Case file':'Back');
   E('reset').textContent=stage===5?'Restart game':'Restart';
   if(stage!==5)$$('.feedback').forEach(t=>{t.textContent=''});
-  if(stage===2)decodedMap=null;
+  if(stage===2){decodedMap=null;zoomSpec=false}
   if(stage===5)compose();
   render();mixHarbour();scrollTo({left:0,top:0,behavior:'instant'});
   $('#scene'+stage+' h'+(stage===0?'1':'2')).focus({preventScroll:true});
@@ -301,7 +306,14 @@ E('start').onclick=async()=>{
   if(busy)return;busy=true;
   readyAudio();startHarbour();intro.textContent='Tuning…';
   try{
-    if(!original&&!(await prepare())){E('boot').textContent='The tape didn’t load. Check your connection and try again.';intro.textContent='Try again';return}
+    if(!original&&!(await prepare())){
+      E('boot').textContent='The tape didn’t load.';
+      E('refreshReceiver').hidden=false;
+      intro.textContent='Try again';
+      return;
+    }
+    E('boot').textContent='';
+    E('refreshReceiver').hidden=true;
     go(resumeAt||1);
   }finally{busy=false}
 };
@@ -342,6 +354,10 @@ $$('[data-show]').forEach(b=>b.onclick=()=>{
   if(view==='spec'&&prev==='wave'&&!reduce.matches&&E('recovered').animate)
     E('recovered').animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}],{duration:1150,easing:'ease-out'})
 });
+E('zoomSpec').onclick=()=>{
+  zoomSpec=!zoomSpec;
+  recovered('spec')
+};
 E('sign').onsubmit=e=>{
   e.preventDefault();
   const name=E('name').value.toUpperCase().replace(/[^A-Z]/g,'');
@@ -376,6 +392,7 @@ function showNotes(){
     '<p>Drag the dial, or use <strong>+</strong> and <strong>−</strong> for fine adjustments. Both sliders also respond to the arrow keys.</p>'+
     '<p>You can play in silence. The waveforms and captions carry every clue. Tap <strong>Hint</strong> once for a nudge and again for the answer.</p>'+
     '<p class="fine">Needle Point and its history are fictional. The audio is original. The receiver works directly on the recording.</p>'+
+    '<p><a href="./refresh.html">Refresh receiver</a> if your browser is showing an older recording.</p>'+
     '<p id="installNote" class="fine" aria-live="polite"></p><button class="plain" hidden id="installNow">Install Signal 031</button>'+
     (solved?'<p><a id="goStudio" href="#">Open signal studio</a></p>':'')+
     ((solved||part1Done)?'<p><a href="./part2.html?from=radio">Part II · The light below</a></p>':''),stage?'Resume':'Got it');

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08191b">
+<title>Signal 031 · Refresh receiver</title>
+<style>
+:root{color-scheme:dark;font:100%/1.5 system-ui,sans-serif;background:#08191b;color:#fbf2db}
+body{min-height:100svh;margin:0;display:grid;place-items:center;padding:1.25rem;box-sizing:border-box}
+main{width:min(100%,32rem);padding:clamp(1.25rem,5vw,2.5rem);border:1px solid #466a66;background:#122526;box-sizing:border-box}
+strong{font:700 .85rem ui-monospace,monospace;letter-spacing:.12em;color:#a5e0c8}
+h1{line-height:1.1;margin:.6em 0;font-size:clamp(1.8rem,7vw,2.6rem)}
+p{color:#cad7d0}
+button,a{display:inline-flex;align-items:center;min-height:44px;font:inherit;font-weight:600}
+button{border:0;padding:.25rem 1rem;background:#ff8b55;color:#08191b;cursor:pointer}
+button:disabled{opacity:.65;cursor:wait}
+a{color:#a5e0c8;margin-left:1rem}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+<strong>ONYX · SIGNAL 031</strong>
+<h1>Refresh receiver</h1>
+<p id="status" role="status">Checking for the latest recording. Your chapter saves stay on this device.</p>
+<button id="retry" type="button" disabled>Try again</button><a href="./">Back to receiver</a>
+<noscript><p>Enable JavaScript to refresh the receiver's offline files.</p></noscript>
+</main>
+<script>
+'use strict';
+const statusText=document.getElementById('status');
+const retry=document.getElementById('retry');
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+
+function workerVersion(worker){
+  if(!worker)return Promise.resolve('');
+  return new Promise(resolve=>{
+    const channel=new MessageChannel();
+    const done=value=>{clearTimeout(timer);channel.port1.close();resolve(value)};
+    const timer=setTimeout(()=>done(''),280);
+    channel.port1.onmessage=event=>done(event.data);
+    try{worker.postMessage('signal-cache-version',[channel.port2])}catch(e){done('')}
+  })
+}
+async function refreshReceiver(){
+  retry.disabled=true;
+  statusText.textContent='Checking for the latest recording…';
+  const abort=new AbortController();
+  const timeout=setTimeout(()=>abort.abort(),12000);
+  try{
+    if(!('serviceWorker' in navigator))throw new Error('Offline updates are unavailable in this browser.');
+    const res=await fetch('./sw.js',{cache:'no-store',signal:abort.signal});
+    if(!res.ok)throw new Error('The update could not be downloaded.');
+    const expected=(await res.text()).match(/const cacheId=prefix\+'([a-f0-9]{16})';/)?.[1];
+    if(!expected)throw new Error('The receiver version could not be checked.');
+    const workers=navigator.serviceWorker;
+    const registration=await workers.register('./sw.js',{scope:'./',updateViaCache:'none'});
+    if(await workerVersion(workers.controller)!==expected)await registration.update();
+    statusText.textContent='Waiting for the updated receiver…';
+    while(!abort.signal.aborted){
+      if(await workerVersion(workers.controller)===expected){
+        statusText.textContent='Receiver updated. Opening Signal 031…';
+        location.replace('./');
+        return;
+      }
+      await delay(260)
+    }
+    throw new Error('The update is still loading. Try again in a moment.');
+  }catch(error){
+    statusText.textContent=error.name==='AbortError'?'The update timed out. Reconnect and try again.':error.message;
+    retry.disabled=false;
+  }finally{
+    clearTimeout(timeout);
+  }
+}
+retry.addEventListener('click',refreshReceiver);
+refreshReceiver();
+</script>
+</body>
+</html>

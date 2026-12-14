@@ -63,6 +63,7 @@
       </div>
       <p class="fine" id="harbourHint">Tap to hear the harbour.</p>
       <p class="feedback" id="boot" role="status"></p>
+      <a class="plain" id="refreshReceiver" href="./refresh.html" hidden>Refresh receiver</a>
     </section>
     <section id="scene1" hidden class="scene puzzle">
       <div class="step">01 / 03 <span></span> Receiver</div>
@@ -113,6 +114,7 @@
           <div class="caption"><span id="unit">Amplitude</span><span>8.0 s</span></div>
         </div>
         <div class="switches"><button aria-pressed="true" data-show="wave">Waveform</button><button aria-pressed="false" data-show="spec">Spectrogram</button></div>
+        <button id="zoomSpec" class="plain" type="button" aria-pressed="false" hidden>Zoom lettering</button>
       </div>
       <p class="feedback" id="tip3" role="status"></p>
       <form id="sign">

@@ -144,3 +144,7 @@ dialog::backdrop{background:#041011bb;backdrop-filter:blur(6px)}.inner{padding:3
 #viewB canvas{object-fit:contain}
 #installNote{color:var(--aqua)}
 @media(max-width:650px){.done .actions{gap:7px 18px;justify-content:flex-start}.done .primary{padding:10px 15px}.done .actions #sideB{min-height:36px}.done .actions .plain{font-size:.94rem}}
+
+#zoomSpec{min-height:44px;margin-top:4px;font-size:.9rem}
+#zoomSpec[hidden],#refreshReceiver[hidden]{display:none}
+.analyser .trace.large.zoomed{aspect-ratio:522/281;max-height:min(285px,42svh)}

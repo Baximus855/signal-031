@@ -37,7 +37,7 @@
   if(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone){installed=true;}
   if('serviceWorker' in navigator && window.isSecureContext && location.protocol!=='file:'){
     status='Preparing offline play…';
-    navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+    navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
       if(!installed)status='Ready to install and play offline on this device.';render();
     }).catch(()=>{status='Offline storage is unavailable. You can still play online.';render()});
   }
