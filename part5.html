@@ -936,9 +936,84 @@ function buildConeGeometry() {
   ]);
 }
 
+function create2dFallback(canvas) {
+  const ctx = canvas.getContext ? canvas.getContext('2d') : null;
+  let w = 320;
+  let h = 180;
+
+  function resize(cssW, cssH) {
+    w = Math.max(220, Math.round((cssW || 320) * 0.5));
+    h = Math.max(140, Math.round((cssH || 180) * 0.5));
+    canvas.width = w;
+    canvas.height = h;
+  }
+
+  function render(state) {
+    if (!ctx || !state || !state.stage) return;
+    const st = state.stage;
+    const p = st.player;
+    ctx.fillStyle = '#07141a';
+    ctx.fillRect(0, 0, w, h);
+
+    const tilePx = Math.max(12, Math.min(28, Math.floor(Math.min(w / (st.w + 2), h / (st.h + 2)))));
+    const ox = Math.floor((w - st.w * tilePx) * 0.5 - (p.x - st.w * 0.5) * tilePx * 0.35);
+    const oy = Math.floor((h - st.h * tilePx) * 0.5 - (p.y - st.h * 0.5) * tilePx * 0.35);
+
+    for (let y = 0; y < st.h; y++) {
+      for (let x = 0; x < st.w; x++) {
+        const px = ox + x * tilePx;
+        const py = oy + y * tilePx;
+        const t = st.tiles[y][x];
+        ctx.fillStyle = '#12262f';
+        ctx.fillRect(px, py, tilePx - 1, tilePx - 1);
+        if (t === 1) {
+          ctx.fillStyle = '#335260';
+          ctx.fillRect(px, py, tilePx - 1, tilePx - 1);
+        } else if (t === 2) {
+          ctx.fillStyle = '#2d6a49';
+          ctx.fillRect(px + 2, py + 2, tilePx - 5, tilePx - 5);
+        } else if (t === 3) {
+          ctx.fillStyle = '#79a8ad';
+          ctx.fillRect(px + 2, py + Math.floor(tilePx * 0.35), tilePx - 4, Math.max(3, Math.floor(tilePx * 0.3)));
+        }
+      }
+    }
+
+    if (st.wrench && !st.wrench.taken) {
+      ctx.fillStyle = '#6ec4b4';
+      ctx.fillRect(ox + (st.wrench.x + 0.3) * tilePx, oy + (st.wrench.y + 0.3) * tilePx, 6, 6);
+    }
+    if (st.weaponCache && !st.weaponCache.taken) {
+      ctx.fillStyle = '#e89f42';
+      ctx.fillRect(ox + (st.weaponCache.x + 0.3) * tilePx, oy + (st.weaponCache.y + 0.3) * tilePx, 6, 6);
+    }
+    if (st.terminal) {
+      ctx.fillStyle = '#f0a642';
+      ctx.fillRect(ox + st.terminal.x * tilePx + 3, oy + st.terminal.y * tilePx + 3, tilePx - 6, tilePx - 6);
+    }
+
+    for (const g of st.guards) {
+      ctx.fillStyle = g.mode === 'reading' ? '#f2c35c' : '#e0583c';
+      ctx.beginPath();
+      ctx.arc(ox + g.x * tilePx, oy + g.y * tilePx, Math.max(4, tilePx * 0.28), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = '#fff0b8';
+    ctx.beginPath();
+    ctx.arc(ox + p.x * tilePx, oy + p.y * tilePx, Math.max(4, tilePx * 0.3), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  return { resize, render, mode: '2D' };
+}
+
 function createRenderer(canvas) {
-  const gl = canvas.getContext('webgl', { antialias: false, alpha: false, depth: true });
-  if (!gl) return null;
+  if (!canvas || typeof canvas.getContext !== 'function') return null;
+  const gl =
+    canvas.getContext('webgl', { antialias: false, alpha: false, depth: true }) ||
+    canvas.getContext('experimental-webgl', { antialias: false, alpha: false, depth: true });
+  if (!gl) return create2dFallback(canvas);
 
   function compile(type, src) {
     const sh = gl.createShader(type);
@@ -951,14 +1026,14 @@ function createRenderer(canvas) {
 
   const vs = compile(gl.VERTEX_SHADER, VS_SRC);
   const fs = compile(gl.FRAGMENT_SHADER, FS_SRC);
-  if (!vs || !fs) return null;
+  if (!vs || !fs) return create2dFallback(canvas);
 
   const prog = gl.createProgram();
-  if (!prog) return null;
+  if (!prog) return create2dFallback(canvas);
   gl.attachShader(prog, vs);
   gl.attachShader(prog, fs);
   gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return create2dFallback(canvas);
   gl.useProgram(prog);
 
   const aPos = gl.getAttribLocation(prog, 'aPos');
@@ -1003,8 +1078,8 @@ function createRenderer(canvas) {
 
   function resize(cssW, cssH) {
     const scale = 0.5;
-    viewW = Math.max(220, Math.round(cssW * scale));
-    viewH = Math.max(140, Math.round(cssH * scale));
+    viewW = Math.max(220, Math.round((cssW || 320) * scale));
+    viewH = Math.max(140, Math.round((cssH || 180) * scale));
     canvas.width = viewW;
     canvas.height = viewH;
     gl.viewport(0, 0, viewW, viewH);
@@ -1147,7 +1222,7 @@ function createRenderer(canvas) {
     drawCharacter(vp, p.x, p.y, p.face, p.crouch, [0.35, 0.45, 0.55], [0.95, 0.72, 0.32]);
   }
 
-  return { resize, render };
+  return { resize, render, mode: 'GL1' };
 }
 
 if (typeof module !== 'undefined') {
