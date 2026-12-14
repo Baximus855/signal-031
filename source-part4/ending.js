@@ -152,12 +152,72 @@ function seaScene(s,t){
   }
  }
  if(beachH<H)surf(g,t,beachH,true);
- if(s.stroking&&p<.92){
-  const fade=1-smooth((p-.82)/.12);
-  for(let j of [-1,1]){
-   const a=t*4.2+(j>0?0:PI),v=sin(a)*.5+.5;
-   const x=W*.5+j*(W*.24+v*W*.14),Y=H-H*(.07+.11*v)*fade;
-   for(let m=0;m<6;m++)fill(g,x+cos(a+m*1.1)*18-6,Y+sin(m*1.3)*5,8+m,1,'#b8f6e8aa')
+ if(beachH<H)swimStroke(g,s,p,beachH)
+}
+// First-person crawl. Project a single hand/sleeve rig in its own coordinate
+// system, then mirror it. All lengths use the same scale in either orientation.
+function swimStroke(g,s,p,shore){
+ const lift=(s.armLift||0)*(1-smooth((p-.74)/.16));
+ if(lift<=0)return;
+ const scale=min(W/278,H/342);
+ for(const side of [-1,1]){
+  const phase=(s.swum/11.25+(side>0?.5:0))%1;
+  const reach=smooth(phase/.36)*(1-smooth((phase-.40)/.44));
+  const pull=smooth((phase-.38)/.32),rise=sin(PI*unit(phase/.4));
+  const k=scale*(1.2-.27*reach),angle=.22+.28*reach+.09*rise;
+  const wx=W/2+side*scale*(121-48*reach+15*rise+14*pull);
+  const wy=H+scale*76-lift*scale*(204*reach+11*rise);
+  if(wy>H+65*k)continue;
+  // Wrist is the common origin. The back of the hand rolls into the
+  // water while the elbow swings out on the return stroke.
+  const point=(x,y)=>{
+   const a=angle+(y<0?(.13*rise-.22*pull):.13*rise*smooth(y/65));
+   const v=y<0?y*(1-.43*pull):y;
+   return [wx-side*k*(x*cos(a)-v*sin(a)),wy+k*(v*cos(a)+x*sin(a))]
+  };
+  function paint(col,...vertices){
+   const xy=[];
+   for(let i=0;i<vertices.length;i+=2)xy.push(...point(vertices[i],vertices[i+1]));
+   polygon(g,col,...xy)
+  }
+  // Tapered cuff, folds and the reflective stripe of the jacket.
+  paint('#061225',-15,0,14,0,22,20,23,42,33,84,46,193,-54,193,-38,78,-26,43,-25,25,-19,15);
+  paint('#233850',-13,4,13,3,20,22,21,44,31,84,42,175,-47,175,-35,78,-24,42,-22,23);
+  paint('#11243d',-15,14,-5,24,-6,50,8,68,-13,60,1,79,7,112,19,174,-47,174,-34,80,-24,42,-22,24);
+  paint('#36516a',4,18,18,23,20,42,8,34,1,36,14,44,20,68,1,54,11,54,0,47);
+  paint('#10223a',-24,42,6,33,16,36,-8,42,8,49,-17,46);
+  paint('#953f32',-22,24,19,20,21,29,-22,34);
+  paint('#f07841',-8,23,18,20,20,27,-3,30);
+  paint('#ffc57c',5,22,19,20,19,23,9,25);
+  paint('#081525',-17,0,15,-1,18,13,11,17,-19,18);
+  paint('#415469',-17,1,14,0,16,9,9,11,-17,12);
+  paint('#243546',-17,5,7,3,7,12,-17,12);
+  paint('#91c8c9',8,2,14,1,14,3,8,4);
+  // Fingers stay together. The thumb faces the centre of the picture.
+  paint('#131b2b',-13,4,-15,-10,-18,-25,-17,-42,-13,-45,-10,-43,-9,-52,-5,-55,-2,-53,0,-57,5,-57,7,-53,10,-54,14,-51,14,-28,18,-32,22,-31,23,-26,18,-12,12,-5,12,3);
+  paint('#985c51',-11,2,-13,-10,-16,-25,-15,-41,-12,-43,-10,-39,-9,-26,-7,-51,-4,-53,-2,-50,-2,-28,1,-54,4,-55,6,-51,5,-28,9,-50,12,-51,12,-23,18,-30,21,-29,20,-24,16,-13,10,-6,10,1);
+  paint('#ca805d',-7,0,-12,-24,-9,-31,-6,-30,-4,-40,-2,-29,2,-32,5,-30,10,-42,11,-21,16,-23,16,-15,8,-6,6,0);
+  paint('#eda878',-12,-39,-10,-30,-13,-29,-14,-39);
+  paint('#f4b482',-7,-49,-4,-52,-3,-47,-5,-34,-7,-33);
+  paint('#ffc58d',1,-53,4,-54,4,-46,1,-36);
+  paint('#ffca90',10,-49,12,-49,11,-34,8,-30);
+  paint('#f5b784',13,-21,19,-29,20,-26,17,-19,13,-15);
+  paint('#f0a577',-8,-26,-1,-28,7,-26,5,-21,1,-23,-5,-20);
+  paint('#995344',-9,-19,-6,-22,-3,-16,1,-19,0,-9,-4,-2);
+  paint('#ffcb94',5,-25,10,-28,9,-19,6,-16);
+  paint('#93cfd3',3,-55,5,-54,6,-48,4,-51,1,-51);
+  // A moving waterline covers the fingertips first. Ripples follow
+  // the hand into the pull instead of travelling with the camera.
+  const entry=smooth((phase-.32)/.19),lip=max(shore,wy+k*(-56+entry*88));
+  if(entry>0){
+   const [tx]=point(0,-44);
+   paint('rgba(14,75,104,'+(.79*entry)+')',-18,-56,15,-58,24,-28,17,14,-19,14);
+   for(let j=0;j<12;j++){
+    const fraction=((j*.37+phase*3)%1);
+    const xx=mix(tx,wx,entry)+scale*(sin(j*73)*(19+fraction*18));
+    const yy=lip+scale*(cos(j*63)*6-17*sin(fraction*PI)*(j%2));
+    fill(g,xx,yy,scale*(j%2?3:8+j),scale*(1+j%3),j%3?'#a0e3e5cc':'#548ca9bb')
+   }
   }
  }
 }

@@ -134,8 +134,7 @@ body{display:grid;place-items:center;position:fixed;inset:0}
 canvas{display:block;image-rendering:pixelated}
 [hidden]{display:none!important}
 .scan{pointer-events:none;z-index:1;background:repeating-linear-gradient(transparent 0 2px,#03062019 2px 3px);box-shadow:inset 0 0 8vmin #000a2355}
-#brand{position:absolute;z-index:3;left:max(5%,var(--lt));top:max(6%,var(--top));font:clamp(14px,1.36vw,21px) var(--pixel);letter-spacing:.055em;display:flex;align-items:center;gap:.58em;text-shadow:2px 2px #081022}
-#brand svg{height:1.34em;fill:var(--orange)}#brand i{font-style:normal;color:#ff9e61}#brand b{font-weight:normal;color:#ff9e61}
+#brand svg{height:1.34em;fill:var(--orange)}#brand b{font-weight:normal;color:#ff9e61}
 button{border:0;cursor:pointer;display:inline-flex;justify-content:center;align-items:center;color:inherit;font:clamp(14px,1.32vw,20px) var(--pixel);letter-spacing:.012em;min-height:45px;padding:.84em 1.1em;text-transform:uppercase;gap:10px;background:#112b40;border:1px solid #709499;box-shadow:inset 0 3px #b7e8f226,inset 0 -4px #020d20,0 3px #030e1c}
 button:focus-visible{outline:3px solid #fff6cc;outline-offset:3px}button:active,button.press{transform:translateY(2px);filter:brightness(1.18)}
 .hot{background:#ff7534;color:#141729;border-color:#ffa362;box-shadow:inset 0 3px #ffba61,inset 0 -4px #b43720,0 3px #120e21}
@@ -144,13 +143,7 @@ button:focus-visible{outline:3px solid #fff6cc;outline-offset:3px}button:active,
 #tools button{width:42px;height:42px;min-height:0;padding:0;background:#081a30d9;border-color:#8fa4a77a;box-shadow:inset 0 -2px #0d1729,0 2px #08102255}
 #tools svg,.hold svg{width:22px;height:22px;stroke:currentColor;stroke-width:2.4;fill:none}
 #cover{z-index:2}
-#marque{position:absolute;left:max(3.5%,var(--lt));top:17%;width:min(61%,109dvh)}
-#logo{width:100%;height:auto}#locale{display:flex;align-items:center;gap:.7em;margin:1.35% 0 0 2.7%;font:clamp(12px,1.16vw,18px) var(--pixel);letter-spacing:.082em;text-shadow:0 2px #071327}
-#locale span{width:3.6em;height:3px;background:var(--orange)}#choice{position:absolute;bottom:16%;left:max(5%,var(--lt));width:46%}
-#choice p{font:bold clamp(16px,1.36vw,22px)/1.38 'Courier New',monospace;letter-spacing:-.025em;text-shadow:1px 2px 2px #020416;max-width:36ch;margin:0 0 1.1em}
 .buttons{display:flex;gap:10px;flex-wrap:wrap}
-#credit,#record{position:absolute;bottom:max(4%,var(--bt));left:max(5%,var(--lt));font:bold clamp(12px,1.04vw,16px) monospace;letter-spacing:.06em;color:#d5e6dd}
-#record{left:auto;right:max(5%,var(--rt));color:#ffc87b}
 #drive{z-index:2;pointer-events:none}
 #route,#dash,#jump{background:#06142be8;border:1px solid #a6e0d18c;box-shadow:inset 0 0 0 2px #08152b,0 3px #0004;padding:9px 12px}
 #route{position:absolute;left:var(--lt);top:var(--top);width:clamp(210px,26vw,380px)}
@@ -196,27 +189,10 @@ button:focus-visible{outline:3px solid #fff6cc;outline-offset:3px}button:active,
  #banner{top:26%}
 }
 @media(max-aspect-ratio:6/5){
- #marque{width:77%;top:13%}
- #choice{width:53%;bottom:10%}
- #choice p{max-width:29ch}
- #choice button{font-size:14px;padding:.72em .9em}
  #jump{top:calc(var(--top) + 92px);left:57%}
  #banner{top:25%}
 }
-@media(max-aspect-ratio:1/1){
- #brand{font-size:clamp(11px,2.8vw,16px);max-width:calc(100% - 106px);white-space:nowrap}
- #locale{font-size:clamp(10px,2.5vw,15px);letter-spacing:.02em;white-space:nowrap}
- #credit,#record{font-size:clamp(9px,2.4vw,13px);letter-spacing:0}
-}
 @media(max-aspect-ratio:4/5){
- #marque{left:3%;width:94%;top:13%}
- #brand{top:calc(var(--top) + .65em);font-size:clamp(13px,3.35vw,18px);gap:.4em}
- #choice{left:5%;width:90%;bottom:max(9%,calc(var(--bt) + 45px))}
- #choice p{position:absolute;bottom:calc(55dvh - 1.8em);font-size:clamp(15px,3.95vw,21px);letter-spacing:-.03em;max-width:32ch}
- #choice button{flex:1 1 auto;padding:.78em .65em;font-size:clamp(13px,3.42vw,19px);min-height:51px}
- #choice .buttons{gap:7px;flex-wrap:nowrap}
- #locale{font-size:clamp(10px,2.7vw,16px);letter-spacing:.02em;white-space:nowrap}
- #credit,#record{bottom:max(3.4%,var(--bt));font-size:clamp(10px,2.65vw,14px)}
  #tools{gap:5px}#tools button{width:36px;height:37px}
  #game{--lt:max(10px,env(safe-area-inset-left));--rt:max(10px,env(safe-area-inset-right))}
  #route{width:min(58%,270px);padding:7px 8px}
@@ -231,12 +207,6 @@ button:focus-visible{outline:3px solid #fff6cc;outline-offset:3px}button:active,
 }
 @media(max-height:520px) and (orientation:landscape){
  #game{--top:max(7px,env(safe-area-inset-top));--bt:max(7px,env(safe-area-inset-bottom))}
- #brand{top:5%;font-size:13px}
- #choice{bottom:14%;width:50%}#choice p{font-size:14px;line-height:1.31;max-width:31ch;margin-bottom:9px}
- #choice button{font-size:13px;min-height:39px;padding:.7em .75em}
- #locale{font-size:11px;margin-top:1%}
- #marque{top:17%;width:min(59%,105dvh)}
- #credit,#record{font-size:11px}
  #tools button{width:36px;height:36px}
  #route{width:187px;padding:6px 8px}#district{font-size:13px}
  #dash{top:calc(var(--top) + 71px);bottom:auto;width:98px;min-width:0;padding:5px 7px}
@@ -252,14 +222,11 @@ button:focus-visible{outline:3px solid #fff6cc;outline-offset:3px}button:active,
 }
 @media(max-width:680px) and (orientation:landscape){
  #jump{top:calc(var(--top) + 74px);left:55%}
- #choice{width:61%}#choice button{font-size:12px}
 }
 @media(max-aspect-ratio:4/5) and (max-height:680px){
- #choice p{display:none}#choice{bottom:max(8%,46px)}
  #banner{top:30%}#jump{top:calc(var(--top) + 121px)}
 }
-@media(max-width:350px){#choice button{font-size:12px}#brand{font-size:12px}#tools button{width:33px;height:34px}}
-@media(max-height:330px) and (orientation:landscape){#choice p{display:none}}
+@media(max-width:350px){#tools button{width:33px;height:34px}}
 @media(prefers-reduced-motion:reduce){.scan{background:none}}
 /* Keep the last steering cue clear of the three launch indicators. */
 #game.approach #banner{left:50%;top:auto;bottom:max(2.2%,var(--bt));font-size:clamp(13px,1.3vw,20px)}
@@ -293,9 +260,6 @@ button:focus-visible{outline:3px solid #fff6cc;outline-offset:3px}button:active,
  #route{width:151px}
  #district{font-size:12px}
 }
-@media(max-aspect-ratio:4/5) and (max-width:375px){
- #record{letter-spacing:0}#credit{font-size:9px}
-}
 #game[data-view=count] #wash{background:white}
 @media(max-width:680px) and (orientation:landscape){
  #game.approach #banner:not(.big){top:auto;left:50%}
@@ -309,6 +273,105 @@ button:focus-visible{outline:3px solid #fff6cc;outline-offset:3px}button:active,
  #game.approach #banner{bottom:18%}
 }
 
+/* Title. The header, actions and footer each own a row, even with a saved game.
+   Only the artwork occupies the flexible space. */
+#game[data-view=title]{
+ --sideL:max(5%,var(--lt));--sideR:max(5%,var(--rt));--gap:clamp(10px,2.65dvh,34px);
+ display:grid;grid-template-columns:minmax(0,1fr) auto;
+ grid-template-rows:auto minmax(0,1fr) auto auto;
+ padding:max(var(--top),3dvh) var(--sideR) max(var(--bt),3.1dvh) var(--sideL);
+ -webkit-text-size-adjust:100%;text-size-adjust:100%
+}
+#game[data-view=title] #cover{display:contents}
+#brand,#marque,#choice,#foot,#game[data-view=title] #tools{position:relative;z-index:4;inset:auto}
+#brand{grid-area:1/1;align-self:center;display:flex;align-items:center;white-space:nowrap;gap:2px .46em;
+ flex-wrap:wrap;margin-right:5px;
+ font:clamp(12px,3.6vw,21px)/1 var(--pixel);letter-spacing:.035em;color:#ffebc9;text-shadow:2px 2px #081022}
+#brand svg{flex:none}
+#game[data-view=title] #tools{grid-area:1/2;gap:6px}
+#game[data-view=title] #tools button{height:clamp(40px,6dvh,48px);width:clamp(40px,6dvh,48px);padding:0}
+.playLabel{display:none}
+#game[data-view=title] #tools #mute[aria-pressed=false]{width:auto;gap:0;padding:0 11px}
+#game[data-view=title] #mute[aria-pressed=false] svg{display:none}
+#game[data-view=title] #mute[aria-pressed=false] .playLabel{
+ display:inline-flex;align-items:center;gap:7px;font:clamp(12px,2.95vw,16px)/1 var(--pixel);color:var(--cream)
+}
+.playLabel:before{content:"";border:6px solid transparent;border-width:6px 0 6px 9px;border-left-color:#ff8549}
+#marque{grid-area:2/1/3/-1;align-self:start;width:min(67%,110dvh,900px);margin-top:clamp(2px,6dvh,82px)}
+#logo{width:104%;margin-left:-2%;height:auto;display:block}
+#locale{display:flex;align-items:center;gap:.7em;margin-top:1%;font:clamp(12px,1.45vw,20px)/1.35 var(--pixel);
+ color:#ffebc9;letter-spacing:.05em;white-space:normal;text-shadow:1px 2px #071327}
+#choice{grid-area:3/1/4/-1;display:flex;gap:clamp(5px,1vw,14px);flex-wrap:nowrap;
+ align-items:stretch;justify-self:start;max-width:100%;margin-bottom:var(--gap)}
+#choice button{
+ min-height:clamp(44px,7.7dvh,72px);padding:.65em 1.28em;line-height:1.15;
+ font-size:clamp(13px,1.56vw,22px);gap:.55em;white-space:nowrap
+}
+#foot{grid-area:4/1/5/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;
+ color:#d5e6dd;font:bold clamp(10px,2.9vw,15px)/1.22 monospace;letter-spacing:.035em;
+ text-shadow:1px 1px 2px #02121c;pointer-events:none}
+#foot :last-child{text-align:right;white-space:nowrap}
+@media(max-aspect-ratio:4/5){
+ #game[data-view=title]{padding-top:max(var(--top),2dvh)}
+ #marque{width:min(100%,69dvh);margin-top:clamp(6px,4.4dvh,65px)}
+ #locale{font-size:clamp(12px,3.75vw,19px)}
+ #choice{justify-self:stretch;gap:clamp(6px,1.8vw,14px)}
+ #choice button{font-size:clamp(13px,3.9vw,20px);padding:.72em .33em;flex:1 1 auto}
+}
+@media(max-width:680px){
+ #choice button{padding-inline:.65em;font-size:clamp(12px,3.85vw,15px)}
+ #foot{font-size:clamp(10px,2.88vw,13px);letter-spacing:0}
+}
+@media(max-height:520px){
+ #game[data-view=title]{padding-top:var(--top);padding-bottom:var(--bt)}
+ #marque{width:min(78%,101dvh);margin-top:clamp(3px,3dvh,17px)}
+ #choice button{min-height:40px;font-size:clamp(12px,3.9dvh,16px);padding:.52em .85em}
+ #locale,#foot{font-size:12px}#brand{font-size:14px}
+}
+@media(max-width:360px){
+ #brand{font-size:11px;gap:5px}#foot{font-size:10px}
+ #game[data-view=title] #tools #mute[aria-pressed=false]{padding-inline:7px}
+}
+
+#locale span{width:8%;height:3px;background:var(--orange)}
+#marque p{max-width:33ch;margin:1em 0 0;color:#fff3d1;letter-spacing:-.03em;text-shadow:1px 2px 2px #020416;
+ font:bold clamp(15px,1.5vw,22px)/1.36 'Courier New',monospace}
+#choice .buttons{display:contents}
+#record{color:#ffc87b}
+@media(max-aspect-ratio:4/5){#marque p{margin-top:.7em;font-size:clamp(14px,3.85vw,21px)}}
+@media(max-height:540px),(max-aspect-ratio:4/5) and (max-height:640px){#marque p{display:none}}
+@media(max-width:470px){#brand b span{display:none}}
+@media(max-width:330px){#choice .chex{display:none}}
+
+/* Leave the edges of the water clear for the swimmer's hands. */
+#swimming{bottom:max(var(--bt),4.6dvh);min-width:0;width:clamp(148px,46vw,216px);gap:6px}
+#shoreDist{font-size:clamp(12px,3.55vw,15px);padding:.5em .15em}
+#swim{padding:.6em .4em;font-size:clamp(13px,3.8vw,17px)}
+@media(max-height:435px) and (orientation:landscape){
+ #swimming{width:clamp(138px,47dvh,180px);bottom:var(--bt);gap:3px}
+ #swim{min-height:38px;font-size:13px}#shoreDist{font-size:12px}
+}
+
+/* Short split-screen windows and enlarged system text. */
+@media(max-width:520px){
+ #choice button{padding-inline:.4em;gap:4px;min-width:0;white-space:normal}
+}
+@media(max-width:390px){
+ #brand{letter-spacing:0;column-gap:4px}
+ #locale{letter-spacing:0;gap:.55em}
+}
+@media(max-width:340px){
+ #choice button{padding-inline:4px}
+ #brand svg{height:1.05em}
+ #locale{font-size:11px}
+}
+@media(max-height:290px){
+ #marque{width:min(67%,78dvh);margin-top:2px}
+ #locale{font-size:10px;line-height:1.05}
+ #foot{font-size:9px}
+ #choice button{min-height:34px;padding-block:.35em}
+}
+
 </style></head>
 <body>
 <main id="game" data-view="title">
@@ -316,21 +379,22 @@ button:focus-visible{outline:3px solid #fff6cc;outline-offset:3px}button:active,
 <div class="scan"></div>
 <div id="brand">
 <svg viewBox="0 0 36 28" aria-hidden="true"><path d="M0 11h4v6H0zM7 6h4v16H7zM14 1h4v26h-4zM21 5h4v18h-4zM28 10h4v8h-4z"/></svg>
-SIGNAL 031 <i>/</i> <b>PART IV</b>
+<span>SIGNAL 031</span> <b>/ <span>PART </span>IV</b>
 </div>
 <div id="tools">
-<button id="mute" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="mute" aria-label="Play music" aria-pressed="false"><span class="playLabel">MUSIC</span><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
 <button id="full" aria-label="Toggle fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6M14 4h6v6M4 14v6h6m4 0h6v-6"/></svg></button>
 <button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path d="M8 4v16m8-16v16" stroke-width="4"/></svg></button>
 </div>
 <section id="cover" aria-label="Slipstream">
 <div id="marque"><canvas id="logo" width="684" height="167" aria-label="Slipstream"></canvas>
-<div id="locale"><span></span>NEEDLE POINT &nbsp; / &nbsp; COAST ROAD</div></div>
-<div id="choice"><p>He’s got a head start. You’ve got someone else’s keys.</p>
+<div id="locale"><span></span>NEEDLE POINT &nbsp;/&nbsp; COAST ROAD</div>
+<p>He’s got a head start. You’ve got someone else’s keys.</p></div>
+<div id="choice">
 <div class="buttons"><button class="hot" id="start"><i class="chex"></i>Take the car</button><button id="guide" class="dark">Controls</button></div>
 </div>
-<div id="credit">ONYX DIGITAL INTELLIGENCE</div>
-<div id="record"></div>
+<div id="foot"><div id="credit">ONYX DIGITAL INTELLIGENCE</div>
+<div id="record"></div></div>
 </section>
 <section id="drive" hidden aria-label="Road instruments">
 <div id="route"><div id="district"></div><div id="track"><div id="progress"></div><div id="mark"></div></div><div class="ticks"><span id="distance"></span><span id="count"></span></div></div>
@@ -501,14 +565,38 @@ function stamp(g,s,x,y,w,h=w*s.height/s.width){
  g.drawImage(s,round(x-w/2),round(y-h),max(1,round(w)),max(1,round(h)))
 }
 function logo(){
- const g=pen($('logo')),word='SLIPSTREAM',r=randomSequence(123);
- g.clearRect(0,0,684,167);
- g.save();g.transform(1,0,-.19,1,0,0);
- g.font='142px Tall';g.lineJoin='round';
+ // SLIPSTREAM in Barlow Condensed Bold. Fixed ink coordinates include
+ // the italic slant, keyline and shadow, independent of browser text zoom.
+ const canvas=$('logo'),g=pen(canvas),r=randomSequence(123);
+ const contours=[
+  [[16,109],[17,104],[17,103,18,102],[18,102,19,102],[35,102],[36,102,36,102],[36,103,36,104],[35,108],[34,113,36,117],[38,120,41,120],[44,120,47,117],[50,114,51,109],[52,103,50,99],[48,95,41,87],[35,81,32,76],[29,71,27,63],[25,56,27,46],[30,30,39,21],[48,12,60,12],[72,12,78,21],[84,31,81,47],[80,51],[80,52,79,53],[79,53,78,53],[62,53],[61,53,61,53],[60,52,61,51],[62,46],[63,40,61,37],[60,34,56,34],[53,34,50,37],[47,40,46,46],[45,51,47,55],[49,60,55,67],[63,76,66,81],[69,86,71,92],[72,99,70,107],[67,124,58,133],[49,143,37,143],[29,143,23,138],[18,134,16,126],[14,119,16,109]],
+  [[77,139],[100,15],[100,14,100,14],[101,13,102,13],[118,13],[119,13,119,14],[119,14,119,15],[100,118],[100,119,101,119],[130,119],[131,119,131,119],[131,120,131,121],[128,139],[128,140,127,140],[127,141,126,141],[78,141],[77,141,77,140],[77,140,77,139]],
+  [[139,139],[162,15],[162,14,162,14],[163,13,164,13],[180,13],[181,13,181,14],[181,14,181,15],[159,139],[158,140,158,140],[157,141,156,141],[140,141],[140,141,139,140],[139,140,139,139]],
+  [[245,52],[242,69,234,79],[225,89,213,89],[203,89],[202,89,202,90],[193,139],[193,140,192,140],[192,141,191,141],[175,141],[174,141,174,140],[173,140,174,139],[196,15],[196,14,197,13],[198,13,198,13],[226,13],[234,13,239,18],[244,23,246,32],[248,40,245,52]],
+  [[226,52],[227,44,225,40],[223,35,219,35],[213,35],[212,35,212,36],[206,68],[206,69,207,69],[213,69],[217,69,221,65],[224,60,226,52]],
+  [[245,109],[246,104],[246,103,246,102],[247,102,248,102],[264,102],[264,102,265,102],[265,103,265,104],[264,108],[263,113,265,117],[266,120,270,120],[273,120,276,117],[279,114,280,109],[281,103,279,99],[277,95,270,87],[264,81,261,76],[257,71,256,63],[254,56,256,46],[259,30,268,21],[277,12,289,12],[301,12,307,21],[313,31,310,47],[309,51],[309,52,308,53],[308,53,307,53],[291,53],[290,53,290,53],[289,52,290,51],[290,46],[292,40,290,37],[288,34,285,34],[282,34,279,37],[276,40,275,46],[274,51,276,55],[278,60,284,67],[291,76,295,81],[298,86,300,92],[301,99,299,107],[296,124,287,133],[278,143,266,143],[258,143,252,138],[247,134,245,126],[243,119,245,109]],
+  [[384,15],[381,33],[381,34,380,35],[379,35,379,35],[361,35],[361,35,361,36],[342,139],[342,140,341,140],[340,141,340,141],[323,141],[323,141,322,140],[322,140,322,139],[341,36],[341,35,340,35],[324,35],[323,35,323,35],[322,34,322,33],[326,15],[326,14,326,14],[327,13,328,13],[383,13],[384,13,384,14],[384,14,384,15]],
+  [[410,139],[409,89],[408,88,408,88],[403,88],[403,88,402,89],[393,139],[393,140,392,140],[392,141,391,141],[375,141],[374,141,374,140],[374,140,374,139],[396,15],[397,14,397,14],[398,13,398,13],[427,13],[434,13,439,18],[444,23,446,31],[448,40,446,52],[444,62,439,71],[434,79,428,83],[428,84,427,84],[427,84,427,85],[430,139],[430,139],[430,141,428,141],[412,141],[410,141,410,139]],
+  [[412,36],[406,67],[406,68,407,68],[413,68],[418,68,421,64],[425,59,426,52],[427,44,425,40],[424,35,419,35],[413,35],[412,35,412,36]],
+  [[510,35],[481,35],[481,35,480,36],[475,65],[475,66,476,66],[492,66],[493,66,493,66],[494,67,494,68],[490,86],[490,87,490,87],[489,88,488,88],[472,88],[471,88,471,89],[465,118],[465,119,466,119],[495,119],[496,119,496,119],[497,120,496,121],[493,139],[493,140,492,140],[492,141,491,141],[443,141],[443,141,442,140],[442,140,442,139],[465,15],[465,14,465,14],[466,13,467,13],[514,13],[515,13,516,14],[516,14,516,15],[512,33],[512,34,512,35],[511,35,510,35]],
+  [[545,139],[546,121],[546,121,545,121],[527,121],[527,121,526,121],[521,139],[521,141,519,141],[503,141],[501,141,502,139],[545,15],[545,13,547,13],[566,13],[567,13,567,15],[565,139],[565,139],[565,141,563,141],[546,141],[545,141,545,139]],
+  [[534,101],[546,101],[547,101,547,100],[549,50],[549,49,549,49],[549,49,549,50],[533,100],[533,101,534,101]],
+  [[645,13],[661,13],[662,13,663,14],[663,14,663,15],[640,139],[640,140,639,140],[639,141,638,141],[622,141],[621,141,621,140],[620,140,620,139],[635,57],[636,56,635,56],[635,56,635,57],[619,82],[618,83,618,83],[617,83,617,82],[611,57],[611,56,610,56],[610,56,610,57],[595,139],[595,140,594,140],[593,141,593,141],[576,141],[576,141,575,140],[575,140,575,139],[598,15],[598,14,599,14],[599,13,600,13],[616,13],[617,13,618,14],[625,44],[625,44,626,44],[643,14],[644,13,645,13]]
+ ];
+ g.clearRect(0,0,canvas.width,canvas.height);
+ g.save();g.lineJoin='round';
+ const face=grad(g,12,128,['#fffde0','#fff7c6','#ffdd71','#ff9d30','#ff6528']);
  for(let d=12;d>=0;d--){
-  g.lineWidth=7;g.strokeStyle=d===0?'#071125':d>7?'#070e20':'#b6332c';
-  g.strokeText(word,44+d*.48,136+d,580);
-  g.fillStyle=d>0?'#7b1c2d':grad(g,23,115,['#fffde0','#fff7c6','#ffdd71','#ff9d30','#ff6528']);g.fillText(word,44+d*.48,136+d,580)
+  g.save();g.translate(round(d*.46),d);g.beginPath();
+  for(const [first,...edges] of contours){
+   g.moveTo(...first);
+   for(const edge of edges){
+    if(edge.length===2)g.lineTo(...edge);else g.quadraticCurveTo(...edge)
+   }
+   g.closePath()
+  }
+  g.lineWidth=6;g.strokeStyle=d===0||d>7?'#071125':'#ac3627';
+  g.stroke();g.fillStyle=d>0?'#711e2b':face;g.fill();g.restore()
  }
  g.restore();
  g.save();g.globalCompositeOperation='source-atop';
@@ -1173,19 +1261,79 @@ function seaScene(s,t){
   }
  }
  if(beachH<H)surf(g,t,beachH,true);
- if(s.stroking&&p<.92){
-  const fade=1-smooth((p-.82)/.12);
-  for(let j of [-1,1]){
-   const a=t*4.2+(j>0?0:PI),v=sin(a)*.5+.5;
-   const x=W*.5+j*(W*.24+v*W*.14),Y=H-H*(.07+.11*v)*fade;
-   for(let m=0;m<6;m++)fill(g,x+cos(a+m*1.1)*18-6,Y+sin(m*1.3)*5,8+m,1,'#b8f6e8aa')
+ if(beachH<H)swimStroke(g,s,p,beachH)
+}
+// First-person crawl. Project a single hand/sleeve rig in its own coordinate
+// system, then mirror it. All lengths use the same scale in either orientation.
+function swimStroke(g,s,p,shore){
+ const lift=(s.armLift||0)*(1-smooth((p-.74)/.16));
+ if(lift<=0)return;
+ const scale=min(W/278,H/342);
+ for(const side of [-1,1]){
+  const phase=(s.swum/11.25+(side>0?.5:0))%1;
+  const reach=smooth(phase/.36)*(1-smooth((phase-.40)/.44));
+  const pull=smooth((phase-.38)/.32),rise=sin(PI*unit(phase/.4));
+  const k=scale*(1.2-.27*reach),angle=.22+.28*reach+.09*rise;
+  const wx=W/2+side*scale*(121-48*reach+15*rise+14*pull);
+  const wy=H+scale*76-lift*scale*(204*reach+11*rise);
+  if(wy>H+65*k)continue;
+  // Wrist is the common origin. The back of the hand rolls into the
+  // water while the elbow swings out on the return stroke.
+  const point=(x,y)=>{
+   const a=angle+(y<0?(.13*rise-.22*pull):.13*rise*smooth(y/65));
+   const v=y<0?y*(1-.43*pull):y;
+   return [wx-side*k*(x*cos(a)-v*sin(a)),wy+k*(v*cos(a)+x*sin(a))]
+  };
+  function paint(col,...vertices){
+   const xy=[];
+   for(let i=0;i<vertices.length;i+=2)xy.push(...point(vertices[i],vertices[i+1]));
+   polygon(g,col,...xy)
+  }
+  // Tapered cuff, folds and the reflective stripe of the jacket.
+  paint('#061225',-15,0,14,0,22,20,23,42,33,84,46,193,-54,193,-38,78,-26,43,-25,25,-19,15);
+  paint('#233850',-13,4,13,3,20,22,21,44,31,84,42,175,-47,175,-35,78,-24,42,-22,23);
+  paint('#11243d',-15,14,-5,24,-6,50,8,68,-13,60,1,79,7,112,19,174,-47,174,-34,80,-24,42,-22,24);
+  paint('#36516a',4,18,18,23,20,42,8,34,1,36,14,44,20,68,1,54,11,54,0,47);
+  paint('#10223a',-24,42,6,33,16,36,-8,42,8,49,-17,46);
+  paint('#953f32',-22,24,19,20,21,29,-22,34);
+  paint('#f07841',-8,23,18,20,20,27,-3,30);
+  paint('#ffc57c',5,22,19,20,19,23,9,25);
+  paint('#081525',-17,0,15,-1,18,13,11,17,-19,18);
+  paint('#415469',-17,1,14,0,16,9,9,11,-17,12);
+  paint('#243546',-17,5,7,3,7,12,-17,12);
+  paint('#91c8c9',8,2,14,1,14,3,8,4);
+  // Fingers stay together. The thumb faces the centre of the picture.
+  paint('#131b2b',-13,4,-15,-10,-18,-25,-17,-42,-13,-45,-10,-43,-9,-52,-5,-55,-2,-53,0,-57,5,-57,7,-53,10,-54,14,-51,14,-28,18,-32,22,-31,23,-26,18,-12,12,-5,12,3);
+  paint('#985c51',-11,2,-13,-10,-16,-25,-15,-41,-12,-43,-10,-39,-9,-26,-7,-51,-4,-53,-2,-50,-2,-28,1,-54,4,-55,6,-51,5,-28,9,-50,12,-51,12,-23,18,-30,21,-29,20,-24,16,-13,10,-6,10,1);
+  paint('#ca805d',-7,0,-12,-24,-9,-31,-6,-30,-4,-40,-2,-29,2,-32,5,-30,10,-42,11,-21,16,-23,16,-15,8,-6,6,0);
+  paint('#eda878',-12,-39,-10,-30,-13,-29,-14,-39);
+  paint('#f4b482',-7,-49,-4,-52,-3,-47,-5,-34,-7,-33);
+  paint('#ffc58d',1,-53,4,-54,4,-46,1,-36);
+  paint('#ffca90',10,-49,12,-49,11,-34,8,-30);
+  paint('#f5b784',13,-21,19,-29,20,-26,17,-19,13,-15);
+  paint('#f0a577',-8,-26,-1,-28,7,-26,5,-21,1,-23,-5,-20);
+  paint('#995344',-9,-19,-6,-22,-3,-16,1,-19,0,-9,-4,-2);
+  paint('#ffcb94',5,-25,10,-28,9,-19,6,-16);
+  paint('#93cfd3',3,-55,5,-54,6,-48,4,-51,1,-51);
+  // A moving waterline covers the fingertips first. Ripples follow
+  // the hand into the pull instead of travelling with the camera.
+  const entry=smooth((phase-.32)/.19),lip=max(shore,wy+k*(-56+entry*88));
+  if(entry>0){
+   const [tx]=point(0,-44);
+   paint('rgba(14,75,104,'+(.79*entry)+')',-18,-56,15,-58,24,-28,17,14,-19,14);
+   for(let j=0;j<12;j++){
+    const fraction=((j*.37+phase*3)%1);
+    const xx=mix(tx,wx,entry)+scale*(sin(j*73)*(19+fraction*18));
+    const yy=lip+scale*(cos(j*63)*6-17*sin(fraction*PI)*(j%2));
+    fill(g,xx,yy,scale*(j%2?3:8+j),scale*(1+j%3),j%3?'#a0e3e5cc':'#548ca9bb')
+   }
   }
  }
 }
 
 let soundOn=true,ac=null,out,engine,engineLevel,wind,lo,scoreAt=0,beat=0;
 function audioOn(){
- if(!soundOn)return;
+ if(document.hidden||!soundOn)return;
  try{
   if(!ac){
    ac=new (window.AudioContext||window.webkitAudioContext)();out=ac.createGain();out.gain.value=.42;out.connect(ac.destination);
@@ -1196,7 +1344,9 @@ function audioOn(){
    let wave=ac.createBufferSource();wave.buffer=buf;wave.loop=true;wind=ac.createGain();wind.gain.value=0;
    lo=ac.createBiquadFilter();lo.frequency.value=1300;wave.connect(lo);lo.connect(wind);wind.connect(out);wave.start()
   }
-  if(ac.state!=='running')ac.resume().catch(()=>{})
+  if(!ac.onstatechange)ac.onstatechange=syncTheme;
+  if(ac.state==='suspended'||ac.state==='interrupted')ac.resume().then(syncTheme).catch(syncTheme);
+  syncTheme()
  }catch{}
 }
 function note(f,end,len,vol,type='triangle',delay=0){
@@ -1223,6 +1373,124 @@ function motor(s,mode){
  if(i%2===1)note(4020,880,.05,.02,'sine');
  let j=[0,0,7,12,10,7,0,3,7,10,12,15,14,12,10,7][i%16];let f=bass*4*2**(j/12);
  if(i%4!==0)note(f,f,.27,.046,'triangle')
+}
+
+// "Redline 031" / 168 BPM. Render sixteen bars once. The tracker uses
+// four-bit oscillators (16 levels per voice) before the gain envelopes.
+function raceTheme(rate){
+ const tick=rate*60/168/4,n=round(256*tick),pcm=new Float32Array(n),noise=randomSequence(3104);
+ const hz=k=>440*2**((k-69)/12);
+ const chip=x=>round((x+1)*7.5)/7.5-1;
+ function play(step,key,length,volume,voice){
+  const start=round(step*tick),len=round(length*tick),pitch=hz(key)/rate;
+  let phase=0;
+  for(let j=0;j<len;j++){
+   const x=j/len,t=j/rate;
+   phase+=pitch*(voice===1&&t>.11?1+.004*sin(36*t):1);
+   phase-=floor(phase);
+   const tri=1-4*abs(phase-.5);
+   let wave;
+   if(voice===0)wave=.74*tri+.26*(phase<.5?1:-1);
+   else if(voice===1)wave=.47*tri+.53*(phase<.31?.69:-.31)*1.8;
+   else wave=.70*tri+.30*(2*phase-1);
+   const env=min(1,j/55,(len-j)/110)*(voice===2?(1-x)**2:1-.43*x);
+   pcm[(start+j)%n]+=volume*chip(wave)*env
+  }
+ }
+ function kit(step,drum,level){
+  const start=round(step*tick),length=round(rate*[.215,.167,.056,.122][drum]);
+  let prev=0;
+  for(let j=0;j<length;j++){
+   const t=j/rate,v=noise()*2-1,h=(v-prev)*.5;prev=v;
+   const x=drum===0?sin(TAU*(49*t+2.63*(1-Math.exp(-t*52))))+.22*v*Math.exp(-510*t):
+    drum===1?.54*v+.4*sin(TAU*(192*t+.63*(1-Math.exp(-44*t))))*Math.exp(-19*t):h;
+   pcm[(start+j)%n]+=level*chip(clamp(x,-1,1))*(1-j/length)**3
+  }
+ }
+ // D minor, B-flat, F, C. The second eight bars answer in the upper register.
+ const roots=[38,34,41,36,38,34,36,33,34,36,38,41,34,36,33,33];
+ const hooks=[
+  [[0,69,2],[3,69,1],[4,72,2],[6,74,3],[10,72,2],[12,69,2],[14,65,1]],
+  [[0,65,3],[4,62,2],[6,65,2],[9,70,2],[12,69,3]],
+  [[0,69,2],[2,72,1],[4,77,3],[8,76,2],[10,72,2],[13,69,2]],
+  [[0,67,3],[4,64,2],[7,67,2],[10,72,1],[12,74,3]],
+  [[0,74,2],[2,77,2],[5,81,3],[9,77,2],[12,74,3]],
+  [[0,76,2],[3,79,2],[6,76,2],[8,72,3],[12,67,2],[14,69,1]],
+  [[0,74,4],[5,72,2],[8,69,2],[10,65,2],[13,64,2]],
+  [[0,64,3],[4,69,3],[8,73,3],[12,76,2],[14,73,1]]
+ ];
+ for(let bar=0;bar<16;bar++){
+  const start=bar*16,root=roots[bar],third=root===38?3:4;
+  for(let i=0;i<16;i++){
+   const s=start+i,fill=bar%4===3&&i>=12;
+   if(i%4===0||i===11&&bar%2===1)kit(s,0,.48);
+   if(i%8===4||fill&&i%2===0||bar===15&&i>=13)kit(s,1,i%8===4?.31:.18);
+   if(i%2===0||bar>=8)kit(s,i%4===2?3:2,i%4===2?.15:.077);
+   if(i%2===0||i===7||i===15)play(s,root+[0,0,12,0,0,0,7,12,0,0,12,0,7,0,12,7][i],i%4===0?1.7:.84,.25,0);
+   if(i%2||bar>7)play(s,root+24+[0,third,7,12,7,third,7,12][i%8],.93,.102,2)
+  }
+  for(const [offset,note,len] of hooks[[0,1,2,3,0,1,5,7,4,5,6,2,4,5,7,7][bar]]){
+   play(start+offset,note,len*.94,.233,1);
+   play(start+offset+3,note,len*.91,.061,2)
+  }
+ }
+ const seam=pcm[0]-pcm[pcm.length-1];
+ for(let i=0;i<48;i++)pcm[pcm.length-1-i]+=seam*(1-i/48);
+ return pcm
+}
+
+// One scheduled, gapless loop per menu visit. The hardware clock runs
+// independently of the frame rate. Leave the radio and gameplay mix alone.
+let titleBuffer=null,titleSource=null;
+function syncTheme(){
+ const on=soundOn&&ac?.state==='running'&&!document.hidden;
+ const btn=$('mute');
+ btn.setAttribute('aria-pressed',String(!!on));
+ btn.setAttribute('aria-label',on?'Mute sound':mode==='title'?'Play music':'Enable sound');
+ $('waves').setAttribute('d',on?'M15 8q4 4 0 8m3-11q7 7 0 14':'M16 9l6 6m0-6l-6 6');
+ const menu=mode==='title'||mode==='help'||mode==='intro';
+ if(!menu||!out){
+  if(titleSource){
+   const {source,level}=titleSource,t=ac.currentTime;
+   level.gain.cancelScheduledValues(t);level.gain.setTargetAtTime(0,t,.024);
+   source.stop(t+.14);titleSource=null
+  }
+  return
+ }
+ if(!on||titleSource)return;
+ if(!titleBuffer){
+  const samples=raceTheme(22050);
+  titleBuffer=ac.createBuffer(1,samples.length,22050);
+  titleBuffer.getChannelData(0).set(samples)
+ }
+ const source=ac.createBufferSource(),level=ac.createGain();
+ source.loop=true;source.buffer=titleBuffer;
+ level.gain.value=0;level.gain.setTargetAtTime(.89,ac.currentTime,.055);
+ source.connect(level);level.connect(out);
+ source.onended=()=>{source.disconnect();level.disconnect()};
+ source.start();titleSource={source,level}
+}
+function titleAudioEvents(){
+ const btn=$('mute');
+ btn.onclick=()=>{
+  const playing=soundOn&&ac?.state==='running';
+  soundOn=!playing;
+  if(!playing)audioOn();
+  if(out){
+   out.gain.cancelScheduledValues(ac.currentTime);
+   out.gain.setTargetAtTime(playing?0:.42,ac.currentTime,.008)
+  }
+  syncTheme()
+ };
+ // The sound button owns its click. Never unlock on its pointerup and
+ // then immediately mute on the synthetic click fired by mobile browsers.
+ const unlock=e=>{
+  if((e.type==='keydown'&&(e.repeat||e.ctrlKey||e.altKey||e.metaKey))||
+     btn.contains(e.target)||document.hidden||!soundOn||ac?.state==='running')return;
+  audioOn()
+ };
+ for(const type of ['pointerup','touchend','click','keydown'])
+  document.addEventListener(type,unlock,{capture:true,passive:true});
 }
 
 const show=(id,on)=>{$(id).hidden=!on},put=(id,str)=>{if($(id).textContent!==str)$(id).textContent=str};
@@ -1253,7 +1521,7 @@ function ctrl(){
 }
 function clearAll(){held.clear();sticks.clear();playKeys.analog=null;ctrl()}
 function change(m){
- mode=m;age=0;$('game').classList.remove('approach');$('game').dataset.view=m;clearAll();
+ mode=m;syncTheme();age=0;$('game').classList.remove('approach');$('game').dataset.view=m;clearAll();
  show('cover',m==='title');show('brand',m==='title');
  show('tools',!['lost','help','arrival','log','pause','intro'].includes(m));
  show('pause',['count','race','sea','submerged'].includes(m));
@@ -1409,7 +1677,9 @@ function loop(timestamp){
  }else if(mode==='surface'){
   s.water+=dt;if(age>1.73){change('sea');s.swum=0;waterLabels()}
  }else if(mode==='sea'){
-  s.water+=dt;s.stroking=playKeys.swim||playKeys.boost;s.swum=min(70,s.swum+(s.stroking?7.5:0)*dt);
+  s.water+=dt;s.stroking=playKeys.swim||playKeys.boost;
+  s.armLift=unit((s.armLift||0)+(s.stroking?6:-5)*dt);
+  s.swum=min(70,s.swum+(s.stroking?7.5:0)*dt);
   if(age>3)show('subtitle',false);
   put('shoreDist',Math.ceil(70-s.swum)+' M TO SHORE');
   if(s.swum>=70){s.stroking=false;change('ashore');seaScene(s,time);show('subtitle',true);put('subtitle','One set of footprints.\nStill wet.');return}
@@ -1418,12 +1688,7 @@ function loop(timestamp){
 }
 function events(){
  $('start').onclick=take;$('guide').onclick=how;$('getout').onclick=exitCar;$('pause').onclick=pause;
- $('mute').onclick=()=>{
-  soundOn=!soundOn;
-  $('mute').setAttribute('aria-pressed',String(soundOn));$('waves').style.display=soundOn?'':'none';
-  if(soundOn)audioOn();
-  if(out){out.gain.cancelScheduledValues(ac.currentTime);out.gain.setTargetAtTime(soundOn?.42:0,ac.currentTime,.008)}
- };
+ titleAudioEvents();
  if(document.fullscreenEnabled&&document.documentElement.requestFullscreen){
   $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}};
  }else show('full',false);

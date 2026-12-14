@@ -33,7 +33,7 @@ function vaultArt(){
 }
 function sunlight(){
  release();set('scrim',false);set('ui',false);set('pause',false);set('tools',false);set('noise',false);
- mode='sun';S.chase=0;prev=performance.now();tone(54,243,3.1,.14,'sawtooth');tone(54,81,2.2,.14);
+ mode='sun';syncTheme();S.chase=0;prev=performance.now();tone(54,243,3.1,.14,'sawtooth');tone(54,81,2.2,.14);
  cinematic()
 }
 function cinematic(){

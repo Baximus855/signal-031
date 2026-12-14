@@ -26,7 +26,7 @@ function ctrl(){
 }
 function clearAll(){held.clear();sticks.clear();playKeys.analog=null;ctrl()}
 function change(m){
- mode=m;age=0;$('game').classList.remove('approach');$('game').dataset.view=m;clearAll();
+ mode=m;syncTheme();age=0;$('game').classList.remove('approach');$('game').dataset.view=m;clearAll();
  show('cover',m==='title');show('brand',m==='title');
  show('tools',!['lost','help','arrival','log','pause','intro'].includes(m));
  show('pause',['count','race','sea','submerged'].includes(m));
@@ -182,7 +182,9 @@ function loop(timestamp){
  }else if(mode==='surface'){
   s.water+=dt;if(age>1.73){change('sea');s.swum=0;waterLabels()}
  }else if(mode==='sea'){
-  s.water+=dt;s.stroking=playKeys.swim||playKeys.boost;s.swum=min(70,s.swum+(s.stroking?7.5:0)*dt);
+  s.water+=dt;s.stroking=playKeys.swim||playKeys.boost;
+  s.armLift=unit((s.armLift||0)+(s.stroking?6:-5)*dt);
+  s.swum=min(70,s.swum+(s.stroking?7.5:0)*dt);
   if(age>3)show('subtitle',false);
   put('shoreDist',Math.ceil(70-s.swum)+' M TO SHORE');
   if(s.swum>=70){s.stroking=false;change('ashore');seaScene(s,time);show('subtitle',true);put('subtitle','One set of footprints.\nStill wet.');return}
@@ -191,12 +193,7 @@ function loop(timestamp){
 }
 function events(){
  $('start').onclick=take;$('guide').onclick=how;$('getout').onclick=exitCar;$('pause').onclick=pause;
- $('mute').onclick=()=>{
-  soundOn=!soundOn;
-  $('mute').setAttribute('aria-pressed',String(soundOn));$('waves').style.display=soundOn?'':'none';
-  if(soundOn)audioOn();
-  if(out){out.gain.cancelScheduledValues(ac.currentTime);out.gain.setTargetAtTime(soundOn?.42:0,ac.currentTime,.008)}
- };
+ titleAudioEvents();
  if(document.fullscreenEnabled&&document.documentElement.requestFullscreen){
   $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}};
  }else show('full',false);

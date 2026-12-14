@@ -13,7 +13,7 @@ function fit(){
  if(init){if(mode==='sun'){cinematic();return}if(splash){scene=landscape(W,H,!wide);showSky(tick)}else scene3(tick,S)}
 }
 function initSound(){
- if(muted)return;
+ if(document.hidden||muted)return;
  try{
   if(!ac){
    ac=new (window.AudioContext||window.webkitAudioContext)();
@@ -23,7 +23,9 @@ function initSound(){
    let source=ac.createBufferSource(),filter=ac.createBiquadFilter();source.buffer=a;source.loop=true;
    source.connect(filter);filter.type='lowpass';filter.frequency.value=670;filter.connect(mix);source.start()
   }
-  if(ac&&(ac.state==='suspended'||ac.state==='interrupted'))ac.resume().catch(()=>{})
+  if(!ac.onstatechange)ac.onstatechange=syncTheme;
+  if(ac.state==='suspended'||ac.state==='interrupted')ac.resume().then(syncTheme).catch(syncTheme);
+  syncTheme()
  }catch(e){}
 }
 function tone(f,to,d=.12,volume=.12,kind='sine',wait=0){
@@ -50,7 +52,7 @@ function release(){
  clearKeys()
 }
 function panel(type,tag,heading,content,actions){
- mode=type;$('app').dataset.mode=type;release();set('scrim',true);set('ui',false);set('pause',false);set('front',false);set('foot',false);set('brand',false);
+ mode=type;syncTheme();$('app').dataset.mode=type;release();set('scrim',true);set('ui',false);set('pause',false);set('front',false);set('foot',false);set('brand',false);
  const p=$('panel');p.innerHTML='<div class="tag">'+tag+'</div><h2 id="heading">'+heading+'</h2>'+content+'<div class="line"></div>';
  let line=p.querySelector('.line');
  for(const [text,callback] of actions){
@@ -60,7 +62,115 @@ function panel(type,tag,heading,content,actions){
  p.scrollTop=0;p.querySelector('.line button').focus({preventScroll:true})
 }
 function home(){
- release();S=null;mode='title';$('app').dataset.mode='title';for(let id of ['cover','front','brand','foot'])set(id,true);
+ release();S=null;mode='title';syncTheme();$('app').dataset.mode='title';for(let id of ['cover','front','brand','foot'])set(id,true);
  for(let id of ['ui','scrim','pause'])set(id,false);
  set('continue',!!loadCheckpoint());fit()
+}
+
+// "The other frequency" / a distant 031 call over rain and the waterline.
+// All tails wrap through the first bar so the loop has no break.
+function coastTheme(rate){
+ const beat=rate*60/78,n=round(32*beat),pcm=new Float32Array(n),rand=rng(3103);
+ // A lookup oscillator keeps the first tap responsive on phones.
+ const table=Float32Array.from({length:4096},(_,i)=>sin(i*TAU/4096));
+ const wave=cycles=>table[(cycles*4096)&4095];
+ let slow=0,spray=0,air=0;
+ for(let i=0;i<n;i++){
+  const hiss=2*rand()-1,phase=i/n;
+  slow+=.019*(hiss-slow);air+=.12*(hiss-air);spray+=.48*(hiss-spray);
+  const gust=.8+.17*wave(phase*3)+.16*wave(phase*7);
+  pcm[i]=(.39*slow+.072*air)*gust+.034*(spray-hiss)+.018*spray
+ }
+ // Individual drops on metal, with a few louder ticks.
+ const decayStep=Math.exp(-170/rate);
+ for(let j=0;j<850;j++){
+  const at=floor(rand()*n),freq=760+rand()*2900,vol=.04*rand()**3;
+  let decay=vol;
+  for(let i=0;i<rate*.035;i++){
+   const t=i/rate;
+   pcm[(at+i)%n]+=decay*(wave(freq*t*(1+2*t))+rand()-.5);decay*=decayStep
+  }
+ }
+ function key(at,f,length,gain,attack,decay){
+  const start=round(at*beat),len=round(length*beat);
+  const curve=Float32Array.from({length:2049},(_,j)=>(1-j/2048)**decay);
+  for(let i=0;i<len;i++){
+   const t=i/rate,x=i/len,phase=f*t;
+   const env=Math.min(1,t/attack,3*(1-x))*curve[floor(x*2048)];
+   pcm[(start+i)%n]+=gain*env*(wave(phase)+.32*wave(phase*2.002)+.128*wave(phase*3-.0366))
+  }
+ }
+ const bass=[73.42,58.27,87.31,65.41,73.42,58.27,65.41,55];
+ for(let b=0;b<8;b++){
+  const f=bass[b],at=b*4;
+  key(at,f,5.4,.11,.31,1.15);
+  key(at,f*3,5.75,.038,.8,1.24);
+  key(at+.04,f*3.014,5.77,.032,.84,1.24);
+  for(const off of [0,.75,2,2.5]){
+   key(at+off,f*2,.63,off%2===0?.095:.053,.013,3.1);
+   if(off%2===0)key(at+off,49,.49,.167,.018,2.2)
+  }
+ }
+ for(const [at,f] of [[0,220],[.5,220],[1,164.81],[5,174.61],[6.5,146.83],[9,261.63],[11,220],[13,196],[16,440],[16.5,440],[17,329.63],[21,349.23],[22.5,293.66],[25,261.63],[26,196],[28.5,220],[30,138.59]]){
+  key(at,f,2.2,.111,.048,2.6);key(at,f*2.003,1.1,.046,.012,2.95);
+  key(at+.76,f,2.95,.042,.09,2);key(at+1.51,f,2.4,.023,.12,2.4)
+ }
+ // Smooth the wind's sample boundary without interrupting the sustained notes.
+ const first=pcm[0],last=pcm[n-1];
+ for(let i=1;i<=144;i++)pcm[n-i]+=(first-last)*(1-i/145);
+ return pcm
+}
+
+// One scheduled, gapless loop per menu visit. The hardware clock runs
+// independently of the frame rate. Leave the radio and gameplay mix alone.
+let titleBuffer=null,titleSource=null;
+function syncTheme(){
+ const on=!muted&&ac?.state==='running'&&!document.hidden;
+ const btn=$('sound');
+ btn.setAttribute('aria-pressed',String(!!on));
+ btn.setAttribute('aria-label',on?'Mute sound':mode==='title'?'Play music':'Enable sound');
+ $('waves').setAttribute('d',on?'M15 8q4 4 0 8m3-11q7 7 0 14':'M16 9l6 6m0-6l-6 6');
+ const menu=mode==='title'||mode==='how'||mode==='intro';
+ if(!menu||!mix){
+  if(titleSource){
+   const {source,level}=titleSource,t=ac.currentTime;
+   level.gain.cancelScheduledValues(t);level.gain.setTargetAtTime(0,t,.024);
+   source.stop(t+.14);titleSource=null
+  }
+  return
+ }
+ if(!on||titleSource)return;
+ if(!titleBuffer){
+  const samples=coastTheme(22050);
+  titleBuffer=ac.createBuffer(1,samples.length,22050);
+  titleBuffer.getChannelData(0).set(samples)
+ }
+ const source=ac.createBufferSource(),level=ac.createGain();
+ source.loop=true;source.buffer=titleBuffer;
+ level.gain.value=0;level.gain.setTargetAtTime(1.17,ac.currentTime,.055);
+ source.connect(level);level.connect(mix);
+ source.onended=()=>{source.disconnect();level.disconnect()};
+ source.start();titleSource={source,level}
+}
+function titleAudioEvents(){
+ const btn=$('sound');
+ btn.onclick=()=>{
+  const playing=!muted&&ac?.state==='running';
+  muted=playing;
+  if(!playing)initSound();
+  if(mix){
+   mix.gain.cancelScheduledValues(ac.currentTime);
+   mix.gain.setTargetAtTime(playing?0:.45,ac.currentTime,.008)
+  }
+  syncTheme()
+ };
+ // The sound button owns its click. Never unlock on its pointerup and
+ // then immediately mute on the synthetic click fired by mobile browsers.
+ const unlock=e=>{
+  if((e.type==='keydown'&&(e.repeat||e.ctrlKey||e.altKey||e.metaKey))||
+     btn.contains(e.target)||document.hidden||muted||ac?.state==='running')return;
+  initSound()
+ };
+ for(const type of ['pointerup','touchend','click','keydown'])
+  document.addEventListener(type,unlock,{capture:true,passive:true});
 }

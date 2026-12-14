@@ -17,17 +17,14 @@ function controlEvents(){
  $('full').onclick=async()=>{
   try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()}catch(e){}
  };
- if(!document.fullscreenEnabled)set('full',false);
+ if(!document.fullscreenEnabled||!document.documentElement.requestFullscreen)set('full',false);
+ document.addEventListener('fullscreenchange',fit);
  if(touch)$('touch').style.display='block';
  document.addEventListener('pointerlockchange',()=>{
   if(mode==='play'&&!document.pointerLockElement&&mayLock)pause();
   mayLock=!!document.pointerLockElement
  });
- $('sound').onclick=()=>{
-  muted=!muted;$('sound').setAttribute('aria-pressed',String(!muted));
-  $('waves').setAttribute('d',muted?'M16 9l6 6m0-6l-6 6':'M15 8q4 4 0 8m3-11q7 7 0 14');
-  if(!muted)initSound();if(mix)mix.gain.value=muted?0:.45;if(!muted)tone(524,657,.18,.14)
- };
+ titleAudioEvents();
  window.addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey)return;
   const k=e.code;
