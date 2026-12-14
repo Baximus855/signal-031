@@ -44,16 +44,11 @@ function logo(){
  const g=pen($('logo')),word='SLIPSTREAM',r=randomSequence(123);
  g.clearRect(0,0,684,167);
  g.save();g.transform(1,0,-.19,1,0,0);
- g.font='167px Tall';const sx=505/g.measureText(word).width;
- for(let i=0;i<5;i++){
-  fill(g,30-i*5,44+i*18,173+i*3,5,'#08152c');
-  fill(g,19-i*5,44+i*18,175+i*3,3,i<2?'#faffce':'#ff9a3f')
- }
- g.scale(sx,1);g.lineJoin='round';
+ g.font='142px Tall';g.lineJoin='round';
  for(let d=12;d>=0;d--){
   g.lineWidth=7;g.strokeStyle=d===0?'#071125':d>7?'#070e20':'#b6332c';
-  g.strokeText(word,(22+d*.48)/sx,136+d);
-  g.fillStyle=d>0?'#7b1c2d':grad(g,23,115,['#fffde0','#fff7c6','#ffdd71','#ff9d30','#ff6528']);g.fillText(word,(22+d*.48)/sx,136+d)
+  g.strokeText(word,44+d*.48,136+d,580);
+  g.fillStyle=d>0?'#7b1c2d':grad(g,23,115,['#fffde0','#fff7c6','#ffdd71','#ff9d30','#ff6528']);g.fillText(word,44+d*.48,136+d,580)
  }
  g.restore();
  g.save();g.globalCompositeOperation='source-atop';
