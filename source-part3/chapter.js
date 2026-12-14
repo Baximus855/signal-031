@@ -1,0 +1,164 @@
+// Only room state, puzzle choices and counters are persisted. No input recordings.
+const saveKey='onyx.signal031.goneeast.v2';
+function checkpoint(){
+ const {stage,song,first,answered,secret,files,shots,fuses,victory}=S;
+ const dead=S.bots.map(b=>b.hp===0);
+ try{localStorage.setItem(saveKey,JSON.stringify({stage,song,first,answered,secret,files,shots,fuses,dead,victory}))}catch{}
+}
+function loadCheckpoint(){
+ try{
+  const a=JSON.parse(localStorage.getItem(saveKey));
+  if(!a||!Number.isInteger(a.stage)||a.stage<0||a.stage>5||!Array.isArray(a.song)||![0,3].includes(a.song.length)||!a.song.every(n=>[0,1,2].includes(n))||!Array.isArray(a.dead)||a.dead.length!==12)return null;
+  if(!Number.isInteger(a.files)||a.files<0||a.files>6||!Number.isInteger(a.shots)||a.shots<0||!Number.isInteger(a.fuses)||a.fuses<0||a.fuses>7)return null;
+  if(a.stage>1&&(!a.answered||!a.song.length)||a.song.length&&![0,1].includes(a.first)||!a.song.length&&(a.first!==-1||a.answered))return null;
+  return a
+ }catch{return null}
+}
+function restore(){
+ const a=loadCheckpoint();if(!a){home();return}
+ fresh();for(const id of ['cover','front','brand','foot'])set(id,false);
+ for(const k of ['stage','first','song','files','answered','fuses','shots','secret'])S[k]=a[k];
+ S.x=entries[S.stage];S.inv=1.8;S.victory=!!a.victory;
+ for(let i=0;i<S.stage;i++)map[7][gates[i]]='!';
+ for(let b of S.bots)if(a.dead[b.i]&&b.stage<=S.stage){b.hp=0;S.kills++}
+ for(let j=0;j<2;j++)if(S.answered||S.first===j)map[j?13:1][13]=ports[j].name.toLowerCase();
+ fit();if(S.stage===5&&S.victory&&!drones().length){sunlight();return}
+ resume();say('Checkpoint / '+zones[S.stage],2.4)
+}
+const files=[
+ ['CCTV maintenance','Both clocks stopped at 04:17. Rain fell on one camera and rose on the other. Added 310 ms to the second feed. The two images held.'],
+ ['Field recording','Two receivers use call sign 031. Each operator heard the other’s call before making his own. Play the reply backwards to clear the line.'],
+ ['Project ONYX / Research','The disruption left a pocket between two universes. It has no sky. The weather outside these windows is a recording of Needle Point.'],
+ ['Cold archive','A rain sample crossed the boundary intact. A desk drawer contained two copies of the same brass key. We have no explanation for the scratches on only one of them.'],
+ ['Station engineer','Three breakers feed one lift. It draws exactly 13 MW. The south generator is the only one that can carry the larger share. Hangar access lies beyond the vault.'],
+ ['Anchor vault','One carrier is local. The other belongs to a visitor. Invert the visitor’s signal to release his tether. The pull will carry him towards his own side.']
+];
+function fileText(i){return '<div class="readout">PROJECT ONYX / CLASSIFIED 0'+(i+1)+'</div><p><strong>'+files[i][0]+'</strong></p><p>'+files[i][1]+'</p>'}
+function records(back,i=Math.max(0,S.files-1)){
+ const opts=[];
+ if(i>0)opts.push(['Previous',()=>records(back,i-1)]);
+ if(i+1<S.files)opts.push(['Next',()=>records(back,i+1)]);
+ opts.push(['Back',back]);
+ panel('records','FIELD RECORDS / '+S.files+' OF 6','Project ONYX',S.files?fileText(i):'<p>The first camera holds a file. Clear the tunnel patrol to recover it.</p>',opts)
+}
+const links=[[0,1,3],[0,1,2,4],[1,2,5],[0,3,4],[1,3,4,5],[2,4,5]];
+function flip(v,i){for(const j of links[i])v^=1<<j;return v}
+const initialBoard=flip(flip(flip(63,0),4),5);
+function gridPanel(){
+ panel('power','03 / DECK CIRCUIT','Light all six',
+  '<p>A switch flips its own lamp and every neighbour sharing an edge. Diagonals stay put.</p><div id="grid"></div><div class="tiny" id="lamps" role="status"></div>',
+  [['Send power',()=>{if(S.board!==63){put('lamps','All six lamps must show ON.');return}
+    panel('file','DECK / FILE 03','The sky repeats',fileText(2),[['Enter archive',()=>{openGate();resume();say('Try firing once. Watch his hand.',3.2)}]])}],
+   ['Reset',()=>{S.board=initialBoard;paintGrid()}],['Hint',gridHint],['Back',resume]]);
+ if(S.board==null)S.board=initialBoard;
+ for(let i=0;i<6;i++){
+  const b=document.createElement('button');b.onclick=()=>{S.board=flip(S.board,i);ring(i%3);paintGrid()};$('grid').append(b)
+ }
+ paintGrid()
+}
+function paintGrid(){
+ let count=0;
+ for(let i=0;i<6;i++){
+  const b=$('grid').children[i],on=!!(S.board&(1<<i));count+=Number(on);
+  b.setAttribute('aria-pressed',String(on));b.textContent=(i+1)+(on?'  ON':'  OFF')
+ }
+ put('lamps',count===6?'Power stable. Send it to the shutter.':count+' / 6 lamps lit')
+}
+function gridHint(){
+ if(S.board===63){paintGrid();return}
+ let best=null;
+ for(let k=1;k<64;k++){
+  let arr=[],v=S.board;
+  for(let i=0;i<6;i++)if(k&(1<<i)){arr.push(i+1);v=flip(v,i)}
+  if(v===63&&(!best||best.length>arr.length))best=arr
+ }
+ put('lamps','Try switch '+best[0]+'. '+best.length+' move'+(best.length>1?'s':'')+' left on this route.')
+}
+const recordsNames=['CAVE','RAIN','LAMP','GLASS'];
+function archive(){
+ S.order=[];
+ panel('archive','04 / PROJECT ONYX / CLASSIFIED','Restore the log',
+  '<p>The timestamps are corrupt. Sort the records from first to last.</p><pre>GLASS came just after RAIN.\nLAMP came before RAIN.\nCAVE came after GLASS.</pre><div id="sort"></div><div id="order" class="tiny" role="status"></div>',
+  [['Read file',()=>{if(S.order.join()!=='2,1,3,0'){put('order','Out of sequence. Start with the earliest event.');resetOrder(false);return}
+   panel('file','04 / RESEARCH','Duplicate key',fileText(3)+'<p><strong>Generator log</strong> · The east lift draws 13 MW. Find the numbered breakers.</p>',
+    [['Enter turbines',()=>{openGate();resume();say('The low skaters fire in pairs.',2.8)}]])}],
+   ['Reset',()=>resetOrder(true)],['Back',resume]]);
+ for(let i=0;i<4;i++){
+  const b=document.createElement('button');b.textContent=recordsNames[i];
+  b.onclick=()=>{if(S.order.includes(i))return;S.order.push(i);b.disabled=true;ring(i%3);put('order',S.order.map(j=>recordsNames[j]).join(' > '))};$('sort').append(b)
+ }
+ resetOrder(true)
+}
+function resetOrder(msg){S.order=[];for(let b of $('sort').children)b.disabled=false;if(msg)put('order','Select a record to begin.')}
+const fuses=[{x:46.5,y:4.55,name:'1'},{x:55.45,y:5.5,name:'2'},{x:53.5,y:10.45,name:'3'}],loads=[5,6,8];
+function fuseHere(){return fuses.findIndex(f=>distance(S,f)<1.28&&direct(S,f))}
+function loadTotal(){return loads.reduce((a,n,i)=>a+((S.fuses&(1<<i))?n:0),0)}
+function fuseTargets(){
+ const candidates=fuses.filter((p,i)=>!(S.fuses&(1<<i)));
+ if(S.fuses&2)return [fuses[1]];
+ return candidates
+}
+function breaker(i){
+ const on=!!(S.fuses&(1<<i));
+ panel('breaker','05 / TURBINE '+(i+1),'Draw exactly 13 MW',
+ '<pre>'+loads.map((n,j)=>'0'+(j+1)+'    '+n+' MW    '+(S.fuses&(1<<j)?'ON':'OFF')).join('\n')+'\n\nLIFT  '+loadTotal()+' / 13 MW</pre><p>Walk to a breaker to switch it. A surplus trips the lift.</p>',
+ [[on?'Switch off':'Switch on',()=>{
+  S.fuses^=1<<i;ring(i);checkpoint();resume();face();
+  say(loadTotal()===13?'Lift ready. Head east.':loadTotal()+' MW connected. You need 13.',2.6)
+ }],['Back',resume]])
+}
+function meeting(){
+ panel('meeting','06 / THE ANCHOR VAULT','He turns around.',
+ '<div class="face"><canvas id="face" width="98" height="94" aria-label="The runner in an orange hood"></canvas><p>It’s your face.<br><br><strong>“I told myself to go to hell. The bastard went east.”</strong></p></div>'+
+ '<p>He puts a hand over the transmitter. “You don’t even know what you’re carrying.”</p><p>His shield turns bright. <strong>Sidestep when DODGE appears. Fire when EXPOSED.</strong> The pillars stop his pulses.</p>',
+ [['Enter the vault',()=>{openGate();resume();say('Watch the shield. Move between bursts.',2.8)}],['Back',resume]]);
+ pen($('face')).drawImage(art.portrait,0,0)
+}
+function counterpart(s,b,dt,visible){
+ // He commits his aim before firing, then shifts lanes behind a visible shield.
+ const prev=b.phase;b.phase+=dt;
+ if(b.phase>=5.1){b.phase-=5.1;b.lock=null;b.lane=null;b.absorbed=0}
+ if(!b.lock){
+  b.lock=atan2(s.y-b.y,s.x-b.x);b.side=-(b.side||1);
+  b.lane={x:clamp(s.x+((s.x>65)?-4.5:5.3),59.3,68.6),y:b.side>0?9.52:5.48};
+  tone(344,777,.56,.11,'triangle')
+ }
+ b.shield=b.phase>=3.1||b.absorbed>=5;
+ const late=b.hp<=7;
+ if(visible)for(let f of [1.08,1.46,late?1.86:9]){
+  if(prev<f&&b.phase>=f){
+   const a=b.lock;tone(182,47,.23,.18,'sawtooth');
+   for(let off of (late?[-.19,0,.19]:[-.14,.14,0]))shootBall(b,cos(a),sin(a),off)
+  }
+ }
+ if(!b.shield&&visible&&distance(b,s)>1.85)return;
+ let dest=b.shield?b.lane:s;
+ if(distance(s,b)<1.7)dest={x:b.x+Math.sign(b.x-s.x)*2,y:7.5};
+ if(distance(b,dest)<.18)return;
+ let p=dest;
+ if(!openPath(b,dest)){const path=route(b,dest);p=path.find(q=>distance(q,b)>.22)||dest}
+ const theta=atan2(p.y-b.y,p.x-b.x),v=dt*(late?2.6:2.25);
+ move(b,v*cos(theta),v*sin(theta),.17)
+}
+function anchor(){
+ S.mask=0;panel('anchor','06 / TEMPORAL TETHER','Release the visitor',
+ '<p>Your feed is local. His feed has three bands. Set each return band to the <strong>opposite sign</strong> of his. Keep your line intact.</p>'+
+ '<div class="readout">HIS SIGNAL</div><div class="bands" id="his"></div><div class="readout">RETURN / TAP TO INVERT</div><div class="bands" id="mine"></div><p class="tiny" id="nulls" role="status"></p>',
+ [['Sever his link',()=>{if(S.mask!==anchorGoal()){put('nulls','Still connected. Check each pair for opposite signs.');tone(180,80,.2);return}
+   S.victory=true;checkpoint();panel('release','PROJECT ONYX / LINK SEVERED','He’s slipping away.',
+   '<p>The tether snaps. For an instant you can see straight through him to a road above the ocean.</p><p>His own universe is pulling him back. He bolts through the hangar doors. Outside, an engine catches.</p>',
+   [['Pursue him',sunlight]])}],['Back',resume]]);
+ for(let j=0;j<3;j++){
+  let b=document.createElement('button'),t=document.createElement('span');t.textContent=anchorGoal()&(1<<j)?'+':'−';$('his').append(t);
+  b.onclick=()=>{S.mask^=1<<j;ring(j);marks()};$('mine').append(b)
+ }
+ marks()
+}
+function anchorGoal(){return 1+((S.song[0]+3*S.song[1]+9*S.song[2])%6)}
+function marks(){
+ let n=0;for(let i=0;i<3;i++){
+  const b=$('mine').children[i],ok=!((anchorGoal()^S.mask)&(1<<i));b.textContent=S.mask&(1<<i)?'−':'+';
+  b.setAttribute('aria-label','Band '+(i+1)+' '+(b.textContent==='+'?'positive':'negative'));b.classList.toggle('ok',ok);n+=Number(ok)
+ }
+ put('nulls',n+' / 3 cancelled. Your line is intact.')
+}
