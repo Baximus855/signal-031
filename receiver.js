@@ -346,7 +346,7 @@ E('sign').onsubmit=e=>{
   e.preventDefault();
   const name=E('name').value.toUpperCase().replace(/[^A-Z]/g,'');
   if(view!=='spec')return message(3,'Switch to the spectrogram to see the signature first.');
-  if(name!=='ONYX')return message(3,(name==='USER'||name==='SKYNET')?'Look between the two lines at the bottom of the spectrogram.':'Look along the bottom of the spectrogram for a four-letter name.');
+  if(name!=='ONYX')return message(3,name==='USER'?'Look between the two lines at the bottom of the spectrogram.':'Look along the bottom of the spectrogram for a four-letter name.');
   solved=true;part1Done=true;try{localStorage.setItem(part1Key,'solved')}catch(e){}go(4)
 };
 E('make').onclick=()=>go(5);
