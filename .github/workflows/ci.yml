@@ -17,6 +17,9 @@ jobs:
       - name: Validate JS, manifest, Part II puzzle suite, and reproducible build
         run: |
           set -euo pipefail
+          python3 source-part3/build.py "$RUNNER_TEMP/check-031.html"
+          cmp part3.html "$RUNNER_TEMP/check-031.html"
+          node source-part3/check.cjs
           for f in dsp.js receiver.js install.js sw.js; do node --check "$f"; done
           node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest', 'utf8'))"
           python3 - <<'EOF'
@@ -36,13 +39,13 @@ jobs:
               assert rebuilt.read_bytes() == committed, 'part2.html out of sync with source-part2/'
           finally:
               rebuilt.unlink(missing_ok=True)
-          for page in ('index.html', 'part2.html'):
+          for page in ('index.html', 'part2.html', 'part3.html'):
               html = pathlib.Path(page).read_text(encoding='utf-8')
-              if page == 'part2.html':
-                  assert '%%' not in html, 'Unresolved placeholder in part2.html'
+              if page in ('part2.html','part3.html'):
+                  assert '%%' not in html, f'Unresolved placeholder in {page}'
               scripts = [m.group(2) for m in re.finditer(r'<script(\b[^>]*)>([\s\S]*?)</script>', html, re.I) if 'src=' not in m.group(1).lower()]
-              if page == 'part2.html':
-                  assert scripts, 'Missing inline script in part2.html'
+              if page in ('part2.html','part3.html'):
+                  assert scripts, f'Missing inline script in {page}'
               for idx, body in enumerate(scripts):
                   with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False) as tf:
                       tf.write(body); tmp = tf.name
@@ -60,7 +63,7 @@ jobs:
           manifest = json.loads(re.search(r'const files=(\[.*?\])\.map', sw, re.S).group(1))
           mset = set(manifest)
           required = {
-              'index.html', 'part2.html', 'style.css', 'dsp.js', 'receiver.js', 'install.js',
+              'index.html', 'part2.html', 'part3.html', 'style.css', 'dsp.js', 'receiver.js', 'install.js',
               'manifest.webmanifest', 'signal.svg', 'ink.svg', 'needle.png',
               'icon-192.png', 'icon-512.png', 'maskable-512.png',
               'Needle-Point.wav', 'Side-B.wav', 'fonts/DMMono_400Regular.ttf'
@@ -83,7 +86,7 @@ jobs:
               'https://' + 'x.com/OnyxAudit',
               'https://' + 'x.com/OnyxAudit/',
           }
-          scan = ['index.html', 'part2.html', 'style.css', 'receiver.js', 'dsp.js', 'install.js', 'sw.js', 'manifest.webmanifest']
+          scan = ['index.html', 'part2.html', 'part3.html', 'style.css', 'receiver.js', 'dsp.js', 'install.js', 'sw.js', 'manifest.webmanifest']
           scan += sorted(p.as_posix() for p in pathlib.Path('source-part2').glob('*') if p.suffix in ('.html', '.css', '.js'))
           for f in scan:
               txt = pathlib.Path(f).read_text(encoding='utf-8')
@@ -93,3 +96,8 @@ jobs:
               assert not bad, f'Unexpected external URL in {f}: {bad}'
           print(f'Static audit passed ({len(manifest)} assets, cacheId={actual}).')
           EOF
+
+      - name: Build and test Part IV
+        run: |
+          python3 source-part4/build.py
+          node source-part4/tests.cjs
