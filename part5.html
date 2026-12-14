@@ -4,6 +4,7 @@
 <title>Signal 031 · V / The Other Shore</title>
 <meta name="description" content="Third-person stealth. Offset lights, third-turn gap, box, magazine, sleeper. From ONYX Digital Intelligence.">
 <style>
+<style>
 :root{--night:#06161c;--cream:#ffedaa;--red:#cd7550;--aqua:#91e1ca;--orange:#edb052;--mono:ui-monospace,monospace}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--night);color:var(--cream);font:14px/1.4 var(--mono);overflow:hidden;image-rendering:pixelated}
 #shell{position:relative;width:100%;height:100dvh;display:flex;flex-direction:column}
@@ -31,6 +32,8 @@ canvas{display:block;width:100%;height:100%;background:#06161c;touch-action:none
 #title button,#end button{margin-top:18px;background:var(--orange);color:#111e20;border:0;padding:12px 24px;min-height:46px;font-weight:700;border-radius:2px;font-size:15px}
 .hidden{display:none!important}
 @media(max-width:400px){#stick{width:84px;height:84px}#knob{left:23px;top:23px;width:34px;height:34px}}
+</style>
+</head>
 <body>
 <div id="shell">
   <header>
@@ -77,68 +80,242 @@ canvas{display:block;width:100%;height:100%;background:#06161c;touch-action:none
     </div>
   </div>
 </div>
-// Signal 031 · Part V — third-person shore. Sequenced lights and guard turns.
-// 0 ground, 1 wall, 2 water, 3 cover, 4 door, 5 mag, 6 start, 7 box, 8 sleep.
-const TILE = 26;
-const MAP = {
-  w: 26,
-  h: 20,
-  tiles: [
-    '11111111111111111111111111',
-    '1........................1',
-    '1..11111........11111....1',
-    '1..1...1........1.4.1....1',
-    '1..1...1........11111....1',
-    '1..11111.................1',
-    '1........33..............1',
-    '1........33.....111......1',
-    '1................1.......1',
-    '1....5...........1.......1',
-    '1................1..7....1',
-    '1......22222222..1.......1',
-    '1......2......2..1.......1',
-    '1......22222222..........1',
-    '1........................1',
-    '1..8.....................1',
-    '1........................1',
-    '1.6......................1',
-    '1........................1',
-    '11111111111111111111111111'
-  ].map(row => row.padEnd(26, '.').slice(0, 26).split('').map(c => ({
-    '.': 0, '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8
-  }[c] || 0)))
-};
+<script>
+function clamp(v, lo, hi) {
+  return v < lo ? lo : v > hi ? hi : v;
+}
 
-function findTile(kind) {
-  for (let y = 0; y < MAP.h; y++)
-    for (let x = 0; x < MAP.w; x++)
-      if (MAP.tiles[y][x] === kind) return { x, y };
-  return null;
+function wrapAngle(a) {
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a < -Math.PI) a += Math.PI * 2;
+  return a;
 }
-function tileAt(x, y) {
-  const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
-  if (tx < 0 || ty < 0 || tx >= MAP.w || ty >= MAP.h) return 1;
-  return MAP.tiles[ty][tx];
+
+function dist2D(ax, ay, bx, by) {
+  return Math.hypot(bx - ax, by - ay);
 }
-function blocked(x, y) { return tileAt(x, y) === 1; }
-function losClear(ax, ay, bx, by) {
-  let x0 = Math.floor(ax / TILE), y0 = Math.floor(ay / TILE);
-  const x1 = Math.floor(bx / TILE), y1 = Math.floor(by / TILE);
-  const dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0);
-  const sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
-  let err = dx - dy;
-  while (true) {
-    if (x0 === x1 && y0 === y1) return true;
-    const t = MAP.tiles[y0] && MAP.tiles[y0][x0];
-    if (t === 1 || t === 3) return false;
-    const e2 = 2 * err;
-    if (e2 > -dy) { err -= dy; x0 += sx; }
-    if (e2 < dx) { err += dx; y0 += sy; }
-    if (x0 < 0 || y0 < 0 || x0 >= MAP.w || y0 >= MAP.h) return false;
+
+function mat4Identity() {
+  return new Float32Array([
+    1, 0, 0, 0,
+    0, 1, 0, 0,
+    0, 0, 1, 0,
+    0, 0, 0, 1
+  ]);
+}
+
+function mat4Multiply(a, b) {
+  const out = new Float32Array(16);
+  for (let c = 0; c < 4; c++) {
+    const b0 = b[c * 4 + 0], b1 = b[c * 4 + 1], b2 = b[c * 4 + 2], b3 = b[c * 4 + 3];
+    out[c * 4 + 0] = a[0] * b0 + a[4] * b1 + a[8] * b2 + a[12] * b3;
+    out[c * 4 + 1] = a[1] * b0 + a[5] * b1 + a[9] * b2 + a[13] * b3;
+    out[c * 4 + 2] = a[2] * b0 + a[6] * b1 + a[10] * b2 + a[14] * b3;
+    out[c * 4 + 3] = a[3] * b0 + a[7] * b1 + a[11] * b2 + a[15] * b3;
   }
+  return out;
 }
-if (typeof module !== 'undefined') module.exports = { TILE, MAP, findTile, tileAt, blocked, losClear };
 
+function mat4Perspective(fovRad, aspect, near, far) {
+  const f = 1 / Math.tan(fovRad * 0.5);
+  const nf = 1 / (near - far);
+  return new Float32Array([
+    f / aspect, 0, 0, 0,
+    0, f, 0, 0,
+    0, 0, (far + near) * nf, -1,
+    0, 0, 2 * far * near * nf, 0
+  ]);
+}
+
+function mat4LookAt(eye, target, up) {
+  let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+  let zl = Math.hypot(zx, zy, zz) || 1;
+  zx /= zl; zy /= zl; zz /= zl;
+
+  let xx = up[1] * zz - up[2] * zy;
+  let xy = up[2] * zx - up[0] * zz;
+  let xz = up[0] * zy - up[1] * zx;
+  let xl = Math.hypot(xx, xy, xz) || 1;
+  xx /= xl; xy /= xl; xz /= xl;
+
+  const yx = zy * xz - zz * xy;
+  const yy = zz * xx - zx * xz;
+  const yz = zx * xy - zy * xx;
+
+  return new Float32Array([
+    xx, yx, zx, 0,
+    xy, yy, zy, 0,
+    xz, yz, zz, 0,
+    -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+    -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+    -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
+    1
+  ]);
+}
+
+function mat4Translate(m, x, y, z) {
+  const t = new Float32Array([
+    1, 0, 0, 0,
+    0, 1, 0, 0,
+    0, 0, 1, 0,
+    x, y, z, 1
+  ]);
+  return mat4Multiply(m, t);
+}
+
+function mat4Scale(m, sx, sy, sz) {
+  const s = new Float32Array([
+    sx, 0, 0, 0,
+    0, sy, 0, 0,
+    0, 0, sz, 0,
+    0, 0, 0, 1
+  ]);
+  return mat4Multiply(m, s);
+}
+
+function mat4RotY(m, rad) {
+  const c = Math.cos(rad), s = Math.sin(rad);
+  const r = new Float32Array([
+    c, 0, -s, 0,
+    0, 1, 0, 0,
+    s, 0, c, 0,
+    0, 0, 0, 1
+  ]);
+  return mat4Multiply(m, r);
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    clamp, wrapAngle, dist2D,
+    mat4Identity, mat4Multiply, mat4Perspective, mat4LookAt,
+    mat4Translate, mat4Scale, mat4RotY
+  };
+}
+</script>
+<script>
+const TILE = 28;
+
+// 0: floor, 1: wall/bunker, 2: bush/cover, 3: metal rail/pipe, 4: neural hub, 5: override terminal
+const STAGE_GRIDS = [
+  [
+    '111111111111111111111111',
+    '1...2...0...0...2...4.51',
+    '1.0.0.111.333.111.0.0..1',
+    '1.0...0...0...0...0...01',
+    '1.0.111.2.0.0.2.111.0..1',
+    '1.0...0...0...0...0...01',
+    '1.2.0.111.0.0.111.0.2..1',
+    '1.0...0...0...0...0...01',
+    '1.0.333.0.111.0.333.0..1',
+    '1.0...0...0...0...0...01',
+    '111111111111111111111111'
+  ]
+];
+
+const STAGES = [
+  {
+    name: 'SHORE APPROACH · NEURAL HUB',
+    spawn: { x: 2, y: 8, face: 0 },
+    wrench: { x: 6, y: 7 },
+    mags: [{ x: 10, y: 5 }],
+    weaponCache: { x: 15, y: 8 },
+    dossiers: [
+      { x: 9, y: 1, title: 'PROPAGANDA LOG: BORDER PACIFICATION DIRECTIVE' },
+      { x: 15, y: 1, title: 'PROJECT ONYX FILE: IMPLANT RELAY & SIGNAL KEY' }
+    ],
+    neuralHub: { x: 20, y: 1 },
+    terminal: { x: 21, y: 1 },
+    sleeper: { x: 15, y: 7, awake: false, alertTimer: 0 },
+    guards: [
+      {
+        x: 11, y: 5, face: Math.PI,
+        waypoints: [{ x: 8, y: 5 }, { x: 15, y: 5 }, { x: 15, y: 3 }, { x: 8, y: 3 }]
+      },
+      {
+        x: 17, y: 3, face: 0,
+        waypoints: [{ x: 13, y: 3 }, { x: 19, y: 3 }, { x: 19, y: 1 }, { x: 13, y: 1 }]
+      }
+    ],
+    lights: [
+      { x: 12, y: 5, yaw: 0, sweep: 0.75, speed: 1.15, range: 5.2, halfFov: 0.44 }
+    ],
+    hint: 'Slip through cover, find the wrench to tap metal, recover ONYX records, and reach the neural terminal.'
+  }
+];
+
+function parseGrid(rows) {
+  const h = rows.length;
+  const w = rows[0].length;
+  const tiles = rows.map(r => r.split('').map(ch => {
+    const n = Number(ch);
+    return Number.isFinite(n) ? n : 0;
+  }));
+  return { w, h, tiles };
+}
+
+function getStage(index) {
+  const idx = Math.max(0, Math.min(STAGE_GRIDS.length - 1, index | 0));
+  const grid = parseGrid(STAGE_GRIDS[idx]);
+  const spec = STAGES[idx];
+  return {
+    index: idx,
+    name: spec.name,
+    w: grid.w,
+    h: grid.h,
+    tiles: grid.tiles,
+    spawn: { ...spec.spawn },
+    wrench: { ...spec.wrench, taken: false },
+    mags: spec.mags.map(m => ({ ...m })),
+    weaponCache: { ...spec.weaponCache, taken: false },
+    dossiers: spec.dossiers.map((d, i) => ({ id: 'doc_' + i, x: d.x, y: d.y, title: d.title, read: false })),
+    neuralHub: { ...spec.neuralHub, linked: false },
+    terminal: { ...spec.terminal },
+    sleeper: { ...spec.sleeper },
+    guards: spec.guards.map(g => ({
+      x: g.x,
+      y: g.y,
+      face: g.face,
+      waypoints: g.waypoints.map(p => ({ ...p }))
+    })),
+    lights: spec.lights.map(l => ({ ...l })),
+    hint: spec.hint
+  };
+}
+
+function tileAt(stage, tx, ty) {
+  if (ty < 0 || ty >= stage.h || tx < 0 || tx >= stage.w) return 1;
+  return stage.tiles[ty][tx];
+}
+
+function isSolid(tile) {
+  return tile === 1 || tile === 3;
+}
+
+function blocksSight(tile) {
+  return tile === 1 || tile === 2;
+}
+
+function hasClearLos(stage, x0, y0, x1, y1) {
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) * 6));
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    const gx = Math.floor(x0 + dx * t);
+    const gy = Math.floor(y0 + dy * t);
+    if (blocksSight(tileAt(stage, gx, gy))) return false;
+  }
+  return true;
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    TILE, STAGE_GRIDS, STAGES,
+    getStage, tileAt, isSolid, blocksSight, hasClearLos
+  };
+}
+</script>
+<script>
 const _math = typeof math !== 'undefined' ? math : require('./math.js');
 const _levels = typeof levels !== 'undefined' ? levels : require('./levels.js');
 
@@ -605,222 +782,570 @@ if (typeof module !== 'undefined') {
     createState, restart, step
   };
 }
+</script>
+<script>
+const _math = typeof math !== 'undefined' ? math : require('./math.js');
+const _levels = typeof levels !== 'undefined' ? levels : require('./levels.js');
 
-// Signal 031 · Part V — pixel-art third-person draw. Palette matched to Part II lighthouse.
-// Night teals, cream, orange accents. Crisp pixels, no smoothing.
-function drawFrame(ctx, s, w, h) {
-  ctx.imageSmoothingEnabled = false;
-  ctx.clearRect(0, 0, w, h);
+const {
+  clamp, dist2D,
+  mat4Identity, mat4Multiply, mat4Perspective, mat4LookAt,
+  mat4Translate, mat4Scale, mat4RotY
+} = _math;
 
-  // Camera behind the player.
-  const back = 96;
-  const camX = s.player.x - Math.cos(s.player.face) * back;
-  const camY = s.player.y - Math.sin(s.player.face) * back;
-  ctx.save();
-  ctx.translate(Math.round(w / 2 - camX), Math.round(h / 2 - camY + 48));
+const VS_SRC = `
+attribute vec3 aPos;
+attribute vec2 aUv;
+attribute vec3 aColor;
 
-  // Tiles with pixel detail.
-  for (let y = 0; y < MAP.h; y++) {
-    for (let x = 0; x < MAP.w; x++) {
-      const t = MAP.tiles[y][x];
-      const px = x * TILE, py = y * TILE;
-      if (t === 1) {
-        ctx.fillStyle = '#0c1e26';
-        ctx.fillRect(px, py, TILE, TILE);
-        ctx.fillStyle = '#08161b';
-        ctx.fillRect(px + 2, py + 2, TILE - 4, 4);
-        ctx.fillStyle = '#122830';
-        ctx.fillRect(px + 1, py + TILE - 5, TILE - 2, 3);
-      } else if (t === 2) {
-        ctx.fillStyle = '#0a2a36';
-        ctx.fillRect(px, py, TILE, TILE);
-        ctx.fillStyle = '#145060';
-        if ((x + y) % 3 === 0) ctx.fillRect(px + 6, py + 8, 8, 2);
-        if ((x + y) % 4 === 1) ctx.fillRect(px + 4, py + 14, 6, 2);
-      } else if (t === 3) {
-        ctx.fillStyle = '#1a2e28';
-        ctx.fillRect(px, py, TILE, TILE);
-        ctx.fillStyle = '#2a4a3e';
-        ctx.fillRect(px + 3, py + 3, TILE - 6, TILE - 6);
-        ctx.fillStyle = '#1e3a32';
-        ctx.fillRect(px + 5, py + 5, 4, 4);
-      } else if (t === 4) {
-        ctx.fillStyle = '#2c2418';
-        ctx.fillRect(px, py, TILE, TILE);
-      } else {
-        ctx.fillStyle = ((x + y) % 2) ? '#0e1c22' : '#0c181e';
-        ctx.fillRect(px, py, TILE, TILE);
-        if ((x * 3 + y) % 7 === 0) {
-          ctx.fillStyle = '#12242a';
-          ctx.fillRect(px + 8, py + 10, 4, 2);
+uniform mat4 uMvp;
+uniform float uSnap;
+
+varying vec2 vUv;
+varying vec3 vColor;
+varying float vFogDepth;
+
+void main() {
+  vec4 clip = uMvp * vec4(aPos, 1.0);
+  if (uSnap > 0.5 && clip.w > 0.0001) {
+    vec2 screenPos = clip.xy / clip.w;
+    vec2 snapped = floor(screenPos * uSnap + 0.5) / uSnap;
+    clip.xy = snapped * clip.w;
+  }
+  gl_Position = clip;
+  vUv = aUv;
+  vColor = aColor;
+  vFogDepth = max(0.0, clip.w);
+}
+`;
+
+const FS_SRC = `
+precision mediump float;
+
+varying vec2 vUv;
+varying vec3 vColor;
+varying float vFogDepth;
+
+uniform sampler2D uTex;
+uniform vec3 uFogColor;
+uniform float uFogNear;
+uniform float uFogFar;
+
+void main() {
+  vec4 texel = texture2D(uTex, vUv);
+  vec3 lit = vColor * texel.rgb;
+  float fogFactor = clamp((vFogDepth - uFogNear) / max(0.001, (uFogFar - uFogNear)), 0.0, 1.0);
+  vec3 finalRgb = mix(lit, uFogColor, fogFactor);
+  gl_FragColor = vec4(finalRgb, texel.a);
+}
+`;
+
+function createPs1Texture(gl, kind) {
+  const size = 32;
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const idx = (y * size + x) * 4;
+      let r = 180, g = 180, b = 180, a = 255;
+      const hash = ((x * 73856093) ^ (y * 19349663)) & 255;
+
+      if (kind === 'floor') {
+        const seam = (x === 0 || y === 0) ? -38 : 0;
+        const grain = (hash % 18) - 9;
+        r = clamp(82 + seam + grain, 20, 255);
+        g = clamp(104 + seam + grain, 25, 255);
+        b = clamp(114 + seam + grain, 30, 255);
+      } else if (kind === 'wall') {
+        const band = (y % 8 === 0) ? -42 : ((x % 16 === 0) ? -22 : 0);
+        const grain = (hash % 22) - 11;
+        r = clamp(92 + band + grain, 24, 255);
+        g = clamp(112 + band + grain, 28, 255);
+        b = clamp(128 + band + grain, 35, 255);
+      } else if (kind === 'bush') {
+        const grain = (hash % 24) - 12;
+        r = clamp(48 + grain, 18, 255);
+        g = clamp(116 + grain, 35, 255);
+        b = clamp(72 + grain, 22, 255);
+      } else if (kind === 'rail') {
+        const stripe = ((x + y) % 8 < 2) ? 45 : -20;
+        const grain = (hash % 14) - 7;
+        r = clamp(135 + stripe + grain, 40, 255);
+        g = clamp(165 + stripe + grain, 50, 255);
+        b = clamp(172 + stripe + grain, 55, 255);
+      } else if (kind === 'actor') {
+        const grain = (hash % 14) - 7;
+        r = clamp(210 + grain, 50, 255);
+        g = clamp(212 + grain, 50, 255);
+        b = clamp(216 + grain, 50, 255);
+      } else if (kind === 'cone') {
+        r = 255; g = 224; b = 150;
+        const edge = Math.min(x, y, size - 1 - x, size - 1 - y);
+        a = edge < 3 ? 65 : 135;
+      }
+
+      data[idx + 0] = r;
+      data[idx + 1] = g;
+      data[idx + 2] = b;
+      data[idx + 3] = a;
+    }
+  }
+
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.WRAP_T, gl.REPEAT);
+  return tex;
+}
+
+function buildBoxGeometry() {
+  const verts = [];
+  function pushQuad(p0, p1, p2, p3, shade) {
+    const c = [shade * 0.92, shade * 0.98, shade * 1.04];
+    const uvs = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    const pts = [p0, p1, p2, p3];
+    const triIdx = [0, 1, 2, 0, 2, 3];
+    for (let k = 0; k < triIdx.length; k++) {
+      const pt = pts[triIdx[k]];
+      const uv = uvs[triIdx[k]];
+      verts.push(pt[0], pt[1], pt[2], uv[0], uv[1], c[0], c[1], c[2]);
+    }
+  }
+
+  pushQuad([-0.5, 1, 0.5], [0.5, 1, 0.5], [0.5, 1, -0.5], [-0.5, 1, -0.5], 1.05);
+  pushQuad([-0.5, 0, 0.5], [0.5, 0, 0.5], [0.5, 1, 0.5], [-0.5, 1, 0.5], 0.92);
+  pushQuad([0.5, 0, -0.5], [-0.5, 0, -0.5], [-0.5, 1, -0.5], [0.5, 1, -0.5], 0.72);
+  pushQuad([0.5, 0, 0.5], [0.5, 0, -0.5], [0.5, 1, -0.5], [0.5, 1, 0.5], 0.84);
+  pushQuad([-0.5, 0, -0.5], [-0.5, 0, 0.5], [-0.5, 1, 0.5], [-0.5, 1, -0.5], 0.78);
+
+  return new Float32Array(verts);
+}
+
+function buildConeGeometry() {
+  const halfAngle = 0.52;
+  const xL = Math.sin(-halfAngle);
+  const zL = Math.cos(-halfAngle);
+  const xR = Math.sin(halfAngle);
+  const zR = Math.cos(halfAngle);
+  return new Float32Array([
+    0, 0.06, 0, 0.5, 0.0, 1.0, 1.0, 0.9,
+    xL, 0.06, zL, 0.0, 1.0, 0.75, 0.75, 0.65,
+    xR, 0.06, zR, 1.0, 1.0, 0.75, 0.75, 0.65
+  ]);
+}
+
+function createRenderer(canvas) {
+  const gl = canvas.getContext('webgl', { antialias: false, alpha: false, depth: true });
+  if (!gl) return null;
+
+  function compile(type, src) {
+    const sh = gl.createShader(type);
+    if (!sh) return null;
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) return null;
+    return sh;
+  }
+
+  const vs = compile(gl.VERTEX_SHADER, VS_SRC);
+  const fs = compile(gl.FRAGMENT_SHADER, FS_SRC);
+  if (!vs || !fs) return null;
+
+  const prog = gl.createProgram();
+  if (!prog) return null;
+  gl.attachShader(prog, vs);
+  gl.attachShader(prog, fs);
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+  gl.useProgram(prog);
+
+  const aPos = gl.getAttribLocation(prog, 'aPos');
+  const aUv = gl.getAttribLocation(prog, 'aUv');
+  const aColor = gl.getAttribLocation(prog, 'aColor');
+  const uMvp = gl.getUniformLocation(prog, 'uMvp');
+  const uSnap = gl.getUniformLocation(prog, 'uSnap');
+  const uTex = gl.getUniformLocation(prog, 'uTex');
+  const uFogColor = gl.getUniformLocation(prog, 'uFogColor');
+  const uFogNear = gl.getUniformLocation(prog, 'uFogNear');
+  const uFogFar = gl.getUniformLocation(prog, 'uFogFar');
+
+  const boxData = buildBoxGeometry();
+  const boxBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, boxBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, boxData, gl.STATIC_DRAW);
+  const boxVertCount = boxData.length / 8;
+
+  const coneData = buildConeGeometry();
+  const coneBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, coneBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, coneData, gl.STATIC_DRAW);
+  const coneVertCount = coneData.length / 8;
+
+  const textures = {
+    floor: createPs1Texture(gl, 'floor'),
+    wall: createPs1Texture(gl, 'wall'),
+    bush: createPs1Texture(gl, 'bush'),
+    rail: createPs1Texture(gl, 'rail'),
+    actor: createPs1Texture(gl, 'actor'),
+    cone: createPs1Texture(gl, 'cone')
+  };
+
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthFunc(gl.LEQUAL);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.clearColor(0.025, 0.065, 0.085, 1.0);
+
+  let viewW = 320;
+  let viewH = 180;
+
+  function resize(cssW, cssH) {
+    const scale = 0.5;
+    viewW = Math.max(220, Math.round(cssW * scale));
+    viewH = Math.max(140, Math.round(cssH * scale));
+    canvas.width = viewW;
+    canvas.height = viewH;
+    gl.viewport(0, 0, viewW, viewH);
+  }
+
+  function bindBuffer(buf) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    const stride = 8 * 4;
+    if (aPos >= 0) {
+      gl.enableVertexAttribArray(aPos);
+      gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, stride, 0);
+    }
+    if (aUv >= 0) {
+      gl.enableVertexAttribArray(aUv);
+      gl.vertexAttribPointer(aUv, 2, gl.FLOAT, false, stride, 3 * 4);
+    }
+    if (aColor >= 0) {
+      gl.enableVertexAttribArray(aColor);
+      gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, stride, 5 * 4);
+    }
+  }
+
+  function drawPart(vp, texKey, x, y, z, sx, sy, sz, yaw, tint, snap) {
+    let m = mat4Identity();
+    m = mat4Translate(m, x, y, z);
+    if (yaw) m = mat4RotY(m, yaw);
+    m = mat4Scale(m, sx, sy, sz);
+    const mvp = mat4Multiply(vp, m);
+    gl.uniformMatrix4fv(uMvp, false, mvp);
+    gl.uniform1f(uSnap, snap ? 120.0 : 0.0);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, textures[texKey] || textures.actor);
+    gl.uniform1i(uTex, 0);
+    if (aColor >= 0) gl.vertexAttrib3f(aColor, tint[0], tint[1], tint[2]);
+    gl.drawArrays(gl.TRIANGLES, 0, boxVertCount);
+  }
+
+  function drawCharacter(vp, x, z, face, crouch, bodyTint, accentTint) {
+    const rotY = Math.PI * 0.5 - face;
+    const hScale = crouch ? 0.68 : 1.0;
+    const legH = 0.36 * hScale;
+    const torsoH = 0.46 * hScale;
+    const headH = 0.28 * hScale;
+    const stride = crouch ? 0.04 : 0.09;
+
+    drawPart(vp, 'actor', x - Math.cos(face) * stride, 0, z - Math.sin(face) * stride, 0.16, legH, 0.16, rotY, [bodyTint[0] * 0.8, bodyTint[1] * 0.8, bodyTint[2] * 0.8], true);
+    drawPart(vp, 'actor', x + Math.cos(face) * stride, 0, z + Math.sin(face) * stride, 0.16, legH, 0.16, rotY, [bodyTint[0] * 0.8, bodyTint[1] * 0.8, bodyTint[2] * 0.8], true);
+    drawPart(vp, 'actor', x, legH, z, 0.42, torsoH, 0.26, rotY, bodyTint, true);
+
+    const headY = legH + torsoH;
+    drawPart(vp, 'actor', x, headY, z, 0.26, headH, 0.26, rotY, [0.92, 0.78, 0.64], true);
+    drawPart(vp, 'actor', x + Math.cos(face) * 0.12, headY + headH * 0.42, z + Math.sin(face) * 0.12, 0.22, 0.08, 0.12, rotY, accentTint, true);
+  }
+
+  function drawCone(vp, x, z, yaw, range, halfFov, rgb) {
+    bindBuffer(coneBuf);
+    let m = mat4Identity();
+    m = mat4Translate(m, x, 0.02, z);
+    m = mat4RotY(m, Math.PI * 0.5 - yaw);
+    const spread = Math.tan(halfFov) * 2.0;
+    m = mat4Scale(m, range * spread, 1.0, range);
+    const mvp = mat4Multiply(vp, m);
+    gl.uniformMatrix4fv(uMvp, false, mvp);
+    gl.uniform1f(uSnap, 0.0);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, textures.cone);
+    gl.uniform1i(uTex, 0);
+    if (aColor >= 0) gl.vertexAttrib3f(aColor, rgb[0], rgb[1], rgb[2]);
+    gl.drawArrays(gl.TRIANGLES, 0, coneVertCount);
+    bindBuffer(boxBuf);
+  }
+
+  function render(state) {
+    const st = state.stage;
+    const p = st.player;
+
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniform3f(uFogColor, 0.03, 0.08, 0.105);
+    gl.uniform1f(uFogNear, 6.5);
+    gl.uniform1f(uFogFar, 19.5);
+
+    const camDist = 3.2;
+    const camHeight = 2.15;
+    const eyeX = p.x - Math.cos(p.face) * camDist;
+    const eyeZ = p.y - Math.sin(p.face) * camDist;
+    const targetX = p.x + Math.cos(p.face) * 1.4;
+    const targetZ = p.y + Math.sin(p.face) * 1.4;
+
+    const proj = mat4Perspective(1.02, viewW / Math.max(1, viewH), 0.15, 36.0);
+    const view = mat4LookAt([eyeX, camHeight, eyeZ], [targetX, 0.72, targetZ], [0, 1, 0]);
+    const vp = mat4Multiply(proj, view);
+
+    bindBuffer(boxBuf);
+
+    for (let y = 0; y < st.h; y++) {
+      for (let x = 0; x < st.w; x++) {
+        const cx = x + 0.5;
+        const cz = y + 0.5;
+        if (dist2D(eyeX, eyeZ, cx, cz) > 22.0) continue;
+
+        const t = st.tiles[y][x];
+        drawPart(vp, 'floor', cx, -0.2, cz, 1.0, 0.2, 1.0, 0, [0.85, 0.92, 0.96], false);
+
+        if (t === 1) {
+          drawPart(vp, 'wall', cx, 0.0, cz, 1.0, 1.75, 1.0, 0, [0.78, 0.88, 0.95], true);
+        } else if (t === 2) {
+          drawPart(vp, 'bush', cx, 0.0, cz, 0.86, 0.54, 0.86, 0, [0.76, 0.95, 0.82], true);
+        } else if (t === 3) {
+          drawPart(vp, 'rail', cx, 0.0, cz, 0.92, 0.56, 0.22, 0, [0.75, 0.95, 0.92], true);
         }
+      }
+    }
+
+    if (st.wrench && !st.wrench.taken) {
+      drawPart(vp, 'rail', st.wrench.x + 0.5, 0.05, st.wrench.y + 0.5, 0.36, 0.12, 0.16, state.time, [0.45, 0.92, 0.84], true);
+    }
+    if (st.weaponCache && !st.weaponCache.taken) {
+      drawPart(vp, 'rail', st.weaponCache.x + 0.5, 0.05, st.weaponCache.y + 0.5, 0.42, 0.16, 0.22, 0.2, [0.95, 0.65, 0.25], true);
+    }
+    if (st.terminal) {
+      const pulse = 0.75 + 0.25 * Math.sin(state.time * 6.0);
+      drawPart(vp, 'rail', st.terminal.x + 0.5, 0.0, st.terminal.y + 0.5, 0.78, 1.15, 0.78, 0, [0.95 * pulse, 0.65 * pulse, 0.25], true);
+    }
+
+    for (const g of st.guards) {
+      const isReading = g.mode === 'reading';
+      const isInv = g.mode === 'investigate';
+      const bodyTint = isReading ? [0.92, 0.68, 0.38] : (isInv ? [0.95, 0.52, 0.34] : [0.52, 0.66, 0.74]);
+      const accentTint = isReading ? [0.95, 0.85, 0.35] : [0.95, 0.32, 0.24];
+      drawCharacter(vp, g.x, g.y, g.face, isReading, bodyTint, accentTint);
+      if (!isReading) {
+        drawCone(vp, g.x, g.y, g.face, p.crouch ? 3.3 : 4.9, 0.48, isInv ? [0.95, 0.55, 0.25] : [0.92, 0.35, 0.25]);
+      }
+    }
+
+    for (const l of st.lights) {
+      drawCone(vp, l.x, l.y, l.yaw, p.crouch ? l.range * 0.78 : l.range, l.halfFov, [0.95, 0.84, 0.45]);
+    }
+
+    drawCharacter(vp, p.x, p.y, p.face, p.crouch, [0.35, 0.45, 0.55], [0.95, 0.72, 0.32]);
+  }
+
+  return { resize, render };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = { createRenderer };
+}
+</script>
+<script>
+function updateHud(state, radarCanvas) {
+  const susVal = document.getElementById('susVal');
+  const susLabel = document.getElementById('susLabel');
+  const susDot = document.getElementById('susDot');
+  const gearBar = document.getElementById('gearBar');
+  const caption = document.getElementById('caption');
+
+  const sus = Math.round(state.suspicion || 0);
+  if (susVal) susVal.textContent = String(sus);
+
+  let label = 'CLEAR';
+  let dotClass = '';
+  if (state.lost || sus >= 80) {
+    label = 'ALERT';
+    dotClass = 'alert';
+  } else if (state.spotted || sus >= 35) {
+    label = 'SUSPICIOUS';
+    dotClass = 'warn';
+  }
+
+  if (susLabel) susLabel.textContent = label;
+  if (susDot) susDot.className = dotClass;
+
+  const p = state.stage.player;
+  const wLabel = p.hasWrench ? 'YES' : 'NO';
+  const gLabel = p.hasWeapon ? `YES(${p.ammo})` : 'NO';
+  if (gearBar) {
+    gearBar.textContent = `WRENCH:${wLabel} · GUN:${gLabel} · MAG:${p.mags}`;
+  }
+  if (caption) {
+    caption.textContent = state.stage.caption || '';
+  }
+
+  if (radarCanvas && radarCanvas.getContext) {
+    const rctx = radarCanvas.getContext('2d');
+    const rw = radarCanvas.width;
+    const rh = radarCanvas.height;
+    const st = state.stage;
+    rctx.fillStyle = '#051015';
+    rctx.fillRect(0, 0, rw, rh);
+
+    const sx = rw / st.w;
+    const sy = rh / st.h;
+    for (let y = 0; y < st.h; y++) {
+      for (let x = 0; x < st.w; x++) {
+        const t = st.tiles[y][x];
+        if (t === 1) {
+          rctx.fillStyle = '#2d4952';
+          rctx.fillRect(x * sx, y * sy, Math.ceil(sx), Math.ceil(sy));
+        } else if (t === 2) {
+          rctx.fillStyle = '#3c6e52';
+          rctx.fillRect(x * sx, y * sy, Math.ceil(sx), Math.ceil(sy));
+        } else if (t === 3) {
+          rctx.fillStyle = '#689296';
+          rctx.fillRect(x * sx, y * sy, Math.ceil(sx), Math.ceil(sy));
+        }
+      }
+    }
+
+    if (st.wrench && !st.wrench.taken) {
+      rctx.fillStyle = '#6ec4b4';
+      rctx.fillRect((st.wrench.x + 0.3) * sx, (st.wrench.y + 0.3) * sy, 3, 3);
+    }
+    if (st.weaponCache && !st.weaponCache.taken) {
+      rctx.fillStyle = '#e89f42';
+      rctx.fillRect((st.weaponCache.x + 0.3) * sx, (st.weaponCache.y + 0.3) * sy, 3, 3);
+    }
+    if (st.terminal) {
+      rctx.fillStyle = '#f0a642';
+      rctx.fillRect(st.terminal.x * sx, st.terminal.y * sy, Math.max(3, sx), Math.max(3, sy));
+    }
+    for (const dm of st.droppedMags) {
+      rctx.fillStyle = '#f282a8';
+      rctx.fillRect(dm.x * sx - 1.5, dm.y * sy - 1.5, 3, 3);
+    }
+    for (const g of st.guards) {
+      rctx.fillStyle = g.mode === 'reading' ? '#f2c35c' : '#e0583c';
+      rctx.fillRect(g.x * sx - 2, g.y * sy - 2, 4, 4);
+    }
+    rctx.fillStyle = '#fff0b8';
+    rctx.fillRect(p.x * sx - 2, p.y * sy - 2, 4, 4);
+  }
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = { updateHud };
+}
+</script>
+<script>
+function createAudio() {
+  let ctx = null;
+  let muted = true;
+  let humOsc = null;
+  let humGain = null;
+  let needleAudio = null;
+
+  function ensureContext() {
+    if (ctx) return ctx;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    ctx = new AC();
+    humOsc = ctx.createOscillator();
+    humGain = ctx.createGain();
+    humOsc.type = 'sawtooth';
+    humOsc.frequency.value = 54;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 140;
+    humGain.gain.value = muted ? 0 : 0.025;
+    humOsc.connect(filter);
+    filter.connect(humGain);
+    humGain.connect(ctx.destination);
+    humOsc.start();
+    return ctx;
+  }
+
+  function beep(freq, dur, type, gainVal) {
+    if (muted) return;
+    const c = ensureContext();
+    if (!c) return;
+    if (c.state === 'suspended') c.resume().catch(() => {});
+    const now = c.currentTime;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = type || 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    g.gain.setValueAtTime(gainVal || 0.05, now);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+    osc.connect(g);
+    g.connect(c.destination);
+    osc.start(now);
+    osc.stop(now + dur + 0.01);
+  }
+
+  function setMuted(nextMuted) {
+    muted = Boolean(nextMuted);
+    if (!muted) {
+      const c = ensureContext();
+      if (c && c.state === 'suspended') c.resume().catch(() => {});
+    }
+    if (humGain && ctx) {
+      humGain.gain.setTargetAtTime(muted ? 0 : 0.025, ctx.currentTime, 0.05);
+    }
+    if (needleAudio && muted) {
+      needleAudio.pause();
+    }
+    return muted;
+  }
+
+  function isMuted() {
+    return muted;
+  }
+
+  function playNeedlePoint() {
+    if (muted) return;
+    if (!needleAudio) {
+      needleAudio = new Audio('./Needle-Point.wav');
+      needleAudio.preload = 'auto';
+    }
+    needleAudio.currentTime = 0;
+    needleAudio.play().catch(() => {
+      beep(660, 0.14, 'square', 0.06);
+      setTimeout(() => beep(990, 0.22, 'triangle', 0.06), 140);
+    });
+  }
+
+  function handleEvents(events) {
+    if (!Array.isArray(events) || muted) return;
+    for (const ev of events) {
+      if (ev.type === 'tap') {
+        beep(ev.rail ? 520 : 280, 0.09, 'triangle', 0.06);
+      } else if (ev.type === 'pickup_wrench' || ev.type === 'pickup_weapon' || ev.type === 'read_dossier') {
+        beep(440, 0.08, 'sine', 0.05);
+      } else if (ev.type === 'gunshot') {
+        beep(130, 0.18, 'sawtooth', 0.08);
+      } else if (ev.type === 'alert') {
+        beep(155, 0.24, 'sawtooth', 0.07);
+      } else if (ev.type === 'needle_trigger') {
+        playNeedlePoint();
       }
     }
   }
 
-  // Light and guard cones (soft, pixel-friendly).
-  function cone(ox, oy, face, range, half, color) {
-    ctx.save();
-    ctx.translate(ox, oy);
-    ctx.rotate(face);
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.arc(0, 0, range, -half, half);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  }
-  if (s.guard.gapTimer <= 0) cone(s.guard.x, s.guard.y, s.guard.face, 148, 0.46, 'rgba(255,90,50,0.14)');
-  s.lights.forEach(L => {
-    if (L.on && s.guard.gapTimer <= 0) cone(L.x, L.y, 0, 168, 1.1, 'rgba(255,220,120,0.10)');
-  });
-
-  // Box — pixel cardboard.
-  function drawBox(x, y) {
-    ctx.fillStyle = '#5a4330';
-    ctx.fillRect(x - 10, y - 8, 20, 16);
-    ctx.fillStyle = '#6a5340';
-    ctx.fillRect(x - 8, y - 6, 16, 12);
-    ctx.fillStyle = '#4a3828';
-    ctx.fillRect(x - 6, y - 4, 12, 3);
-    ctx.fillStyle = '#ffedaa';
-    ctx.font = '7px monospace';
-    ctx.fillText('BOX', x - 7, y - 10);
-  }
-  drawBox(s.box.x, s.box.y);
-
-  // Mag.
-  if (!s.mag.used) {
-    ctx.fillStyle = '#cd7550';
-    ctx.fillRect(s.mag.x - 4, s.mag.y - 6, 8, 12);
-    ctx.fillStyle = '#edb052';
-    ctx.fillRect(s.mag.x - 3, s.mag.y - 5, 6, 4);
-    ctx.fillStyle = '#ffedaa';
-    ctx.font = '6px monospace';
-    ctx.fillText('MAG', s.mag.x - 7, s.mag.y - 8);
-  }
-  if (s.mag.thrown) {
-    ctx.fillStyle = '#ff5a32';
-    ctx.fillRect(s.mag.thrown.x - 3, s.mag.thrown.y - 5, 6, 10);
-    ctx.fillStyle = '#ffedaa';
-    ctx.fillText('!', s.mag.thrown.x - 1, s.mag.thrown.y - 7);
-  }
-
-  // Sleeper.
-  if (!s.sleeper.out) {
-    ctx.fillStyle = '#6a8a8a';
-    ctx.fillRect(s.sleeper.x - 7, s.sleeper.y - 3, 14, 6);
-    ctx.fillStyle = '#8aa';
-    ctx.fillRect(s.sleeper.x - 5, s.sleeper.y - 2, 4, 3);
-    ctx.fillStyle = '#ffedaa';
-    ctx.font = '6px monospace';
-    ctx.fillText('ZZZ', s.sleeper.x - 6, s.sleeper.y - 6);
-  }
-
-  // Door.
-  ctx.fillStyle = s.door.locked ? '#8a4a32' : '#edb052';
-  ctx.fillRect(s.door.x - 7, s.door.y - 11, 14, 22);
-  ctx.fillStyle = s.door.locked ? '#5a3020' : '#cd7550';
-  ctx.fillRect(s.door.x - 5, s.door.y - 9, 10, 18);
-  ctx.fillStyle = '#ffedaa';
-  ctx.font = '6px monospace';
-  ctx.fillText(s.door.locked ? 'LOCK' : 'OPEN', s.door.x - 10, s.door.y - 14);
-
-  // Guard — pixel figure.
-  function drawFigure(x, y, face, body, head, crouch) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(face);
-    const h = crouch ? 10 : 14;
-    // shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.4)';
-    ctx.fillRect(-5, 6, 10, 3);
-    // body
-    ctx.fillStyle = body;
-    ctx.fillRect(-5, -h / 2 + 2, 10, h - 4);
-    // head
-    ctx.fillStyle = head;
-    ctx.fillRect(-3, -h / 2 - 1, 6, 5);
-    // arms
-    ctx.fillStyle = body;
-    ctx.fillRect(-8, -2, 3, 3);
-    ctx.fillRect(5, -2, 3, 3);
-    // visor / detail
-    ctx.fillStyle = '#ff5a32';
-    ctx.fillRect(-2, -h / 2, 4, 2);
-    ctx.restore();
-  }
-  drawFigure(
-    s.guard.x, s.guard.y, s.guard.face,
-    s.guard.gapTimer > 0 ? '#ffc071' : '#c8ddd4',
-    '#8aa',
-    false
-  );
-
-  // Player.
-  if (!s.player.inBox) {
-    drawFigure(
-      s.player.x, s.player.y, s.player.face,
-      s.player.crouch ? '#e09a60' : '#ffedaa',
-      '#fff0cf',
-      s.player.crouch
-    );
-  } else {
-    drawBox(s.player.x, s.player.y);
-  }
-
-  ctx.restore();
-}
-if (typeof module !== 'undefined') module.exports = { drawFrame };
-
-// Signal 031 · Part V — optional audio with a soft ambient bed.
-function createAudio() {
-  let ac = null, on = false, bed = null;
-  function ensure() {
-    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
-    if (ac.state === 'suspended') ac.resume();
-  }
-  function startBed() {
-    if (!ac || bed) return;
-    const o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter();
-    o.type = 'sine';
-    o.frequency.value = 62;
-    f.type = 'lowpass';
-    f.frequency.value = 180;
-    g.gain.value = 0.018;
-    o.connect(f); f.connect(g); g.connect(ac.destination);
-    o.start();
-    bed = { o, g };
-  }
-  function stopBed() {
-    if (!bed) return;
-    try { bed.o.stop(); } catch (e) {}
-    bed = null;
-  }
-  function tone(freq, dur, type) {
-    if (!on || !ac) return;
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.type = type || 'square';
-    o.frequency.value = freq;
-    g.gain.value = 0.035;
-    o.connect(g); g.connect(ac.destination);
-    o.start();
-    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
-    o.stop(ac.currentTime + dur);
-  }
-  return {
-    toggle() {
-      on = !on;
-      if (on) { ensure(); startBed(); } else stopBed();
-      return on;
-    },
-    isOn() { return on; },
-    alert() { tone(88, 0.22, 'sawtooth'); },
-    success() { tone(392, 0.12, 'square'); setTimeout(() => tone(523, 0.18, 'square'), 110); }
-  };
+  return { setMuted, isMuted, playNeedlePoint, handleEvents };
 }
 
+if (typeof module !== 'undefined') {
+  module.exports = { createAudio };
+}
+</script>
+<script>
 (function () {
   const canvas = document.getElementById('gl');
   const radar = document.getElementById('radar');
@@ -1052,5 +1577,5 @@ function createAudio() {
 
   updateHud(state, radar);
 })();
-
-</script></body></html>
+</script>
+</html>
