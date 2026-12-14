@@ -1231,7 +1231,7 @@ function resume(){
  set('use',false);lastPrompt='';prev=performance.now();initSound();hud()
 }
 function pause(){
- if(mode!=='play')return;
+ if(!['play','records'].includes(mode))return;
  panel('pause','PAUSE / '+zones[S.stage],'Signal held',
  '<p><strong>'+objective()+'</strong></p><p>'+(touch?'Left pad to walk. Drag the view to turn. Hold FIRE and drag it to aim. Tap the orange action to interact.':'WASD to move, drag or arrows to turn. Space to fire, E to interact. P to pause.')+'</p>'+
  '<p>Tap the map or press <strong>F</strong> to face the next target. Follow the gold route.</p>'+
