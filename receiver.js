@@ -9,6 +9,7 @@ const part1Key='onyx.signal031.part1.v1';
 let mastered,decodedMap,view='wave',solved=false,part1Done=false,studioData;
 try{part1Done=localStorage.getItem(part1Key)==='solved'||!!localStorage.getItem('onyx.signal031.lightbelow.v1')}catch(e){}
 let sound=true,ac=null,out=null,voice=null,zero=0,pending=null;
+let harbour = null;
 let hints=[0,0,0,0], busy=false, lastWord='';
 const stations=[909,968,1031];
 const tracks=[];
@@ -32,9 +33,34 @@ function readyAudio(){
       ac=new (window.AudioContext||window.webkitAudioContext)();
       out=ac.createGain();out.gain.value=.56;out.connect(ac.destination);
     }
-    if(ac.state==='suspended')ac.resume().catch(()=>{sound=false;updateSound()});
+    if(ac.state!=='running'&&!document.hidden)ac.resume().catch(()=>{});
   }catch(e){sound=false;updateSound()}
 }
+function mixHarbour(){
+  if (!harbour) return;
+  const idle = stage === 0;
+  const tuning = stage === 1;
+  const hasSignal = tuning && station?.idx === 2;
+  const level = idle ? 1 : tuning ? (hasSignal ? .57 - .49 * station.tone : .57) : 0;
+  harbour.mix(sound && !document.hidden ? level : 0);
+}
+function startHarbour(){
+  if (harbour || !sound || !ac || stage > 1 || document.hidden) return;
+  try {
+    harbour = createHarbour(ac, out);
+    mixHarbour();
+    harbour.powerOn();
+    E('harbourHint').hidden = true;
+  } catch (error) {
+    // The receiver can still play its tapes if ambience fails to initialise.
+    console.warn('Harbour sound unavailable', error);
+  }
+}
+document.addEventListener('click', event => {
+  if (stage !== 0 || !sound || event.target.closest('#sound, #start')) return;
+  readyAudio();
+  startHarbour();
+});
 function silence(){
   if(pending)clearTimeout(pending);pending=null;
   if(voice&&ac){
@@ -74,8 +100,11 @@ function setSound(yes) {
   sound=yes;updateSound();
   if(sound){
     readyAudio();if(out)out.gain.setTargetAtTime(.56,ac.currentTime,.015);
-    if(stage>0&&stage<4)audition(true);else chime();
+    if(stage<=1)startHarbour();
+    if(stage>0&&stage<4)audition(true);else if(stage!==0)chime();
   }else{if(out)out.gain.setTargetAtTime(0,ac.currentTime,.015);silence()}
+  E('harbourHint').hidden = !!harbour || !sound;
+  mixHarbour();
 }
 E('sound').onclick=()=>setSound(!sound);
 function audition(fresh=false){
@@ -91,6 +120,7 @@ function audition(fresh=false){
   if(fresh)fn();else pending=setTimeout(fn,28)
 }
 document.addEventListener('visibilitychange',()=>{
+  mixHarbour();
   if(document.hidden){silence();if(ac)ac.suspend().catch(()=>{})}
   else if(sound&&ac){readyAudio();audition(true)}
 });
@@ -197,6 +227,7 @@ function tune(announce=true){
   const samples=dist===0?tracks[idx]:(tone===0?staticNoise:Float32Array.from(staticNoise,(x,i)=>x*(1-tone)*2.5+tracks[idx][i]*tone*tone));
   const names=['Long · short · short','Long · long','Short · short · long'];
   station={samples,idx,dist,tone};
+  mixHarbour();
   E('mhz').textContent=(v/10).toFixed(1);
   E('identity').textContent=dist<4?names[idx]:(tone>0?'Weak signal':'Static');
   input.setAttribute('aria-valuetext',(v/10).toFixed(1)+' megahertz, '+E('identity').textContent);
@@ -251,7 +282,7 @@ function go(next){
   if(stage!==5)$$('.feedback').forEach(t=>{t.textContent=''});
   if(stage===2)decodedMap=null;
   if(stage===5)compose();
-  render();scrollTo({left:0,top:0,behavior:'instant'});
+  render();mixHarbour();scrollTo({left:0,top:0,behavior:'instant'});
   $('#scene'+stage+' h'+(stage===0?'1':'2')).focus({preventScroll:true});
   if(stage===4)chime(true);
   else if(stage&&stage!==5)audition(true);
@@ -268,7 +299,7 @@ E('back').onclick=()=>{if(stage>0)go(stage-1)};
 E('reset').onclick=()=>{if(stage===1)startOver();else askRestart()};
 E('start').onclick=async()=>{
   if(busy)return;busy=true;
-  readyAudio();intro.textContent='Tuning…';
+  readyAudio();startHarbour();intro.textContent='Tuning…';
   try{
     if(!original&&!(await prepare())){E('boot').textContent='The tape didn’t load. Check your connection and try again.';intro.textContent='Try again';return}
     go(resumeAt||1);

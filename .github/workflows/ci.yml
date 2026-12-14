@@ -20,7 +20,7 @@ jobs:
           python3 source-part3/build.py "$RUNNER_TEMP/check-031.html"
           cmp part3.html "$RUNNER_TEMP/check-031.html"
           node source-part3/check.cjs
-          for f in dsp.js receiver.js install.js sw.js; do node --check "$f"; done
+          for f in dsp.js harbour.js receiver.js install.js sw.js; do node --check "$f"; done
           node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest', 'utf8'))"
           python3 - <<'EOF'
           import pathlib, re, subprocess, sys, tempfile
@@ -63,7 +63,7 @@ jobs:
           manifest = json.loads(re.search(r'const files=(\[.*?\])\.map', sw, re.S).group(1))
           mset = set(manifest)
           required = {
-              'index.html', 'part2.html', 'part3.html', 'style.css', 'dsp.js', 'receiver.js', 'install.js',
+              'index.html', 'part2.html', 'part3.html', 'style.css', 'dsp.js', 'harbour.js', 'receiver.js', 'install.js',
               'manifest.webmanifest', 'signal.svg', 'ink.svg', 'needle.png',
               'icon-192.png', 'icon-512.png', 'maskable-512.png',
               'Needle-Point.wav', 'Side-B.wav', 'fonts/DMMono_400Regular.ttf'
