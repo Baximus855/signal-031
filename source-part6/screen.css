@@ -1,0 +1,262 @@
+@font-face{font-family:Dispatch;src:url(data:font/ttf;base64,%%FONT_DISPLAY%%) format('truetype');font-display:swap}
+@font-face{font-family:Terminal;src:url(data:font/ttf;base64,%%FONT_MONO%%) format('truetype');font-display:swap}
+:root{
+  color-scheme:dark;
+  --bg:#0b1216;--panel:#111e22;--panel-deep:#0d191d;--line:#2a4647;--line-light:#3a5756;
+  --fg:#e7ece2;--quiet:#a5b7b1;--green:#9fedc7;--amber:#ffa869;--rust:#ee775b;--dark:#0b1d20;
+  --term:Terminal,ui-monospace,monospace;--title:Dispatch,"Arial Narrow",sans-serif;
+  font:100%/1.4 system-ui,sans-serif;background:var(--bg);color:var(--fg)
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;min-height:100svh}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:disabled{cursor:default;opacity:.43}
+button,[tabindex]{-webkit-tap-highlight-color:transparent}
+button:focus-visible,canvas:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+[hidden]{display:none!important}
+#commandRoom{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(246px,296px);
+  grid-template-rows:auto minmax(410px,1fr) auto auto;
+  grid-template-areas:"head head" "map mission" "commands commands" "foot foot";
+  gap:.75rem;min-height:100svh;max-width:1800px;margin:0 auto;
+  padding:max(.8rem,env(safe-area-inset-top)) max(.9rem,env(safe-area-inset-right)) max(.6rem,env(safe-area-inset-bottom)) max(.9rem,env(safe-area-inset-left));
+}
+.topbar{grid-area:head;display:flex;gap:1rem;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:.1rem 0 .65rem;min-width:0}
+.identity{display:flex;align-items:center;gap:.73rem;min-width:0}
+.chapter,.panelLabel,.mapStamp,.mapLegend{font-family:var(--term);font-size:.75rem;font-weight:400;letter-spacing:.09em}
+.chapter{color:var(--green)}
+h1,h2{font-family:var(--title);font-weight:400;color:var(--fg);letter-spacing:.035em;line-height:.98;margin:0}
+h1{font-size:clamp(2rem,4.3vw,3.15rem);white-space:nowrap;margin-top:.25rem}
+h2{font-size:2.19rem}
+.signalMark{display:flex;align-items:center;gap:3px;color:var(--amber);height:32px}
+.signalMark i{width:4px;height:8px;background:currentColor}
+.signalMark i:nth-child(2),.signalMark i:nth-child(4){height:17px}
+.signalMark i:nth-child(3){height:28px}
+.resources{display:flex;gap:.45rem;min-width:0}
+.counter{background:#132429;border:1px solid var(--line);min-width:0;padding:.48rem .65rem;display:flex;align-items:center;gap:.44rem;color:var(--quiet);font:normal .73rem/1.1 var(--term);text-transform:uppercase;white-space:nowrap}
+.counter i{font:normal 1.36rem/1 system-ui;color:var(--quiet)}
+.counter i.supplyIcon{color:var(--amber)}
+.counter i.powerIcon{color:var(--green);font-weight:800}
+.counter b{display:block;color:var(--fg);font:normal 1.13rem/1.1 var(--term);margin-top:.25rem;font-variant-numeric:tabular-nums}
+.counter.brownout b,.counter.brownout i{color:#ff9879}
+.systemActions,.viewControls{display:flex;gap:.32rem}
+.tool,.pause,.viewControls button,.subtle,.quickActions button,.tabBar button,.cardRow button,#squadList button,#queue button,.siteButton,.primary{
+  border:1px solid var(--line-light);border-radius:2px;background:#172a2d;
+  min-height:44px;padding:.37rem .68rem;transition:background-color .13s,border-color .13s;color:var(--fg)
+}
+.tool,.viewControls button{width:44px;padding:0;font:normal 1.14rem var(--term)}
+.tool[aria-pressed=true],.pause[aria-pressed=true]{border-color:var(--amber);color:var(--amber)}
+.pause{min-width:74px}
+.panel{border:1px solid var(--line);background:var(--panel);min-width:0}
+#objectivePanel{grid-area:mission;padding:1.05rem;display:flex;flex-direction:column;gap:.76rem}
+.panelLabel{color:#a9c2ba;display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.linkStatus{color:var(--green);white-space:nowrap}
+#objectiveDetail{margin:0;min-height:2.9em;color:#ced9d2;font-size:.93rem}
+.checklist{display:grid;gap:.65rem;padding:.7rem 0;margin:0;border-block:1px solid var(--line);list-style:none}
+.checklist li{display:flex;align-items:center;gap:.55rem;color:var(--quiet);font-size:.86rem}
+.checklist i{width:12px;height:12px;border:1px solid #7f9591;display:grid;place-items:center;font-style:normal;font-size:10px}
+.checklist li.done{color:var(--green)}
+.checklist li.done i{border-color:var(--green)}
+.checklist li.done i::after{content:"✓"}
+.siteCards{display:grid;gap:.5rem}
+.siteButton{display:flex;align-items:center;justify-content:space-between;gap:.45rem;text-align:left;background:#102126;font-size:.86rem;padding:.65rem .52rem}
+.siteButton span{display:flex;align-items:center;gap:.45rem}
+.siteMark{width:9px;height:9px;border:1px solid var(--amber);transform:rotate(45deg);display:inline-block}
+.siteButton b{color:#c6c7b1;font:normal .66rem var(--term);text-transform:uppercase}
+.siteButton b[data-owner="1"]{color:var(--green)}
+.siteButton b[data-owner="2"]{color:#ff9879}
+#reports{margin-top:auto;display:flex;justify-content:space-between;align-items:center}
+#battlefield{grid-area:map;position:relative;isolation:isolate;min-height:0;overflow:hidden;border:1px solid var(--line-light);background:#11242b}
+#map{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;image-rendering:pixelated}
+#map:active{cursor:grabbing}
+#map:focus-visible{outline-offset:-3px}
+.mapStamp{position:absolute;top:.75rem;left:.75rem;display:flex;gap:.53rem;align-items:center;padding:.42rem .57rem;background:#08171ce6;border:1px solid #72958c6e;pointer-events:none;color:var(--fg)}
+.mapStamp i{display:block;width:.46rem;height:.46rem;transform:rotate(45deg);border:1px solid var(--green)}
+.mapStamp span{display:block;color:#a0b9b4;font-size:.65rem;margin-top:.08rem}
+#tacticalInset{position:absolute;right:.7rem;top:.68rem;background:#07161ade;border:1px solid #91b3a87e;border-radius:2px;padding:.22rem;min-width:44px;min-height:44px}
+#minimap{display:block;width:102px;height:82px;image-rendering:pixelated}
+.viewControls{position:absolute;right:.65rem;bottom:.65rem}
+.viewControls button{background:#0c1d21ed;border-color:#5f7b75}
+.mapLegend{position:absolute;left:.65rem;bottom:.65rem;display:flex;gap:.7rem;padding:.33rem .45rem;background:#08171ce6;color:#dbe7dc;font-size:.66rem;letter-spacing:0;pointer-events:none}
+.mapLegend span{display:flex;align-items:center;gap:.35rem}
+.mapLegend i{width:.52em;height:.52em;display:block;background:var(--green);border:1px solid #daf7e9}
+.mapLegend span+span i{background:var(--rust);border-color:#ffc3a6;transform:rotate(45deg)}
+#mapNotice{position:absolute;margin:0;bottom:.65rem;left:50%;transform:translateX(-50%);max-width:min(29rem,70%);padding:.45rem .6rem;border:1px solid #b17e56;background:#152725ee;color:#ffe2bf;text-align:center;font:.73rem/1.35 var(--term);pointer-events:none}
+#commandDock{grid-area:commands;display:grid;grid-template-columns:190px minmax(0,1fr) minmax(195px,1.65fr);align-items:start;gap:.65rem 1rem;padding:.72rem .8rem}
+.dockTop{display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:44px;min-width:0}
+#selection{font-size:.88rem;line-height:1.25;color:var(--fg)}
+.dockTop .subtle{font-size:.73rem;white-space:nowrap;padding:.25rem .48rem}
+.tabBar,.cardRow,.quickActions,#squadList,#queue{display:flex;gap:.4rem}
+.tabBar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.tabBar button{min-width:0;font-size:.83rem;padding:.26rem .4rem;color:#b4c7bf;background:#0f1e22}
+.tabBar button[aria-pressed=true]{border-color:var(--green);color:var(--green);background:#203c36;box-shadow:inset 0 -2px var(--green)}
+#queueCount{font-family:var(--term);margin-left:.25em;color:var(--green)}
+#orderPane,#buildPane,#trainPane{min-width:0}
+#squadList,#queue{overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+#squadList button,#queue button{flex:none;min-width:4.3rem;font:.7rem/1.2 var(--term);padding:.26rem .4rem;text-align:left;position:relative}
+#squadList button[aria-pressed=true]{border-color:var(--green);background:#224739;color:var(--green)}
+#squadList .smallBar,#queue .smallBar{display:block;height:3px;margin-top:.25rem;background:#071813}
+#squadList .smallBar i,#queue .smallBar i{display:block;height:100%;background:var(--green);pointer-events:none}
+.quickActions{margin-top:.38rem;flex-wrap:wrap}
+.quickActions button{font-size:.78rem;min-width:0;min-height:40px;padding:.33rem .65rem}
+.cardRow>button{flex:1;min-width:0;text-align:left;font-size:.8rem;padding:.42rem .5rem}
+.cardRow button span{display:block;font:.68rem/1.24 var(--term);color:#c5cdb6;margin-top:.18rem}
+.cardRow button[aria-pressed=true]{border-color:var(--amber);background:#433225}
+#productionStatus{font-size:.75rem;color:#b8c8bf;margin:.4rem 0}
+#queue:empty,#squadList:empty{display:none}
+#orderPane:has(#squadList:empty) .quickActions{margin-top:0}
+.primary,#confirmBuild{background:var(--amber);color:#14201d;border-color:var(--amber);font-weight:700}
+.foot{grid-area:foot;display:flex;align-items:center;gap:.75rem;justify-content:space-between;min-width:0;color:#a6bab2;font:.69rem/1.35 var(--term)}
+.foot>span:first-child{color:#b3c7bf;letter-spacing:.1em}
+#dispatch{text-align:right;overflow-wrap:anywhere}
+#mobileReports{display:none}
+dialog{width:min(90vw,530px);max-width:calc(100% - 1.5rem);max-height:calc(100dvh - 1.5rem);overflow:auto;padding:0;border:1px solid #789287;background:#132427;color:var(--fg)}
+dialog::backdrop{background:#030b0dd9}
+.sheet{padding:1.2rem clamp(1rem,4vw,1.7rem) 1.3rem}
+.sheet header{display:flex;justify-content:space-between;align-items:center;margin-bottom:.8rem}
+.sheet h2{font-size:2.65rem}
+.sheet p,.sheet li{line-height:1.5;color:#d6ded2}
+.sheet ul{padding-left:1.2rem}
+.sheet li+li{margin-top:.38rem}
+#modalActions{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.9rem}
+.reportLog{margin:.85rem 0;display:grid;gap:.6rem}
+.reportLog div{border-left:2px solid #5c9b8c;padding-left:.55rem;font-size:.88rem}
+.reportLog time{display:block;font:.72rem var(--term);color:var(--green);margin-bottom:.15rem}
+.noScript{text-align:center}
+@media(hover:hover){
+ button:not(:disabled):hover{filter:brightness(1.16)}
+}
+@media(max-width:970px){
+ #commandRoom{grid-template-columns:minmax(0,1fr) 225px;gap:.6rem}
+ #commandDock{grid-template-columns:170px minmax(0,205px) minmax(0,1fr);gap:.6rem}
+ .counter{padding-inline:.44rem}
+ .topbar{gap:.65rem}
+}
+@media(max-width:740px){
+ #commandRoom{
+  padding:.55rem clamp(.48rem,2vw,.85rem) max(.55rem,env(safe-area-inset-bottom));
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto auto minmax(298px,1fr) auto auto;
+  grid-template-areas:"head" "mission" "map" "commands" "foot";
+  gap:.48rem
+ }
+ .topbar{flex-wrap:wrap;gap:.45rem;padding-bottom:.42rem}
+ .identity{gap:.5rem}
+ h1{font-size:clamp(1.75rem,7.4vw,2.5rem);margin-top:.13rem}
+ .chapter{font-size:.64rem}
+ .signalMark{gap:2px}
+ .signalMark i{width:3px}
+ .systemActions{gap:.25rem;margin-left:auto}
+ .systemActions .tool,.pause{width:42px;min-height:44px;padding:.2rem;min-width:0}
+ .pause span{display:none}
+ .resources{order:3;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .counter{justify-content:start;min-height:37px;padding:.35rem .4rem;gap:.35rem}
+ .counter i{font-size:1.02rem}
+ .counter b{display:inline;font-size:.8rem;margin:.0 0 .0 .1rem}
+ .counter span{font-size:.64rem}
+ #objectivePanel{padding:.51rem .64rem;gap:.24rem}
+ #objectivePanel .panelLabel{font-size:.63rem}
+ #objective{font-size:1.66rem}
+ #objectiveDetail{font-size:.8rem;min-height:0}
+ .checklist,.siteCards,#reports{display:none}
+ #commandDock{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:.36rem .4rem;padding:.44rem}
+ .dockTop{min-height:44px}
+ .dockTop .panelLabel{font-size:.64rem}
+ #selection{font-size:.74rem;min-width:0}
+ .dockTop .subtle{min-height:44px;font-size:.65rem;white-space:normal;padding:.24rem .35rem}
+ .tabBar{gap:.22rem}
+ .tabBar button{font-size:.72rem;padding:.33rem .15rem}
+ #orderPane,#buildPane,#trainPane{grid-column:1/-1}
+ #squadList button,#queue button{min-height:44px}
+ .cardRow{gap:.25rem}
+ .cardRow button{font-size:.77rem}
+ .quickActions{gap:.3rem;margin-top:.26rem}
+ .quickActions button{min-height:44px}
+ .mapStamp{top:.45rem;left:.45rem;padding:.35rem .44rem;font-size:.62rem}
+ .mapStamp span{font-size:.56rem}
+ #tacticalInset{top:.43rem;right:.42rem}
+ #minimap{width:68px;height:55px}
+ .viewControls{bottom:.45rem;right:.42rem}
+ .viewControls button{width:42px}
+ .mapLegend{bottom:.48rem;left:.45rem;gap:.45rem;padding:.32rem .38rem;font-size:.58rem}
+ .mapLegend span{gap:.23rem}
+ #mapNotice{bottom:3.55rem;max-width:88%;width:max-content}
+ .foot{min-height:42px;gap:.4rem}
+ .foot>span:first-child{display:none}
+ #dispatch{text-align:left}
+ #mobileReports{display:inline-flex;align-items:center;flex:none;font-size:.68rem}
+}
+@media(max-width:365px){
+ .signalMark{display:none}
+ .systemActions .tool,.pause{width:39px}
+ #commandDock{grid-template-columns:minmax(100px,1fr) minmax(0,1.85fr)}
+ #commandRoom{grid-template-rows:auto auto minmax(272px,1fr) auto auto}
+ .dockTop .subtle{font-size:.61rem;padding:.2rem}
+}
+@media(orientation:landscape) and (max-height:550px) and (min-width:550px){
+ #commandRoom{
+  grid-template-columns:minmax(0,1fr) minmax(185px,225px);
+  grid-template-rows:auto auto minmax(138px,1fr) auto;
+  grid-template-areas:"head head" "map mission" "map commands" "foot foot";
+  gap:.36rem;padding:.4rem
+ }
+ .topbar{flex-wrap:nowrap;padding:0 0 .35rem}
+ h1{font-size:1.9rem}
+ .resources{order:unset;width:auto;display:flex}
+ .counter span{font-size:.67rem}
+ .counter b{display:inline;font-size:.75rem}
+ .counter{min-height:36px;padding:.32rem .36rem}
+ .counter i{font-size:1rem}
+ #battlefield{min-height:230px}
+ #objectivePanel{gap:.24rem;padding:.45rem}
+ #objectivePanel .panelLabel{font-size:.64rem}
+ #objective{font-size:1.5rem}
+ #objectiveDetail{min-height:0;font-size:.73rem}
+ .checklist,.siteCards,#reports{display:none}
+ #commandDock{display:block;padding:.4rem}
+ #commandDock .tabBar{margin:.28rem 0}
+ .cardRow>button{font-size:.67rem;padding:.28rem .18rem}
+ .cardRow button span{font-size:.59rem}
+ #squadList button,#queue button{min-width:3.5rem}
+ .foot{min-height:38px}
+ .foot>span:first-child{display:none}
+ #dispatch{text-align:left}
+ #mobileReports{display:block}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+@media(max-width:740px) and (max-height:670px){
+ #commandRoom{grid-template-rows:auto auto minmax(177px,1fr) auto auto;gap:.34rem;padding:.42rem}
+ .topbar{padding-bottom:.32rem;gap:.28rem}
+ .resources{gap:.28rem}
+ .counter{min-height:33px}
+ #objectivePanel{padding:.38rem .52rem}
+ #objectivePanel .panelLabel{display:none}
+ #objectiveDetail{line-height:1.25}
+ .mapStamp{left:.35rem;top:.35rem}
+ #tacticalInset{top:.35rem;right:.35rem}
+ #minimap{width:62px;height:48px}
+ #orderPane{display:grid;grid-template-columns:minmax(0,.57fr) minmax(0,1fr);align-items:start;gap:.3rem}
+ #orderPane .quickActions{margin:0;gap:.23rem;justify-content:flex-end}
+ #orderPane .quickActions button{font-size:.69rem;padding:.35rem .37rem}
+ .foot{min-height:32px;padding:0 .15rem}
+ #mobileReports{display:none}
+}
+@media(max-height:480px) and (orientation:landscape) and (min-width:550px){
+ #commandRoom{grid-template-rows:auto auto minmax(115px,1fr) auto;gap:.3rem;padding:.3rem}
+ .topbar .chapter{font-size:.6rem}
+ .topbar h1{font-size:1.7rem}
+ .topbar .signalMark{display:none}
+ .topbar .tool,.pause{min-height:38px}
+ #objectivePanel .panelLabel{display:none}
+ #battlefield{min-height:198px}
+ #commandDock .dockTop{min-height:36px}
+ #commandDock .dockTop .subtle{min-height:36px}
+ #commandDock .quickActions{margin-top:.22rem;gap:.25rem}
+ #commandDock .quickActions button{min-height:38px;padding:.25rem .45rem;font-size:.7rem}
+ #commandDock .tabBar button{min-height:38px}
+ #commandDock .panelLabel{font-size:.67rem}
+ #squadList button,#queue button{min-height:37px}
+ .foot{min-height:24px}
+ #mobileReports{display:none}
+}

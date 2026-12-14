@@ -1,0 +1,110 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const source = file => fs.readFileSync(path.join(__dirname, file), 'utf8');
+const page = fs.readFileSync(process.argv[2] || path.join(__dirname, '../part6.html'), 'utf8');
+const script = page.split('<script>')[1]?.split('</script>')[0];
+assert.equal(script?.trim(), ['maps', 'sim', 'render', 'audio', 'main'].map(name => source(name + '.js')).join('\n').trim());
+assert(!page.includes('%%'));
+assert(!/<(?:script|link)\b[^>]*(?:src|href)\s*=/.test(page));
+new Function(script);
+const B = new Function(source('maps.js') + source('sim.js') + '\nreturn BEACHHEAD')();
+const advances = (s, n) => {for (let i = 0; i < n; i++) B.tick(s)};
+const owned = s => B.allies(s).map(u => u.id);
+const seek = (s, fn, limit = 1400) => {
+  for (let i=0; i<limit&&!fn(); i++) B.tick(s);
+  assert(fn(), 'Mission timed out at tick '+s.clock+' · '+B.objective(s).title);
+};
+const capture = (s, id, list=owned(s)) => B.captureOrder(s, list, id);
+const build = (s, kind, x, y) => {
+  const result = B.place(s, kind, {x,y});
+  assert(result.id, result.message);
+  return result.id;
+};
+function checkPower() {
+  const s = B.createMission();
+  assert.equal(B.placement(s,'extractor',B.sectors[0]).error,'Place it on the captured Pier Relay.');
+  assert(B.placement(s,'generator',{x:1,y:2}).error);
+  const starting = s.supply;
+  assert.equal(B.place(s,'yard',{x:13.5,y:26.5}).id, undefined);
+  assert.equal(s.supply,starting);
+  const path = B.findPath(s,B.allies(s)[0],B.sectors[0]);
+  assert(path.length>=7 && Math.abs(path.at(-1).x-B.sectors[0].x)<.1);
+  capture(s,'pier');seek(s,()=>s.sites.pier.owner===1);
+  build(s,'extractor',10.5,16.5);
+  build(s,'yard',13.5,23.5);
+  advances(s,110);
+  assert.equal(B.power(s).brownout,true);
+  assert.equal(B.enqueue(s,'scout'),'Queued scout.');
+  const startQueue = s.queue[0].left, before=s.supply;
+  advances(s,40);
+  assert.equal(s.queue[0].left,startQueue);
+  assert.equal(s.supply-before,2);
+  build(s,'generator',11.5,23.5);
+  seek(s,()=>!B.power(s).brownout);
+  assert.equal(B.power(s).capacity,9);
+  seek(s,()=>s.trained===1);
+  assert.equal(B.allies(s).length,2);
+  assert(s.raidDue>s.clock);
+  const balance = s.supply;
+  seek(s,()=>s.supply>=balance+B.troops.support.cost);
+  B.enqueue(s,'support');const supply=s.supply;
+  B.cancelQueue(s,0);assert.equal(s.supply,supply+B.troops.support.cost);
+  assert.equal(s.queue.length,0);
+  const restored = B.readSave(B.snapshot(s));
+  assert.equal(restored.supply,s.supply);assert.deepEqual(restored.sites,s.sites);
+  assert.equal(restored.trained,s.trained);
+  assert(B.validTransfer('{"schema":1,"chapter":5,"relay":"authorised"}'));
+  for (const wrong of ['null','{}','{"schema":2,"chapter":5,"relay":"authorised"}','oops']) assert(!B.validTransfer(wrong));
+  assert.equal(B.readSave('{"schema":1,"units":[null]}'),null);
+  assert.equal(B.readSave(B.snapshot({...s,sum:'irrelevant',supply:-3})),null);
+}
+function runCampaign(transfer) {
+  const s=B.createMission(transfer);
+  capture(s,'pier');advances(s,245);
+  assert.equal(s.sites.pier.owner,1);
+  build(s,'extractor',10.5,16.5);
+  build(s,'generator',11.5,23.5);
+  build(s,'yard',13.5,23.5);
+  advances(s,121);
+  assert.equal(B.enqueue(s,'line'),'Queued line squad.');
+  advances(s,405);
+  assert(s.trained >= 1);
+  assert.equal(B.enqueue(s,'line'),'Queued line squad.');
+  assert.equal(B.enqueue(s,'scout'),'Queued scout.');
+  capture(s,'pier');
+  advances(s,370);
+  assert(s.raidStarted && s.sites.pier.owner===1);
+  assert(!s.units.some(u=>u.kind==='rover'),'The convoy survived the defence');
+  capture(s,'ridge');
+  seek(s,()=>s.status==='won',1200);
+  assert.equal(s.hold,B.HOLD_TICKS);
+  assert.equal(s.sites.ridge.owner,1);
+  const wonSave=B.readSave(B.snapshot(s));
+  assert.equal(wonSave.status,'won');
+  return {clock:s.clock, units:s.units, structures:s.structures, supply:s.supply}
+}
+function recovery() {
+  const s=B.createMission();
+  const unit=B.allies(s)[0];
+  unit.hp=0;
+  B.tick(s);
+  assert(!owned(s).length);
+  assert.equal(B.reinforce(s),'Reserve deployed.');
+  assert.equal(owned(s).length,1);
+  assert.notEqual(B.reinforce(s),'Reserve deployed.');
+  s.structures[0].hp=0;
+  B.tick(s);
+  assert.equal(s.status,'lost');
+  const check=s.clock;
+  B.tick(s);
+  assert.equal(s.clock,check);
+}
+checkPower();
+recovery();
+const first=runCampaign(false), second=runCampaign(true);
+assert.deepEqual(first,second);
+console.log('Pass. Capture path, commands, building checks, brownout, production, queue refund, local save and Part V handoff.');
+console.log('Pass. Deterministic convoy defence, both relays, loss and reserve. Mission won in '+(first.clock/20).toFixed(1)+' s of simulation.');

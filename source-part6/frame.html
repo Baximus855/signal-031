@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a161a">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; worker-src 'self'; connect-src 'self'; img-src data:; base-uri 'none'">
+<title>Signal 031 · VI / Relay Beachhead</title>
+<meta name="description" content="The opening command mission of Signal 031, a local-first strategy game by Clayton Bax and ONYX Digital Intelligence.">
+<style>
+%%CSS%%
+</style>
+</head>
+<body>
+<main id="commandRoom">
+  <header class="topbar">
+    <div class="identity">
+      <div class="signalMark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div><div class="chapter">SIGNAL 031 / PART VI</div><h1>Relay Beachhead</h1></div>
+    </div>
+    <div class="resources" aria-label="Mission resources">
+      <div class="counter"><i class="supplyIcon" aria-hidden="true">◆</i><span>Supply <b id="supply">179</b></span></div>
+      <div class="counter"><i class="powerIcon" aria-hidden="true">ϟ</i><span>Power <b id="power">0 / 2</b></span></div>
+      <div class="counter"><i aria-hidden="true">▦</i><span>Squads <b id="unitCount">1</b></span></div>
+    </div>
+    <div class="systemActions">
+      <button class="tool" id="audioToggle" type="button" aria-pressed="false" aria-label="Sound off" title="Sound on or off">♪</button>
+      <button class="tool" id="guide" type="button" aria-label="Controls and help" title="Controls and help">?</button>
+      <button class="pause" id="pause" type="button" aria-pressed="false">Ⅱ <span>Pause</span></button>
+    </div>
+  </header>
+
+  <section id="objectivePanel" class="panel" aria-label="Mission objective">
+    <div class="panelLabel"><span>MISSION 01</span><span class="linkStatus" id="linkStatus">● LINKED</span></div>
+    <h2 id="objective" aria-live="polite">Secure Pier Relay</h2>
+    <p id="objectiveDetail">Select Line One. Tap the relay on the map.</p>
+    <ul id="checklist" class="checklist" aria-label="Mission milestones">
+      <li id="pierStep"><i></i> Secure Pier Relay</li>
+      <li id="baseStep"><i></i> Establish a powered base</li>
+      <li id="lineStep"><i></i> Hold both relays</li>
+    </ul>
+    <div id="siteCards" class="siteCards" aria-label="Tactical map locations">
+      <button type="button" class="siteButton" id="locPier"><span><i class="siteMark"></i>Pier Relay</span><b id="pierState">Neutral</b></button>
+      <button type="button" class="siteButton" id="locRidge"><span><i class="siteMark"></i>North Relay</span><b id="ridgeState">Neutral</b></button>
+    </div>
+    <button class="subtle" type="button" id="reports">Field reports <span aria-hidden="true">▤</span></button>
+  </section>
+
+  <section id="battlefield" aria-label="Tactical map">
+    <canvas id="map" tabindex="0" aria-label="Battlefield. Arrow keys move the map cursor, Enter acts, plus and minus zoom."></canvas>
+    <div class="mapStamp"><i></i><div><b>NEEDLE POINT</b><span>THE OTHER COAST</span></div></div>
+    <button type="button" id="tacticalInset" aria-label="Fit the whole coast" title="Fit the whole coast">
+      <canvas id="minimap" width="102" height="82" aria-hidden="true"></canvas>
+    </button>
+    <div class="viewControls" aria-label="Camera controls">
+      <button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out">−</button>
+      <button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in">+</button>
+      <button type="button" id="center" aria-label="Centre view on your squad or base" title="Centre view">▣</button>
+    </div>
+    <p id="mapNotice" hidden></p>
+    <div class="mapLegend"><span><i></i> Your command</span><span><i></i> Resistance</span></div>
+  </section>
+
+  <section id="commandDock" class="panel" aria-label="Commands">
+    <div class="dockTop">
+      <div><div class="panelLabel">ORDERS</div><div id="selection" aria-live="polite">Line One selected</div></div>
+      <button id="all" class="subtle" type="button">Select all</button>
+    </div>
+    <div class="tabBar" aria-label="Command groups">
+      <button id="ordersTab" type="button" aria-pressed="true">Squads</button>
+      <button id="buildTab" type="button" aria-pressed="false">Build</button>
+      <button id="trainTab" type="button" aria-pressed="false">Produce<span id="queueCount"></span></button>
+    </div>
+    <div id="orderPane">
+      <div id="squadList" aria-label="Select a squad"></div>
+      <div class="quickActions">
+        <button type="button" id="orderPier">Capture pier</button>
+        <button type="button" id="orderRidge">Capture north</button>
+        <button type="button" id="reserve" hidden>Deploy reserve</button>
+      </div>
+    </div>
+    <div id="buildPane" hidden>
+      <div class="cardRow">
+        <button type="button" data-build="extractor"><b>Extractor</b><span>40 supply</span></button>
+        <button type="button" data-build="generator"><b>Generator</b><span>45 supply</span></button>
+        <button type="button" data-build="yard"><b>Assembly yard</b><span>65 supply</span></button>
+      </div>
+      <div id="placeControls" class="quickActions" hidden>
+        <button type="button" id="confirmBuild" class="primary" disabled>Confirm build</button>
+        <button type="button" id="cancelBuild">Cancel</button>
+      </div>
+    </div>
+    <div id="trainPane" hidden>
+      <div class="cardRow">
+        <button type="button" data-train="scout"><b>Scout</b><span>30 supply</span></button>
+        <button type="button" data-train="line"><b>Line squad</b><span>45 supply</span></button>
+        <button type="button" data-train="support"><b>Support</b><span>40 supply</span></button>
+      </div>
+      <p id="productionStatus"></p><div id="queue" aria-label="Production queue"></div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>ONYX DIGITAL INTELLIGENCE</span>
+    <span id="dispatch" role="status">Select a squad, then tap a destination.</span>
+    <button type="button" id="mobileReports" class="subtle">Field reports</button>
+  </footer>
+</main>
+
+<dialog id="modal" aria-labelledby="modalTitle">
+  <section class="sheet">
+    <header><span class="chapter" id="modalTag">FIELD GUIDE</span><button id="closeModal" class="tool" type="button" aria-label="Close">×</button></header>
+    <h2 id="modalTitle"></h2>
+    <div id="modalBody"></div>
+    <div id="modalActions"></div>
+  </section>
+</dialog>
+<noscript><p class="noScript">Relay Beachhead runs locally in your browser. Enable JavaScript to play.</p></noscript>
+<script>
+%%SCRIPT%%
+</script>
+</body>
+</html>

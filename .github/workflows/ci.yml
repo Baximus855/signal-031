@@ -63,7 +63,7 @@ jobs:
           manifest = json.loads(re.search(r'const files=(\[.*?\])\.map', sw, re.S).group(1))
           mset = set(manifest)
           required = {
-              'index.html', 'part2.html', 'part3.html', 'style.css', 'dsp.js', 'harbour.js', 'receiver.js', 'install.js',
+              'index.html', 'part2.html', 'part3.html', 'part4.html', 'part6.html', 'refresh.html', 'style.css', 'dsp.js', 'harbour.js', 'receiver.js', 'install.js',
               'manifest.webmanifest', 'signal.svg', 'ink.svg', 'needle.png',
               'icon-192.png', 'icon-512.png', 'maskable-512.png',
               'Needle-Point.wav', 'Side-B.wav', 'fonts/DMMono_400Regular.ttf'
@@ -86,7 +86,7 @@ jobs:
               'https://' + 'x.com/OnyxAudit',
               'https://' + 'x.com/OnyxAudit/',
           }
-          scan = ['index.html', 'part2.html', 'part3.html', 'style.css', 'receiver.js', 'dsp.js', 'install.js', 'sw.js', 'manifest.webmanifest']
+          scan = ['index.html', 'part2.html', 'part3.html', 'refresh.html', 'style.css', 'receiver.js', 'dsp.js', 'install.js', 'sw.js', 'manifest.webmanifest']
           scan += sorted(p.as_posix() for p in pathlib.Path('source-part2').glob('*') if p.suffix in ('.html', '.css', '.js'))
           for f in scan:
               txt = pathlib.Path(f).read_text(encoding='utf-8')
@@ -99,5 +99,15 @@ jobs:
 
       - name: Build and test Part IV
         run: |
-          python3 source-part4/build.py
+          set -euo pipefail
+          python3 source-part4/build.py "$RUNNER_TEMP/check-slipstream.html"
+          cmp part4.html "$RUNNER_TEMP/check-slipstream.html"
           node source-part4/tests.cjs
+
+      - name: Build and test Part VI
+        run: |
+          set -euo pipefail
+          python3 source-part6/build.py "$RUNNER_TEMP/check-beachhead.html"
+          cmp part6.html "$RUNNER_TEMP/check-beachhead.html"
+          node source-part6/tests.cjs
+          node tests/needle-point.cjs
