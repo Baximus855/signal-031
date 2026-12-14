@@ -31,38 +31,52 @@ canvas{display:block;width:100%;height:100%;background:#06161c;touch-action:none
 #title button,#end button{margin-top:18px;background:var(--orange);color:#111e20;border:0;padding:12px 24px;min-height:46px;font-weight:700;border-radius:2px;font-size:15px}
 .hidden{display:none!important}
 @media(max-width:400px){#stick{width:84px;height:84px}#knob{left:23px;top:23px;width:34px;height:34px}}
-</style></head><body>
+<body>
 <div id="shell">
-<header>
-  <div id="brand">ONYX · V</div>
-  <div id="tools">
-    <button id="mute" aria-pressed="false">Sound off</button>
-    <button id="hand">Right hand</button>
-    <button id="restart">Restart</button>
-  </div>
-</header>
-<div id="view">
-  <canvas id="c"></canvas>
-  <div id="hud"><div id="sus"><b id="susVal">0</b><span id="susLabel">CLEAR</span><i id="dot"></i></div></div>
-  <div id="caption">Behind the figure. Lights overlap. Wait for the third turn.</div>
-  <div id="controls">
-    <div id="stick"><div id="knob"></div></div>
-    <div id="actions"><button id="act">Use</button><button id="crouch">Crouch</button></div>
-  </div>
-  <div id="title">
-    <div class="kicker">SIGNAL 031 / V</div>
-    <h1>THE OTHER SHORE</h1>
-    <p>Third person behind the figure. Lights overlap at the worst times. The third turn opens a gap. Box, girly mag, sleeper.</p>
-    <button id="start">Start</button>
-  </div>
-  <div id="end" class="hidden">
-    <h1 id="endTitle">INSIDE</h1>
-    <p id="endText">The service wing is open.</p>
-    <button id="again">Play again</button>
+  <header>
+    <div id="brand">ONYX · V</div>
+    <div id="tools">
+      <button id="mute" type="button" aria-pressed="false">Sound off</button>
+      <button id="hand" type="button">Right hand</button>
+      <button id="restart" type="button">Restart</button>
+    </div>
+  </header>
+  <div id="view">
+    <canvas id="gl"></canvas>
+    <div id="hud">
+      <div id="susBox">
+        <div id="susTop">
+          <span id="susVal">0</span>
+          <span id="susLabel">CLEAR</span>
+          <span id="susDot"></span>
+        </div>
+        <div id="gearBar">WRENCH:NO · GUN:NO · MAG:1</div>
+      </div>
+      <div id="radarWrap"><canvas id="radar" width="68" height="68"></canvas></div>
+    </div>
+    <div id="caption">Out of the water. Slip through bush cover, find the wrench to tap metal, scavenge the weapon quietly.</div>
+    <div id="controls">
+      <div id="stick"><div id="knob"></div></div>
+      <div id="actions">
+        <button id="act" type="button">Use / Mag</button>
+        <button id="tap" type="button">Tap Metal</button>
+        <button id="fire" type="button">Fire</button>
+        <button id="crouch" type="button">Crouch</button>
+      </div>
+    </div>
+    <div id="title">
+      <div class="kicker">SIGNAL 031 / V</div>
+      <h1>THE OTHER SHORE</h1>
+      <p>Out of the water into the installation. Use cover, tap metal with a wrench, scavenge gear, and hold your fire.</p>
+      <button id="start" type="button">Start</button>
+    </div>
+    <div id="end" class="hidden">
+      <h1 id="endTitle">OVERRIDE</h1>
+      <p id="endText">Needle-Point.wav signal key engaged.</p>
+      <button id="again" type="button">Play again</button>
+    </div>
   </div>
 </div>
-</div>
-<script>
 // Signal 031 · Part V — third-person shore. Sequenced lights and guard turns.
 // 0 ground, 1 wall, 2 water, 3 cover, 4 door, 5 mag, 6 start, 7 box, 8 sleep.
 const TILE = 26;
@@ -125,165 +139,471 @@ function losClear(ax, ay, bx, by) {
 }
 if (typeof module !== 'undefined') module.exports = { TILE, MAP, findTile, tileAt, blocked, losClear };
 
-// Signal 031 · Part V — third-person sim. Offset lights, third-turn gap, hearing, box, mag, sleeper.
-const HZ = 30, DT = 1 / HZ;
-const SPEED = 78, CROUCH = 34;
-const HEAR_RANGE = 118;
+const _math = typeof math !== 'undefined' ? math : require('./math.js');
+const _levels = typeof levels !== 'undefined' ? levels : require('./levels.js');
 
-function createState() {
-  const start = findTile(6) || { x: 2, y: 17 };
-  const mag = findTile(5) || { x: 5, y: 9 };
-  const box = findTile(7) || { x: 20, y: 10 };
-  const sleep = findTile(8) || { x: 3, y: 15 };
-  const door = findTile(4) || { x: 16, y: 3 };
+const { clamp, wrapAngle, dist2D } = _math;
+const { getStage, tileAt, isSolid, hasClearLos } = _levels;
+
+const FIXED_DT = 1 / 30;
+const PLAYER_SPEED_STAND = 3.1;
+const PLAYER_SPEED_CROUCH = 1.6;
+const GUARD_SPEED_PATROL = 1.6;
+const GUARD_SPEED_INVESTIGATE = 2.35;
+const MAG_READ_DURATION = 5.5;
+const MAG_SIGHT_RANGE = 4.6;
+const TAP_RADIUS = 5.6;
+const TAP_COOLDOWN = 0.9;
+const SHOT_NOISE_RADIUS = 9.5;
+const SHOT_HEAT = 32;
+
+function buildStageState(stageIndex, carry) {
+  const st = getStage(stageIndex);
+  const prev = carry || {};
   return {
-    t: 0,
+    index: st.index,
+    name: st.name,
+    w: st.w,
+    h: st.h,
+    tiles: st.tiles,
+    wrench: st.wrench,
+    weaponCache: st.weaponCache,
+    terminal: st.terminal,
+    sleeper: st.sleeper,
+    pickups: st.mags.map((m, i) => ({
+      id: 'mag_' + st.index + '_' + i,
+      x: m.x + 0.5,
+      y: m.y + 0.5,
+      active: true
+    })),
+    droppedMags: [],
+    pulse: null,
+    guards: st.guards.map((g, idx) => {
+      const wp0 = g.waypoints[0] || { x: g.x, y: g.y };
+      return {
+        id: idx,
+        x: g.x + 0.5,
+        y: g.y + 0.5,
+        face: g.face,
+        waypoints: g.waypoints.map(p => ({ x: p.x + 0.5, y: p.y + 0.5 })),
+        wpIndex: 0,
+        mode: 'patrol',
+        targetX: wp0.x + 0.5,
+        targetY: wp0.y + 0.5,
+        timer: 0,
+        activeMagId: null
+      };
+    }),
+    lights: st.lights.map((l, idx) => ({
+      id: idx,
+      x: l.x + 0.5,
+      y: l.y + 0.5,
+      baseYaw: l.yaw,
+      yaw: l.yaw,
+      sweep: l.sweep,
+      speed: l.speed,
+      range: l.range,
+      halfFov: l.halfFov
+    })),
     player: {
-      x: (start.x + 0.5) * TILE, y: (start.y + 0.5) * TILE,
-      face: -Math.PI / 2, crouch: false, inBox: false, hasMag: false, noise: 0
+      x: st.spawn.x + 0.5,
+      y: st.spawn.y + 0.5,
+      face: st.spawn.face,
+      crouch: true,
+      hasWrench: Boolean(prev.hasWrench),
+      hasWeapon: Boolean(prev.hasWeapon),
+      ammo: typeof prev.ammo === 'number' ? prev.ammo : 0,
+      mags: typeof prev.mags === 'number' ? prev.mags : 1,
+      tapCd: 0
     },
-    guard: {
-      x: 12 * TILE, y: 8 * TILE,
-      path: [{ x: 9 * TILE, y: 8 * TILE }, { x: 15 * TILE, y: 8 * TILE }, { x: 15 * TILE, y: 5 * TILE }, { x: 9 * TILE, y: 5 * TILE }],
-      pi: 0, turns: 0, state: 'patrol', timer: 0, face: 0, gap: false, gapTimer: 0
-    },
-    sleeper: { x: (sleep.x + 0.5) * TILE, y: (sleep.y + 0.5) * TILE, out: false },
-    lights: [
-      { x: 18 * TILE, y: 6 * TILE, phase: 0, period: 8, onTime: 6.4, on: true },
-      { x: 8 * TILE, y: 11 * TILE, phase: 1.9, period: 8, onTime: 6.4, on: true }
-    ],
-    mag: { x: (mag.x + 0.5) * TILE, y: (mag.y + 0.5) * TILE, used: false, thrown: null },
-    box: { x: (box.x + 0.5) * TILE, y: (box.y + 0.5) * TILE },
-    door: { x: (door.x + 0.5) * TILE, y: (door.y + 0.5) * TILE, locked: true },
-    suspicion: 0, seenBy: null, done: false, fail: false,
-    caption: 'Behind the figure. Lights overlap. Wait for the third turn.'
+    caption: st.hint
   };
 }
 
-function step(s, input) {
-  if (s.done || s.fail) return s;
-  s.t += DT;
-
-  // Movement. Box locks position until action again.
-  if (!s.player.inBox) {
-    let vx = 0, vy = 0;
-    if (input.left) vx -= 1;
-    if (input.right) vx += 1;
-    if (input.up) vy -= 1;
-    if (input.down) vy += 1;
-    const mag = Math.hypot(vx, vy) || 1;
-    if (vx || vy) s.player.face = Math.atan2(vy, vx);
-    const sp = s.player.crouch ? CROUCH : SPEED;
-    const nx = s.player.x + (vx / mag) * sp * DT;
-    const ny = s.player.y + (vy / mag) * sp * DT;
-    if (!blocked(nx, s.player.y)) s.player.x = nx;
-    if (!blocked(s.player.x, ny)) s.player.y = ny;
-    s.player.noise = (vx || vy) && !s.player.crouch ? 1 : 0;
-  } else {
-    s.player.noise = 0;
-  }
-  if (input.crouchToggle) s.player.crouch = !s.player.crouch;
-
-  // Actions: box, mag, sleeper, throw.
-  if (input.action) {
-    const near = (ox, oy, r) => Math.hypot(s.player.x - ox, s.player.y - oy) < r;
-    if (near(s.box.x, s.box.y, 28)) {
-      s.player.inBox = !s.player.inBox;
-      s.caption = s.player.inBox ? 'In the box. Hidden. Action to leave.' : 'Out of the box.';
-    } else if (!s.player.hasMag && !s.mag.used && near(s.mag.x, s.mag.y, 28)) {
-      s.player.hasMag = true; s.mag.used = true;
-      s.caption = 'Girly mag taken. Throw it to pull the guard.';
-    } else if (s.player.hasMag) {
-      const tx = s.player.x + Math.cos(s.player.face) * 110;
-      const ty = s.player.y + Math.sin(s.player.face) * 110;
-      if (!blocked(tx, ty)) {
-        s.mag.thrown = { x: tx, y: ty, t: 4 };
-        s.guard.state = 'investigate'; s.guard.timer = 5.5; s.guard.tx = tx; s.guard.ty = ty;
-        s.player.hasMag = false; s.door.locked = false;
-        s.caption = 'Mag thrown. Guard pulled. Door unlocked.';
-      }
-    } else if (!s.sleeper.out && near(s.sleeper.x, s.sleeper.y, 30) && s.player.crouch) {
-      s.sleeper.out = true;
-      s.caption = 'Sleeper incapacitated. He stays down.';
-    }
-  }
-
-  // Lights: offset phases, heavy overlap. Both on most of the cycle.
-  s.lights.forEach(L => {
-    const cycle = (s.t + L.phase) % L.period;
-    L.on = cycle < L.onTime;
-  });
-
-  const g = s.guard;
-  if (g.gapTimer > 0) g.gapTimer -= DT;
-  if (g.state === 'patrol') {
-    const wp = g.path[g.pi];
-    const dx = wp.x - g.x, dy = wp.y - g.y, d = Math.hypot(dx, dy);
-    if (d < 4) {
-      g.pi = (g.pi + 1) % g.path.length;
-      g.turns++;
-      g.gap = (g.turns % 3 === 0);
-      if (g.gap) {
-        g.gapTimer = 2.8;
-        g.face += Math.PI; // turns the other way for the gap
-        s.caption = 'Third turn. Gap is open.';
-      }
-    } else if (g.gapTimer <= 0) {
-      g.x += (dx / d) * 46 * DT; g.y += (dy / d) * 46 * DT;
-      g.face = Math.atan2(dy, dx);
-    }
-  } else if (g.state === 'investigate') {
-    const dx = (g.tx || g.x) - g.x, dy = (g.ty || g.y) - g.y, d = Math.hypot(dx, dy);
-    if (d > 6) { g.x += (dx / d) * 50 * DT; g.y += (dy / d) * 50 * DT; g.face = Math.atan2(dy, dx); }
-    g.timer -= DT;
-    if (g.timer <= 0) { g.state = 'patrol'; s.caption = 'Guard back on the route.'; }
-  }
-  if (s.mag.thrown) {
-    s.mag.thrown.t -= DT;
-    if (s.mag.thrown.t <= 0) s.mag.thrown = null;
-  }
-
-  // Sight and hearing. Box hides both. Gap suppresses light pressure.
-  let seen = false;
-  if (!s.player.inBox) {
-    const check = (ox, oy, face, range, half) => {
-      const dx = s.player.x - ox, dy = s.player.y - oy, dist = Math.hypot(dx, dy);
-      if (dist > range) return false;
-      let diff = Math.atan2(dy, dx) - face;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-      if (Math.abs(diff) > half) return false;
-      return losClear(ox, oy, s.player.x, s.player.y);
-    };
-    if (check(g.x, g.y, g.face, 150, 0.48)) { seen = true; s.seenBy = 'guard'; }
-    else if (g.gapTimer <= 0 && s.lights.some(L => L.on && check(L.x, L.y, 0, 170, 1.15))) { seen = true; s.seenBy = 'light'; }
-    else s.seenBy = null;
-    // Hearing — offset reaction. Running noise pulls him.
-    if (s.player.noise && Math.hypot(s.player.x - g.x, s.player.y - g.y) < HEAR_RANGE) {
-      s.suspicion = Math.min(100, s.suspicion + 26 * DT);
-      if (g.state === 'patrol') {
-        g.state = 'investigate'; g.timer = 2.4; g.tx = s.player.x; g.ty = s.player.y;
-        s.caption = 'He heard you.';
-      }
-    }
-  } else s.seenBy = null;
-
-  if (seen) s.suspicion = Math.min(100, s.suspicion + 30 * DT * (s.player.crouch ? 0.45 : 1));
-  else s.suspicion = Math.max(0, s.suspicion - 14 * DT);
-
-  if (s.suspicion >= 100 && !s.fail) { s.fail = true; s.caption = 'Caught. Restart.'; }
-
-  const nearDoor = Math.hypot(s.player.x - s.door.x, s.player.y - s.door.y) < 26;
-  if (nearDoor && s.door.locked) s.caption = 'Locked. Distract him with the magazine.';
-  else if (nearDoor && !s.door.locked && s.suspicion < 55) { s.done = true; s.caption = 'Inside.'; }
-
-  return s;
+function createState() {
+  return {
+    time: 0,
+    stageIndex: 0,
+    stage: buildStageState(0, { hasWrench: false, hasWeapon: false, ammo: 0, mags: 1 }),
+    suspicion: 0,
+    alerted: false,
+    spotted: false,
+    needleTriggered: false,
+    won: false,
+    lost: false,
+    events: []
+  };
 }
-function restart() { return createState(); }
+
+function restart() {
+  return createState();
+}
+
+function canOccupy(stage, x, y, radius) {
+  const offsets = [
+    [-radius, -radius],
+    [radius, -radius],
+    [-radius, radius],
+    [radius, radius]
+  ];
+  for (let i = 0; i < offsets.length; i++) {
+    const gx = Math.floor(x + offsets[i][0]);
+    const gy = Math.floor(y + offsets[i][1]);
+    if (isSolid(tileAt(stage, gx, gy))) return false;
+  }
+  return true;
+}
+
+function nearMetal(stage, px, py) {
+  const gx = Math.floor(px);
+  const gy = Math.floor(py);
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const t = tileAt(stage, gx + dx, gy + dy);
+      if (t === 3 || t === 1) {
+        const cx = gx + dx + 0.5;
+        const cy = gy + dy + 0.5;
+        if (dist2D(px, py, cx, cy) <= 1.6) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function triggerTap(state, events) {
+  const st = state.stage;
+  const p = st.player;
+  if (!p.hasWrench) {
+    st.caption = 'No wrench yet. Find the wrench near the outer approach to tap metal.';
+    events.push({ type: 'no_wrench' });
+    return;
+  }
+  if (p.tapCd > 0) {
+    events.push({ type: 'tap_cd' });
+    return;
+  }
+  p.tapCd = TAP_COOLDOWN;
+  const onMetal = nearMetal(st, p.x, p.y);
+  const reach = onMetal ? TAP_RADIUS * 1.25 : TAP_RADIUS * 0.7;
+  st.pulse = { x: p.x, y: p.y, radius: reach, age: 0, maxAge: 0.45 };
+  events.push({ type: 'tap', rail: onMetal, x: p.x, y: p.y });
+
+  let pulled = 0;
+  for (const g of st.guards) {
+    if (g.mode === 'reading') continue;
+    if (dist2D(p.x, p.y, g.x, g.y) <= reach) {
+      g.mode = 'investigate';
+      g.targetX = p.x;
+      g.targetY = p.y;
+      g.timer = 3.2;
+      g.face = Math.atan2(p.y - g.y, p.x - g.x);
+      pulled++;
+    }
+  }
+  st.caption = onMetal
+    ? (pulled > 0 ? 'Wrench clangs on metal — guard pulled to investigate.' : 'Wrench clangs on metal. No guard within earshot.')
+    : 'Tap closer to a metal rail or bunker wall for a louder clang.';
+}
+
+function triggerMagOrUse(state, events) {
+  const st = state.stage;
+  const p = st.player;
+
+  // 1. Wrench pickup
+  if (st.wrench && !st.wrench.taken) {
+    if (dist2D(p.x, p.y, st.wrench.x + 0.5, st.wrench.y + 0.5) <= 1.35) {
+      st.wrench.taken = true;
+      p.hasWrench = true;
+      st.caption = 'Picked up a wrench. Use TAP RAIL near metal to draw guards.';
+      events.push({ type: 'pickup_wrench' });
+      return;
+    }
+  }
+
+  // 2. Sleeping guard weapon cache
+  if (st.weaponCache && !st.weaponCache.taken) {
+    if (dist2D(p.x, p.y, st.weaponCache.x + 0.5, st.weaponCache.y + 0.5) <= 1.45) {
+      st.weaponCache.taken = true;
+      p.hasWeapon = true;
+      p.ammo = 6;
+      st.caption = 'Took a sidearm while the guard sleeps. Firing draws heavy attention.';
+      events.push({ type: 'pickup_weapon' });
+      return;
+    }
+  }
+
+  // 3. Magazine pickup
+  for (const pk of st.pickups) {
+    if (pk.active && dist2D(p.x, p.y, pk.x, pk.y) <= 1.35) {
+      pk.active = false;
+      p.mags += 1;
+      st.caption = 'Picked up a magazine. Press MAG/USE to place or toss it.';
+      events.push({ type: 'pickup_mag' });
+      return;
+    }
+  }
+
+  // 4. Terminal activation
+  if (st.terminal) {
+    const tx = st.terminal.x + 0.5;
+    const ty = st.terminal.y + 0.5;
+    if (dist2D(p.x, p.y, tx, ty) <= 1.65) {
+      state.needleTriggered = true;
+      state.won = true;
+      st.caption = 'NEEDLE-POINT.WAV KEY ACCEPTED — Neural network override initiated.';
+      events.push({ type: 'needle_trigger' });
+      return;
+    }
+  }
+
+  // 5. Place or toss carried magazine
+  if (p.mags > 0) {
+    const dropDist = p.crouch ? 0.65 : 1.85;
+    let mx = p.x + Math.cos(p.face) * dropDist;
+    let my = p.y + Math.sin(p.face) * dropDist;
+    if (!canOccupy(st, mx, my, 0.2)) {
+      mx = p.x;
+      my = p.y;
+    }
+    p.mags -= 1;
+    st.droppedMags.push({
+      id: 'drop_' + Math.round(state.time * 1000) + '_' + st.droppedMags.length,
+      x: mx,
+      y: my,
+      readByGuardId: null
+    });
+    st.caption = p.crouch
+      ? 'Magazine placed quietly. Guards nearing it will stop to read.'
+      : 'Magazine tossed forward. Guards spotting it will stop to read.';
+    events.push({ type: 'place_mag', x: mx, y: my });
+    return;
+  }
+
+  st.caption = 'Nothing to use here. Scavenge gear or use TAP RAIL.';
+}
+
+function triggerFire(state, events) {
+  const st = state.stage;
+  const p = st.player;
+  if (!p.hasWeapon || p.ammo <= 0) {
+    st.caption = p.hasWeapon ? 'Out of rounds. Stay quiet and use stealth.' : 'Unarmed. Scavenge the sleeping guard cache first.';
+    events.push({ type: 'dry_fire' });
+    return;
+  }
+  p.ammo -= 1;
+  state.suspicion = clamp(state.suspicion + SHOT_HEAT, 0, 100);
+  st.pulse = { x: p.x, y: p.y, radius: SHOT_NOISE_RADIUS, age: 0, maxAge: 0.5 };
+  events.push({ type: 'gunshot', x: p.x, y: p.y, ammo: p.ammo });
+
+  // Wake sleeper if close to cache
+  if (st.sleeper && !st.sleeper.awake && dist2D(p.x, p.y, st.sleeper.x + 0.5, st.sleeper.y + 0.5) <= 5.5) {
+    st.sleeper.awake = true;
+  }
+
+  // Pull guards within gunshot radius and raise heat
+  for (const g of st.guards) {
+    if (dist2D(p.x, p.y, g.x, g.y) <= SHOT_NOISE_RADIUS) {
+      g.mode = 'investigate';
+      g.targetX = p.x;
+      g.targetY = p.y;
+      g.timer = 5.0;
+      g.face = Math.atan2(p.y - g.y, p.x - g.x);
+    }
+  }
+
+  st.caption = `Gunshot fired (${p.ammo} left) — drew heavy guard attention.`;
+  if (state.suspicion >= 100) {
+    state.lost = true;
+    st.caption = 'Gunfire gave away your position — lockdown triggered.';
+    events.push({ type: 'caught' });
+  }
+}
+
+function step(state, input) {
+  const inp = input || {};
+  const events = [];
+  state.events = events;
+
+  if (state.won || state.lost) return state;
+
+  state.time += FIXED_DT;
+  const st = state.stage;
+  const p = st.player;
+
+  if (p.tapCd > 0) p.tapCd = Math.max(0, p.tapCd - FIXED_DT);
+  if (st.pulse) {
+    st.pulse.age += FIXED_DT;
+    if (st.pulse.age >= st.pulse.maxAge) st.pulse = null;
+  }
+
+  if (inp.crouchToggle) {
+    p.crouch = !p.crouch;
+  }
+
+  let mx = 0;
+  let my = 0;
+  if (inp.left) mx -= 1;
+  if (inp.right) mx += 1;
+  if (inp.up) my -= 1;
+  if (inp.down) my += 1;
+  if (typeof inp.moveX === 'number' || typeof inp.moveY === 'number') {
+    const ax = inp.moveX || 0;
+    const ay = inp.moveY || 0;
+    if (Math.hypot(ax, ay) > 0.12) {
+      mx = ax;
+      my = ay;
+    }
+  }
+
+  const len = Math.hypot(mx, my);
+  if (len > 0.001) {
+    const nx = mx / len;
+    const ny = my / len;
+    const spd = p.crouch ? PLAYER_SPEED_CROUCH : PLAYER_SPEED_STAND;
+    const stepX = nx * spd * FIXED_DT;
+    const stepY = ny * spd * FIXED_DT;
+    if (canOccupy(st, p.x + stepX, p.y, 0.28)) p.x += stepX;
+    if (canOccupy(st, p.x, p.y + stepY, 0.28)) p.y += stepY;
+    p.face = Math.atan2(ny, nx);
+  }
+
+  if (inp.action) {
+    triggerMagOrUse(state, events);
+  }
+  if (inp.tap) {
+    triggerTap(state, events);
+  }
+  if (inp.fire) {
+    triggerFire(state, events);
+  }
+
+  for (const l of st.lights) {
+    l.yaw = l.baseYaw + Math.sin(state.time * l.speed + l.id * 1.4) * l.sweep;
+  }
+
+  // Bush tile (2) conceals player unless right next to a guard or light
+  const curTile = tileAt(st, Math.floor(p.x), Math.floor(p.y));
+  const inBush = curTile === 2 && p.crouch;
+
+  let anySpotted = false;
+  for (const g of st.guards) {
+    if (g.mode === 'reading') {
+      g.timer -= FIXED_DT;
+      if (g.timer <= 0) {
+        g.mode = 'patrol';
+        g.activeMagId = null;
+        st.caption = 'Guard finished reading and resumed patrol.';
+      }
+      continue;
+    }
+
+    for (const dm of st.droppedMags) {
+      if (dm.readByGuardId !== null && dm.readByGuardId !== g.id) continue;
+      const dMag = dist2D(g.x, g.y, dm.x, dm.y);
+      const toMag = Math.atan2(dm.y - g.y, dm.x - g.x);
+      const angDiff = Math.abs(wrapAngle(toMag - g.face));
+      const seesMag = dMag <= MAG_SIGHT_RANGE && angDiff <= 0.65 && hasClearLos(st, g.x, g.y, dm.x, dm.y);
+      if (dMag <= 1.05) {
+        g.mode = 'reading';
+        g.timer = MAG_READ_DURATION;
+        g.face = toMag;
+        g.activeMagId = dm.id;
+        dm.readByGuardId = g.id;
+        st.caption = 'Guard stopped to read the magazine — slip past.';
+        events.push({ type: 'guard_reading', guardId: g.id });
+        break;
+      } else if (seesMag && g.mode !== 'investigate') {
+        g.mode = 'investigate';
+        g.targetX = dm.x;
+        g.targetY = dm.y;
+        g.timer = 4.0;
+        g.activeMagId = dm.id;
+        st.caption = 'Guard spotted a magazine and moves in to read it.';
+      }
+    }
+    if (g.mode === 'reading') continue;
+
+    if (g.mode === 'investigate') {
+      g.timer -= FIXED_DT;
+      const dx = g.targetX - g.x;
+      const dy = g.targetY - g.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 0.25) {
+        const sp = GUARD_SPEED_INVESTIGATE * FIXED_DT;
+        const mxG = (dx / d) * Math.min(sp, d);
+        const myG = (dy / d) * Math.min(sp, d);
+        if (canOccupy(st, g.x + mxG, g.y, 0.28)) g.x += mxG;
+        if (canOccupy(st, g.x, g.y + myG, 0.28)) g.y += myG;
+        g.face = Math.atan2(dy, dx);
+      }
+      if (g.timer <= 0) {
+        g.mode = 'patrol';
+      }
+    } else {
+      const wp = g.waypoints[g.wpIndex];
+      const dx = wp.x - g.x;
+      const dy = wp.y - g.y;
+      const d = Math.hypot(dx, dy);
+      if (d <= 0.28) {
+        g.wpIndex = (g.wpIndex + 1) % g.waypoints.length;
+      } else {
+        const sp = GUARD_SPEED_PATROL * FIXED_DT;
+        const mxG = (dx / d) * Math.min(sp, d);
+        const myG = (dy / d) * Math.min(sp, d);
+        if (canOccupy(st, g.x + mxG, g.y, 0.28)) g.x += mxG;
+        if (canOccupy(st, g.x, g.y + myG, 0.28)) g.y += myG;
+        g.face = Math.atan2(dy, dx);
+      }
+    }
+
+    const dPlayer = dist2D(g.x, g.y, p.x, p.y);
+    const visRange = inBush ? 1.15 : (p.crouch ? 3.3 : 4.9);
+    if (dPlayer <= visRange) {
+      const ang = Math.abs(wrapAngle(Math.atan2(p.y - g.y, p.x - g.x) - g.face));
+      if (ang <= 0.48 && hasClearLos(st, g.x, g.y, p.x, p.y)) {
+        anySpotted = true;
+      }
+    }
+  }
+
+  for (const l of st.lights) {
+    const dLight = dist2D(l.x, l.y, p.x, p.y);
+    const effRange = inBush ? l.range * 0.35 : (p.crouch ? l.range * 0.78 : l.range);
+    if (dLight <= effRange) {
+      const ang = Math.abs(wrapAngle(Math.atan2(p.y - l.y, p.x - l.x) - l.yaw));
+      if (ang <= l.halfFov && hasClearLos(st, l.x, l.y, p.x, p.y)) {
+        anySpotted = true;
+      }
+    }
+  }
+
+  state.spotted = anySpotted;
+  if (anySpotted) {
+    const rate = p.crouch ? 26 : 46;
+    state.suspicion = clamp(state.suspicion + rate * FIXED_DT, 0, 100);
+    if (state.suspicion >= 65 && !state.alerted) {
+      state.alerted = true;
+      events.push({ type: 'alert' });
+    }
+    if (state.suspicion >= 100) {
+      state.lost = true;
+      st.caption = 'SPOTTED — Installation security alerted.';
+      events.push({ type: 'caught' });
+      return state;
+    }
+  } else {
+    state.suspicion = clamp(state.suspicion - 14 * FIXED_DT, 0, 100);
+    if (state.suspicion < 35) state.alerted = false;
+  }
+
+  return state;
+}
+
 if (typeof module !== 'undefined') {
-  const map = require('./map.js');
-  Object.assign(global, map);
-  module.exports = { HZ, DT, createState, step, restart };
+  module.exports = {
+    FIXED_DT, MAG_READ_DURATION, TAP_RADIUS, TAP_COOLDOWN, SHOT_HEAT,
+    createState, restart, step
+  };
 }
 
 // Signal 031 · Part V — pixel-art third-person draw. Palette matched to Part II lighthouse.
@@ -501,128 +821,236 @@ function createAudio() {
   };
 }
 
-// Signal 031 · Part V prototype — boot, input, loop.
 (function () {
-  const canvas = document.getElementById('c');
-  const ctx = canvas.getContext('2d');
-  const audio = createAudio();
+  const canvas = document.getElementById('gl');
+  const radar = document.getElementById('radar');
+  const renderer = typeof createRenderer === 'function' ? createRenderer(canvas) : null;
+  const audio = typeof createAudio === 'function' ? createAudio() : null;
+
   let state = createState();
-  let playing = false;
-  let acc = 0;
-  let last = 0;
-  const keys = {};
-  const touch = { x: 0, y: 0, active: false };
+  let running = false;
+  let accumulator = 0;
+  let lastNow = 0;
   let leftHanded = false;
+
+  const keys = Object.create(null);
+  const stickState = { active: false, pointerId: null, dx: 0, dy: 0 };
   let actionQueued = false;
+  let tapQueued = false;
+  let fireQueued = false;
   let crouchQueued = false;
 
-  function resize() {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = canvas.clientWidth * dpr;
-    canvas.height = canvas.clientHeight * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  function syncViewport() {
+    const view = document.getElementById('view');
+    const w = view ? view.clientWidth : window.innerWidth;
+    const h = view ? view.clientHeight : window.innerHeight;
+    if (renderer) renderer.resize(w, h);
   }
-  window.addEventListener('resize', resize);
-  resize();
 
-  function input() {
-    const stickX = touch.active ? touch.x : 0;
-    const stickY = touch.active ? touch.y : 0;
-    return {
-      left: keys['ArrowLeft'] || keys['a'] || keys['A'] || stickX < -0.3,
-      right: keys['ArrowRight'] || keys['d'] || keys['D'] || stickX > 0.3,
-      up: keys['ArrowUp'] || keys['w'] || keys['W'] || stickY < -0.3,
-      down: keys['ArrowDown'] || keys['s'] || keys['S'] || stickY > 0.3,
+  window.addEventListener('resize', syncViewport);
+  syncViewport();
+
+  function sampleInput() {
+    let moveX = stickState.active ? stickState.dx : 0;
+    let moveY = stickState.active ? stickState.dy : 0;
+
+    if (keys['ArrowLeft'] || keys['KeyA']) moveX -= 1;
+    if (keys['ArrowRight'] || keys['KeyD']) moveX += 1;
+    if (keys['ArrowUp'] || keys['KeyW']) moveY -= 1;
+    if (keys['ArrowDown'] || keys['KeyS']) moveY += 1;
+
+    const mag = Math.hypot(moveX, moveY);
+    if (mag > 1) {
+      moveX /= mag;
+      moveY /= mag;
+    }
+
+    const inp = {
+      left: moveX < -0.2,
+      right: moveX > 0.2,
+      up: moveY < -0.2,
+      down: moveY > 0.2,
+      moveX,
+      moveY,
       action: actionQueued,
-      crouchToggle: crouchQueued,
-      aimX: stickX || (keys['ArrowRight'] || keys['d'] ? 1 : keys['ArrowLeft'] || keys['a'] ? -1 : 0),
-      aimY: stickY || (keys['ArrowDown'] || keys['s'] ? 1 : keys['ArrowUp'] || keys['w'] ? -1 : -0.6)
+      tap: tapQueued,
+      fire: fireQueued,
+      crouchToggle: crouchQueued
     };
+
+    actionQueued = false;
+    tapQueued = false;
+    fireQueued = false;
+    crouchQueued = false;
+    return inp;
   }
 
-  function loop(now) {
-    requestAnimationFrame(loop);
-    if (!playing) {
-      drawFrame(ctx, state, canvas.clientWidth, canvas.clientHeight);
-      return;
+  function showEndOverlay() {
+    const endEl = document.getElementById('end');
+    const titleEl = document.getElementById('endTitle');
+    const textEl = document.getElementById('endText');
+    if (titleEl) titleEl.textContent = state.won ? 'OVERRIDE' : 'COMPROMISED';
+    if (textEl) {
+      textEl.textContent = state.needleTriggered
+        ? 'Part I audio signal key unlocked the neural network. Command authority transferred.'
+        : (state.stage.caption || (state.won ? 'Objective complete.' : 'Detected by installation security.'));
     }
-    const dt = Math.min(0.05, (now - last) / 1000 || 0);
-    last = now;
-    acc += dt;
-    const inp = input();
-    while (acc >= DT) {
-      step(state, inp);
-      acc -= DT;
-      actionQueued = false;
-      crouchQueued = false;
+    if (endEl) endEl.classList.remove('hidden');
+  }
+
+  function tick(now) {
+    requestAnimationFrame(tick);
+    if (!lastNow) lastNow = now;
+    const frameDt = Math.min(0.1, Math.max(0, (now - lastNow) / 1000));
+    lastNow = now;
+
+    if (running) {
+      accumulator += frameDt;
+      const inp = sampleInput();
+      while (accumulator >= FIXED_DT) {
+        step(state, inp);
+        inp.action = false;
+        inp.tap = false;
+        inp.fire = false;
+        inp.crouchToggle = false;
+        accumulator -= FIXED_DT;
+
+        if (audio && state.events && state.events.length) {
+          audio.handleEvents(state.events);
+        }
+        if (state.won || state.lost) {
+          running = false;
+          showEndOverlay();
+          break;
+        }
+      }
     }
-    drawFrame(ctx, state, canvas.clientWidth, canvas.clientHeight);
-    document.getElementById('susVal').textContent = Math.round(state.suspicion);
-    const label = document.getElementById('susLabel');
-    const dot = document.getElementById('dot');
-    if (state.suspicion >= 100) { label.textContent = 'ALERTED'; dot.className = 'on'; }
-    else if (state.suspicion > 60) { label.textContent = 'SEARCHING'; dot.className = 'on'; }
-    else if (state.suspicion > 25) { label.textContent = 'INVESTIGATING'; dot.className = ''; }
-    else { label.textContent = 'CLEAR'; dot.className = ''; }
-    document.getElementById('caption').textContent = state.caption;
-    if (state.done || state.fail) {
-      playing = false;
-      document.getElementById('endTitle').textContent = state.done ? 'INSIDE' : 'CAUGHT';
-      document.getElementById('endText').textContent = state.caption;
-      document.getElementById('end').classList.remove('hidden');
-      if (state.done) audio.success(); else audio.alert();
+
+    if (renderer) renderer.render(state);
+    updateHud(state, radar);
+  }
+
+  requestAnimationFrame(tick);
+
+  window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (e.code === 'Space' || e.code === 'KeyE') {
+      actionQueued = true;
+      e.preventDefault();
+    } else if (e.code === 'KeyT' || e.code === 'KeyF') {
+      tapQueued = true;
+    } else if (e.code === 'KeyG' || e.code === 'ShiftLeft') {
+      fireQueued = true;
+    } else if (e.code === 'KeyC' || e.code === 'ControlLeft') {
+      crouchQueued = true;
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    keys[e.code] = false;
+  });
+
+  const stickEl = document.getElementById('stick');
+  const knobEl = document.getElementById('knob');
+  const maxKnob = 28;
+
+  function updateStickFromClient(clientX, clientY) {
+    if (!stickEl) return;
+    const rect = stickEl.getBoundingClientRect();
+    const cx = rect.left + rect.width * 0.5;
+    const cy = rect.top + rect.height * 0.5;
+    const r = Math.max(16, rect.width * 0.42);
+    let dx = (clientX - cx) / r;
+    let dy = (clientY - cy) / r;
+    const len = Math.hypot(dx, dy);
+    if (len > 1) {
+      dx /= len;
+      dy /= len;
+    }
+    stickState.dx = dx;
+    stickState.dy = dy;
+    if (knobEl) {
+      knobEl.style.transform = `translate(${(dx * maxKnob).toFixed(1)}px, ${(dy * maxKnob).toFixed(1)}px)`;
     }
   }
-  requestAnimationFrame(loop);
 
-  // Keyboard.
-  window.addEventListener('keydown', e => { keys[e.key] = true; if (e.key === ' ') { actionQueued = true; e.preventDefault(); } if (e.key === 'c' || e.key === 'C') crouchQueued = true; });
-  window.addEventListener('keyup', e => { keys[e.key] = false; });
-
-  // Stick.
-  const stick = document.getElementById('stick');
-  const knob = document.getElementById('knob');
-  function stickPos(e) {
-    const r = stick.getBoundingClientRect();
-    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    const p = e.touches ? e.touches[0] : e;
-    let dx = (p.clientX - cx) / (r.width / 2);
-    let dy = (p.clientY - cy) / (r.height / 2);
-    const m = Math.hypot(dx, dy) || 1;
-    if (m > 1) { dx /= m; dy /= m; }
-    touch.x = dx; touch.y = dy; touch.active = true;
-    knob.style.left = (33 + dx * 28) + 'px';
-    knob.style.top = (33 + dy * 28) + 'px';
+  function resetStick() {
+    stickState.active = false;
+    stickState.pointerId = null;
+    stickState.dx = 0;
+    stickState.dy = 0;
+    if (knobEl) knobEl.style.transform = 'translate(0px, 0px)';
   }
-  stick.addEventListener('touchstart', e => { stickPos(e); e.preventDefault(); }, { passive: false });
-  stick.addEventListener('touchmove', e => { stickPos(e); e.preventDefault(); }, { passive: false });
-  stick.addEventListener('touchend', () => { touch.active = false; touch.x = touch.y = 0; knob.style.left = '33px'; knob.style.top = '33px'; });
-  stick.addEventListener('mousedown', e => { stickPos(e); });
-  window.addEventListener('mousemove', e => { if (e.buttons) stickPos(e); });
-  window.addEventListener('mouseup', () => { touch.active = false; touch.x = touch.y = 0; });
 
-  document.getElementById('act').onclick = () => { actionQueued = true; };
-  document.getElementById('crouch').onclick = () => { crouchQueued = true; };
-  document.getElementById('mute').onclick = function () {
-    const on = audio.toggle();
-    this.textContent = on ? 'Sound on' : 'Sound off';
-    this.setAttribute('aria-pressed', on);
-  };
-  document.getElementById('hand').onclick = function () {
-    leftHanded = !leftHanded;
-    document.getElementById('controls').style.flexDirection = leftHanded ? 'row-reverse' : 'row';
-    this.textContent = leftHanded ? 'Left hand' : 'Right hand';
-  };
-  function reset() {
-    state = createState();
-    playing = true;
-    acc = 0;
-    document.getElementById('end').classList.add('hidden');
-    document.getElementById('title').classList.add('hidden');
+  if (stickEl) {
+    stickEl.addEventListener('pointerdown', (e) => {
+      stickState.active = true;
+      stickState.pointerId = e.pointerId;
+      stickEl.setPointerCapture(e.pointerId);
+      updateStickFromClient(e.clientX, e.clientY);
+    });
+    stickEl.addEventListener('pointermove', (e) => {
+      if (stickState.active && e.pointerId === stickState.pointerId) {
+        updateStickFromClient(e.clientX, e.clientY);
+      }
+    });
+    stickEl.addEventListener('pointerup', (e) => {
+      if (e.pointerId === stickState.pointerId) resetStick();
+    });
+    stickEl.addEventListener('pointercancel', resetStick);
   }
-  document.getElementById('start').onclick = reset;
-  document.getElementById('again').onclick = reset;
-  document.getElementById('restart').onclick = reset;
+
+  const actBtn = document.getElementById('act');
+  const tapBtn = document.getElementById('tap');
+  const fireBtn = document.getElementById('fire');
+  const crouchBtn = document.getElementById('crouch');
+  const muteBtn = document.getElementById('mute');
+  const handBtn = document.getElementById('hand');
+  const restartBtn = document.getElementById('restart');
+  const startBtn = document.getElementById('start');
+  const againBtn = document.getElementById('again');
+
+  if (actBtn) actBtn.addEventListener('click', () => { actionQueued = true; });
+  if (tapBtn) tapBtn.addEventListener('click', () => { tapQueued = true; });
+  if (fireBtn) fireBtn.addEventListener('click', () => { fireQueued = true; });
+  if (crouchBtn) crouchBtn.addEventListener('click', () => { crouchQueued = true; });
+
+  if (muteBtn) {
+    muteBtn.addEventListener('click', () => {
+      if (!audio) return;
+      const nextMuted = !audio.isMuted();
+      audio.setMuted(nextMuted);
+      muteBtn.textContent = nextMuted ? 'Sound off' : 'Sound on';
+      muteBtn.setAttribute('aria-pressed', String(!nextMuted));
+    });
+  }
+
+  if (handBtn) {
+    handBtn.addEventListener('click', () => {
+      leftHanded = !leftHanded;
+      const ctrl = document.getElementById('controls');
+      if (ctrl) ctrl.style.flexDirection = leftHanded ? 'row-reverse' : 'row';
+      handBtn.textContent = leftHanded ? 'Left hand' : 'Right hand';
+    });
+  }
+
+  function startRun() {
+    state = restart();
+    accumulator = 0;
+    lastNow = performance.now();
+    running = true;
+    const titleEl = document.getElementById('title');
+    const endEl = document.getElementById('end');
+    if (titleEl) titleEl.classList.add('hidden');
+    if (endEl) endEl.classList.add('hidden');
+    updateHud(state, radar);
+  }
+
+  if (startBtn) startBtn.addEventListener('click', startRun);
+  if (againBtn) againBtn.addEventListener('click', startRun);
+  if (restartBtn) restartBtn.addEventListener('click', startRun);
+
+  updateHud(state, radar);
 })();
 
 </script></body></html>

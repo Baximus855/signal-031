@@ -1,32 +1,46 @@
-</style></head><body>
+<body>
 <div id="shell">
-<header>
-  <div id="brand">ONYX · V</div>
-  <div id="tools">
-    <button id="mute" aria-pressed="false">Sound off</button>
-    <button id="hand">Right hand</button>
-    <button id="restart">Restart</button>
-  </div>
-</header>
-<div id="view">
-  <canvas id="c"></canvas>
-  <div id="hud"><div id="sus"><b id="susVal">0</b><span id="susLabel">CLEAR</span><i id="dot"></i></div></div>
-  <div id="caption">Behind the figure. Lights overlap. Wait for the third turn.</div>
-  <div id="controls">
-    <div id="stick"><div id="knob"></div></div>
-    <div id="actions"><button id="act">Use</button><button id="crouch">Crouch</button></div>
-  </div>
-  <div id="title">
-    <div class="kicker">SIGNAL 031 / V</div>
-    <h1>THE OTHER SHORE</h1>
-    <p>Third person behind the figure. Lights overlap at the worst times. The third turn opens a gap. Box, girly mag, sleeper.</p>
-    <button id="start">Start</button>
-  </div>
-  <div id="end" class="hidden">
-    <h1 id="endTitle">INSIDE</h1>
-    <p id="endText">The service wing is open.</p>
-    <button id="again">Play again</button>
+  <header>
+    <div id="brand">ONYX · V</div>
+    <div id="tools">
+      <button id="mute" type="button" aria-pressed="false">Sound off</button>
+      <button id="hand" type="button">Right hand</button>
+      <button id="restart" type="button">Restart</button>
+    </div>
+  </header>
+  <div id="view">
+    <canvas id="gl"></canvas>
+    <div id="hud">
+      <div id="susBox">
+        <div id="susTop">
+          <span id="susVal">0</span>
+          <span id="susLabel">CLEAR</span>
+          <span id="susDot"></span>
+        </div>
+        <div id="gearBar">WRENCH:NO · GUN:NO · MAG:1</div>
+      </div>
+      <div id="radarWrap"><canvas id="radar" width="68" height="68"></canvas></div>
+    </div>
+    <div id="caption">Out of the water. Slip through bush cover, find the wrench to tap metal, scavenge the weapon quietly.</div>
+    <div id="controls">
+      <div id="stick"><div id="knob"></div></div>
+      <div id="actions">
+        <button id="act" type="button">Use / Mag</button>
+        <button id="tap" type="button">Tap Metal</button>
+        <button id="fire" type="button">Fire</button>
+        <button id="crouch" type="button">Crouch</button>
+      </div>
+    </div>
+    <div id="title">
+      <div class="kicker">SIGNAL 031 / V</div>
+      <h1>THE OTHER SHORE</h1>
+      <p>Out of the water into the installation. Use cover, tap metal with a wrench, scavenge gear, and hold your fire.</p>
+      <button id="start" type="button">Start</button>
+    </div>
+    <div id="end" class="hidden">
+      <h1 id="endTitle">OVERRIDE</h1>
+      <p id="endText">Needle-Point.wav signal key engaged.</p>
+      <button id="again" type="button">Play again</button>
+    </div>
   </div>
 </div>
-</div>
-<script>
