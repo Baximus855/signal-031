@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
   const S = root.S031 = root.S031 || {};
-  const { createState, restart, step, FIXED_DT } = S.sim;
+  const { createState, restart, retryStage, step, FIXED_DT } = S.sim;
   const { createRenderer } = S.webgl;
   const { updateHud } = S.hud;
   const { createAudio } = S.audio;
@@ -9,27 +9,20 @@
   const canvas = document.getElementById('gl');
   const radar = document.getElementById('radar');
   const captionEl = document.getElementById('caption');
-
-  function showErr(msg) {
-    if (captionEl) captionEl.textContent = 'ERR: ' + msg;
-  }
+  function showErr(msg) { if (captionEl) captionEl.textContent = 'ERR: ' + msg; }
   root.addEventListener('error', (e) => showErr(e.message || 'runtime error'));
 
   const renderer = createRenderer(canvas);
   const audio = createAudio();
-  let state = createState();
-  let running = false;
-  let leftHanded = false;
-  let accumulator = 0;
+  let state = createState(0);
+  let running = false, leftHanded = false, accumulator = 0;
   let lastNow = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
 
   const keys = Object.create(null);
   const stick = { active: false, id: null, dx: 0, dy: 0 };
   let actionQueued = false, tapQueued = false, fireQueued = false, crouchQueued = false;
 
-  function doResize() {
-    if (renderer) renderer.resize(root.innerWidth || 360, root.innerHeight || 640);
-  }
+  function doResize() { if (renderer) renderer.resize(root.innerWidth || 360, root.innerHeight || 640); }
   doResize();
   root.addEventListener('resize', doResize);
 
@@ -38,9 +31,11 @@
     const titleEl = document.getElementById('endTitle');
     const textEl = document.getElementById('endText');
     const kickEl = document.getElementById('endKicker');
-    if (kickEl) kickEl.textContent = state.won ? 'SIGNAL KEY ACTIVE' : 'SECURITY LOCKDOWN';
-    if (titleEl) titleEl.textContent = state.won ? 'NEURAL HUB OVERRIDDEN' : 'MISSION COMPROMISED';
+    const againEl = document.getElementById('again');
+    if (kickEl) kickEl.textContent = state.won ? 'SIGNAL KEY ACTIVE' : 'MISSION FAILED';
+    if (titleEl) titleEl.textContent = state.won ? 'NEURAL HUB OVERRIDDEN' : 'SNAKE? SNAKE!';
     if (textEl) textEl.textContent = state.stage.caption;
+    if (againEl) againEl.textContent = state.won ? 'PLAY AGAIN' : 'RETRY STAGE';
     if (endEl) endEl.classList.remove('hidden');
   }
 
@@ -52,10 +47,8 @@
         accumulator += dt;
         while (accumulator >= FIXED_DT) {
           step(state, {
-            left: keys.KeyA || keys.ArrowLeft,
-            right: keys.KeyD || keys.ArrowRight,
-            up: keys.KeyW || keys.ArrowUp,
-            down: keys.KeyS || keys.ArrowDown,
+            left: keys.KeyA || keys.ArrowLeft, right: keys.KeyD || keys.ArrowRight,
+            up: keys.KeyW || keys.ArrowUp, down: keys.KeyS || keys.ArrowDown,
             moveX: stick.dx, moveY: stick.dy,
             action: actionQueued, tap: tapQueued, fire: fireQueued, crouchToggle: crouchQueued
           });
@@ -85,8 +78,7 @@
   });
   root.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
-  const stickEl = document.getElementById('stick');
-  const knobEl = document.getElementById('knob');
+  const stickEl = document.getElementById('stick'), knobEl = document.getElementById('knob');
   function updateStick(cx, cy) {
     if (!stickEl) return;
     const r = stickEl.getBoundingClientRect();
@@ -108,50 +100,51 @@
       if (stickEl.setPointerCapture) stickEl.setPointerCapture(e.pointerId);
       updateStick(e.clientX, e.clientY);
     });
-    stickEl.addEventListener('pointermove', (e) => {
-      if (stick.active && e.pointerId === stick.id) updateStick(e.clientX, e.clientY);
-    });
+    stickEl.addEventListener('pointermove', (e) => { if (stick.active && e.pointerId === stick.id) updateStick(e.clientX, e.clientY); });
     stickEl.addEventListener('pointerup', (e) => { if (e.pointerId === stick.id) resetStick(); });
     stickEl.addEventListener('pointercancel', resetStick);
   }
 
-  function bindClick(id, fn) {
-    const el = document.getElementById(id);
-    if (el) el.addEventListener('click', fn);
-  }
+  function bindClick(id, fn) { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); }
   bindClick('act', () => { actionQueued = true; });
   bindClick('tap', () => { tapQueued = true; });
   bindClick('fire', () => { fireQueued = true; });
   bindClick('crouch', () => { crouchQueued = true; });
   bindClick('mute', () => {
-    const next = !audio.isMuted();
-    audio.setMuted(next);
+    const next = !audio.isMuted(); audio.setMuted(next);
     const b = document.getElementById('mute');
-    if (b) { b.textContent = next ? 'Sound off' : 'Sound on'; b.setAttribute('aria-pressed', String(!next)); }
+    if (b) { b.textContent = next ? 'Sound' : 'SFX ON'; b.setAttribute('aria-pressed', String(!next)); }
   });
   bindClick('hand', () => {
     leftHanded = !leftHanded;
     const ctrl = document.getElementById('controls'), b = document.getElementById('hand');
     if (ctrl) ctrl.style.flexDirection = leftHanded ? 'row-reverse' : 'row';
-    if (b) b.textContent = leftHanded ? 'Left hand' : 'Right hand';
+    if (b) b.textContent = leftHanded ? 'L-Hand' : 'R-Hand';
   });
 
-  function startRun() {
-    state = restart();
-    accumulator = 0;
+  function startFresh() {
+    state = restart(); accumulator = 0;
     lastNow = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
     running = true;
     const t = document.getElementById('title'), e = document.getElementById('end');
-    if (t) t.classList.add('hidden');
-    if (e) e.classList.add('hidden');
+    if (t) t.classList.add('hidden'); if (e) e.classList.add('hidden');
     updateHud(state, radar, renderer ? renderer.mode : 'NONE');
   }
-  bindClick('start', startRun);
-  bindClick('again', startRun);
-  bindClick('restart', startRun);
+  function handleAgain() {
+    state = state.won ? restart() : retryStage(state);
+    accumulator = 0;
+    lastNow = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
+    running = true;
+    const e = document.getElementById('end'); if (e) e.classList.add('hidden');
+    updateHud(state, radar, renderer ? renderer.mode : 'NONE');
+  }
+
+  bindClick('start', startFresh);
+  bindClick('again', handleAgain);
+  bindClick('restart', startFresh);
 
   if (renderer) renderer.render(state);
   updateHud(state, radar, renderer ? renderer.mode : 'NONE');
-  S.main = { getState: () => state, getRenderer: () => renderer, startRun, frame };
+  S.main = { getState: () => state, getRenderer: () => renderer, startFresh, frame };
   if (typeof root.requestAnimationFrame === 'function') root.requestAnimationFrame(frame);
 })(typeof globalThis !== 'undefined' ? globalThis : this);

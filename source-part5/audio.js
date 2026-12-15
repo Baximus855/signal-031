@@ -11,9 +11,9 @@
       ctx = new AC();
       const osc = ctx.createOscillator(), flt = ctx.createBiquadFilter();
       humGain = ctx.createGain();
-      osc.type = 'sawtooth'; osc.frequency.value = 52;
-      flt.type = 'lowpass'; flt.frequency.value = 140;
-      humGain.gain.value = muted ? 0 : 0.025;
+      osc.type = 'sawtooth'; osc.frequency.value = 48;
+      flt.type = 'lowpass'; flt.frequency.value = 125;
+      humGain.gain.value = muted ? 0 : 0.022;
       osc.connect(flt); flt.connect(humGain); humGain.connect(ctx.destination);
       osc.start();
       return ctx;
@@ -31,7 +31,7 @@
     function setMuted(next) {
       muted = Boolean(next);
       if (!muted) { const c = ensure(); if (c && c.state === 'suspended') c.resume().catch(() => {}); }
-      if (humGain && ctx) humGain.gain.setTargetAtTime(muted ? 0 : 0.025, ctx.currentTime, 0.05);
+      if (humGain && ctx) humGain.gain.setTargetAtTime(muted ? 0 : 0.022, ctx.currentTime, 0.05);
       if (needleAudio && muted) needleAudio.pause();
       return muted;
     }
@@ -44,10 +44,12 @@
     function handleEvents(events) {
       if (!Array.isArray(events) || muted) return;
       for (const ev of events) {
-        if (ev.type === 'tap') beep(ev.rail ? 540 : 280, 0.09, 'triangle', 0.06);
-        else if (ev.type === 'pickup_wrench' || ev.type === 'pickup_weapon' || ev.type === 'read_dossier' || ev.type === 'neural_hub') beep(480, 0.09, 'sine', 0.05);
-        else if (ev.type === 'gunshot') beep(130, 0.18, 'sawtooth', 0.08);
-        else if (ev.type === 'alert') beep(160, 0.24, 'sawtooth', 0.07);
+        if (ev.type === 'tap') beep(ev.rail ? 620 : 280, 0.08, 'triangle', 0.06);
+        else if (ev.type === 'pickup_wrench' || ev.type === 'pickup_weapon' || ev.type === 'pickup_mag' || ev.type === 'pickup_ration') beep(680, 0.07, 'sine', 0.055);
+        else if (ev.type === 'read_dossier' || ev.type === 'neural_hub' || ev.type === 'stage_clear') { beep(520, 0.08, 'sine', 0.055); setTimeout(() => beep(780, 0.11, 'sine', 0.055), 85); }
+        else if (ev.type === 'gunshot') beep(ev.owner === 'guard' ? 115 : 145, 0.14, 'sawtooth', 0.075);
+        else if (ev.type === 'player_hit') beep(90, 0.16, 'square', 0.08);
+        else if (ev.type === 'alert') { beep(920, 0.09, 'square', 0.075); setTimeout(() => beep(640, 0.16, 'sawtooth', 0.075), 95); }
         else if (ev.type === 'needle_trigger') playNeedle();
       }
     }

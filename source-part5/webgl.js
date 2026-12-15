@@ -49,42 +49,68 @@ void main() {
 }`;
 
   function createPs1Texture(gl, kind) {
-    const size = 32, data = new Uint8Array(size * size * 4);
+    const size = 64, data = new Uint8Array(size * size * 4);
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
         const i = (y * size + x) * 4;
-        const h = ((x * 73856093) ^ (y * 19349663)) & 255;
-        let r = 200, g = 205, b = 210, a = 255;
+        const h = ((x * 73856093) ^ (y * 19349663) ^ ((x + y) * 83492791)) & 255;
+        const grit = (h % 18) - 9;
+        let r = 160, g = 168, b = 172, a = 255;
+
         if (kind === 'floor') {
-          const seam = (x === 0 || y === 0 || x === 16 || y === 16) ? -34 : 0;
-          const grit = (h % 20) - 10;
-          r = clamp(104 + seam + grit, 30, 255);
-          g = clamp(128 + seam + grit, 36, 255);
-          b = clamp(138 + seam + grit, 42, 255);
+          const seam = (x === 0 || y === 0 || x === 32 || y === 32) ? -22 : 0;
+          const damp = ((x > 8 && x < 24 && y > 10 && y < 26) ? -10 : 0);
+          r = clamp(66 + seam + damp + grit * 0.7, 22, 255);
+          g = clamp(80 + seam + damp + grit * 0.7, 26, 255);
+          b = clamp(88 + seam + damp + grit * 0.7, 30, 255);
         } else if (kind === 'wall') {
-          const rib = (y % 8 === 0) ? -48 : (x % 16 === 0 ? -24 : 0);
-          const snow = y < 4 ? 32 : 0;
-          const grit = (h % 18) - 9;
-          r = clamp(118 + rib + snow + grit, 35, 255);
-          g = clamp(142 + rib + snow + grit, 42, 255);
-          b = clamp(158 + rib + snow + grit, 50, 255);
-        } else if (kind === 'bush') {
-          const leaf = (h % 36) - 18;
-          r = clamp(68 + leaf, 24, 255);
-          g = clamp(146 + leaf, 45, 255);
-          b = clamp(94 + leaf, 30, 255);
+          const panel = (y === 0 || y === 18 || y === 38 || x === 0 || x === 32) ? -28 : 0;
+          const grime = y > 50 ? -(y - 50) * 2.2 : 0;
+          const snowTop = y < 4 ? 26 : 0;
+          const hazard = (y >= 54 && y <= 59 && (((x + y) >> 3) & 1) === 0);
+          if (hazard) {
+            r = 152 + grit * 0.5; g = 122 + grit * 0.5; b = 36;
+          } else {
+            r = clamp(82 + panel + grime + snowTop + grit * 0.8, 20, 255);
+            g = clamp(96 + panel + grime + snowTop + grit * 0.8, 24, 255);
+            b = clamp(108 + panel + grime + snowTop + grit * 0.8, 28, 255);
+          }
+        } else if (kind === 'crate') {
+          const edge = (x < 4 || x > 59 || y < 4 || y > 59) ? -28 : 0;
+          const rib = (x % 10 < 2) ? -18 : 6;
+          r = clamp(84 + edge + rib + grit * 0.7, 24, 255);
+          g = clamp(92 + edge + rib + grit * 0.7, 28, 255);
+          b = clamp(78 + edge + rib + grit * 0.7, 24, 255);
+        } else if (kind === 'hedge') {
+          const leaf = (h % 42) - 21;
+          const darkBase = y > 44 ? -18 : 0;
+          r = clamp(28 + leaf * 0.5 + darkBase, 10, 255);
+          g = clamp(62 + leaf + darkBase, 18, 255);
+          b = clamp(38 + leaf * 0.6 + darkBase, 12, 255);
         } else if (kind === 'rail') {
-          const stripe = ((x + y) % 8 < 2) ? 48 : -18;
-          r = clamp(150 + stripe, 50, 255);
-          g = clamp(186 + stripe, 60, 255);
-          b = clamp(194 + stripe, 65, 255);
+          const bar = (y < 10 || y > 52 || x % 16 < 3) ? 28 : -34;
+          r = clamp(88 + bar + grit * 0.5, 22, 255);
+          g = clamp(106 + bar + grit * 0.5, 26, 255);
+          b = clamp(114 + bar + grit * 0.5, 30, 255);
+        } else if (kind === 'water') {
+          const wave = ((y % 8 < 2 && ((x + y * 3) % 14 < 5)) ? 20 : 0);
+          r = clamp(16 + wave + grit * 0.4, 8, 255);
+          g = clamp(34 + wave + grit * 0.4, 14, 255);
+          b = clamp(46 + wave + grit * 0.4, 20, 255);
+        } else if (kind === 'terminal') {
+          const screen = (x > 10 && x < 54 && y > 10 && y < 38);
+          if (screen) {
+            const scan = (y & 1) ? -20 : 12;
+            r = clamp(36 + scan, 10, 255); g = clamp(136 + scan, 30, 255); b = clamp(118 + scan, 25, 255);
+          } else {
+            r = clamp(48 + grit * 0.5, 16, 255); g = clamp(56 + grit * 0.5, 18, 255); b = clamp(62 + grit * 0.5, 20, 255);
+          }
         } else if (kind === 'actor') {
-          const g2 = (h % 14) - 7;
-          r = clamp(220 + g2, 80, 255); g = clamp(224 + g2, 80, 255); b = clamp(228 + g2, 80, 255);
+          r = clamp(210 + grit * 0.6, 80, 255); g = clamp(214 + grit * 0.6, 80, 255); b = clamp(218 + grit * 0.6, 80, 255);
         } else if (kind === 'cone') {
           r = 255; g = 240; b = 200;
           const edge = Math.min(x, y, size - 1 - x, size - 1 - y);
-          a = edge < 2 ? 90 : 175;
+          a = edge < 4 ? 85 : 170;
         }
         data[i] = r; data[i + 1] = g; data[i + 2] = b; data[i + 3] = a;
       }
@@ -99,21 +125,28 @@ void main() {
     return tex;
   }
 
+  // Baked vertical ambient occlusion on side walls (darker at base, brighter near top)
   function buildBoxGeometry() {
     const v = [];
-    function quad(p0, p1, p2, p3, sh) {
-      const c = [sh * 0.94, sh * 0.99, sh * 1.03];
-      const uvs = [[0,0],[1,0],[1,1],[0,1]], pts = [p0,p1,p2,p3], idx = [0,1,2,0,2,3];
+    function quad(p0, p1, p2, p3, topSh, botSh) {
+      const uvs = [[0,1],[1,1],[1,0],[0,0]], pts = [p0,p1,p2,p3];
+      const shs = [botSh, botSh, topSh, topSh];
+      const idx = [0,1,2,0,2,3];
       for (let k = 0; k < 6; k++) {
-        const pt = pts[idx[k]], uv = uvs[idx[k]];
-        v.push(pt[0], pt[1], pt[2], uv[0], uv[1], c[0], c[1], c[2]);
+        const pt = pts[idx[k]], uv = uvs[idx[k]], sh = shs[idx[k]];
+        v.push(pt[0], pt[1], pt[2], uv[0], uv[1], sh * 0.92, sh * 0.98, sh * 1.04);
       }
     }
-    quad([-0.5,1,0.5],[0.5,1,0.5],[0.5,1,-0.5],[-0.5,1,-0.5], 1.12);
-    quad([-0.5,0,0.5],[0.5,0,0.5],[0.5,1,0.5],[-0.5,1,0.5], 0.96);
-    quad([0.5,0,-0.5],[-0.5,0,-0.5],[-0.5,1,-0.5],[0.5,1,-0.5], 0.68);
-    quad([0.5,0,0.5],[0.5,0,-0.5],[0.5,1,-0.5],[0.5,1,0.5], 0.84);
-    quad([-0.5,0,-0.5],[-0.5,0,0.5],[-0.5,1,0.5],[-0.5,1,-0.5], 0.74);
+    // Top cap (uniform cool steel light)
+    quad([-0.5,1,0.5],[0.5,1,0.5],[0.5,1,-0.5],[-0.5,1,-0.5], 0.92, 0.92);
+    // South face (camera-facing)
+    quad([-0.5,0,0.5],[0.5,0,0.5],[0.5,1,0.5],[-0.5,1,0.5], 1.06, 0.56);
+    // North face
+    quad([0.5,0,-0.5],[-0.5,0,-0.5],[-0.5,1,-0.5],[0.5,1,-0.5], 0.72, 0.42);
+    // East face
+    quad([0.5,0,0.5],[0.5,0,-0.5],[0.5,1,-0.5],[0.5,1,0.5], 0.86, 0.48);
+    // West face
+    quad([-0.5,0,-0.5],[-0.5,0,0.5],[-0.5,1,0.5],[-0.5,1,-0.5], 0.78, 0.44);
     return new Float32Array(v);
   }
 
@@ -121,193 +154,75 @@ void main() {
     const a = 0.5;
     return new Float32Array([
       0, 0.05, 0, 0.5, 0, 1, 1, 1,
-      Math.sin(-a), 0.05, Math.cos(-a), 0, 1, 0.75, 0.75, 0.7,
-      Math.sin(a),  0.05, Math.cos(a),  1, 1, 0.75, 0.75, 0.7
+      Math.sin(-a), 0.05, Math.cos(-a), 0, 1, 0.72, 0.72, 0.68,
+      Math.sin(a),  0.05, Math.cos(a),  1, 1, 0.72, 0.72, 0.68
     ]);
   }
 
-  function create2dFallback(canvas, reason) {
+  function create2dFallback(canvas) {
     let target = canvas;
     if (canvas && canvas.parentNode && typeof root.document !== 'undefined' && root.document.createElement) {
       const fresh = root.document.createElement('canvas');
-      fresh.id = canvas.id;
-      fresh.className = canvas.className;
+      fresh.id = canvas.id; fresh.className = canvas.className;
       canvas.parentNode.replaceChild(fresh, canvas);
       target = fresh;
     }
     const ctx = target && target.getContext ? target.getContext('2d') : null;
-    let w = 360, h = 640, camX = 2.5, camY = 8.5, camInit = false;
-
+    let w = 360, h = 640, camX = 10.5, camY = 12.5, camInit = false;
     function resize(cw, ch) {
       w = Math.max(240, Math.round((cw || 360) * 0.75));
       h = Math.max(240, Math.round((ch || 640) * 0.75));
       if (target) { target.width = w; target.height = h; }
     }
-
-    function drawSoldier(cx, cy, face, crouch, body, visor, stunned) {
-      ctx.fillStyle = 'rgba(0,0,0,0.38)';
-      ctx.beginPath(); ctx.arc(cx, cy + 4, 11, 0, Math.PI * 2); ctx.fill();
-      if (stunned) {
-        ctx.fillStyle = '#5a6b73';
-        ctx.fillRect(cx - 12, cy - 4, 24, 8);
-        return;
-      }
-      const lift = crouch ? 4 : 11;
-      ctx.fillStyle = body;
-      ctx.fillRect(cx - 8, cy - lift, 16, lift + 5);
-      ctx.fillStyle = '#e8c4a6';
-      ctx.beginPath(); ctx.arc(cx, cy - lift - 4, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = visor;
-      ctx.fillRect(cx + Math.cos(face) * 4 - 3, cy - lift - 5 + Math.sin(face) * 2, 6, 3);
-    }
-
     function render(state) {
       if (!ctx || !state || !state.stage) return;
       const st = state.stage, p = st.player;
       if (!camInit) { camX = p.x; camY = p.y; camInit = true; }
-      camX = lerp(camX, p.x + Math.cos(p.face) * 0.5, 0.14);
-      camY = lerp(camY, p.y + Math.sin(p.face) * 0.4, 0.14);
-
-      ctx.fillStyle = '#09181f';
-      ctx.fillRect(0, 0, w, h);
-
-      const ts = 38, wh = 20;
-      const ox = w * 0.5 - camX * ts;
-      const oy = h * 0.5 - camY * ts;
-
-      // Floor pass
-      for (let y = 0; y < st.h; y++) {
-        for (let x = 0; x < st.w; x++) {
-          const px = ox + x * ts, py = oy + y * ts;
-          if (px < -ts || px > w + ts || py < -ts * 2 || py > h + ts) continue;
-          ctx.fillStyle = ((x + y) & 1) ? '#152d37' : '#18333e';
-          ctx.fillRect(px, py, ts - 1, ts - 1);
-        }
-      }
-
-      // Cones pass
-      for (const g of st.guards) {
-        if (g.mode === 'reading' || g.mode === 'stunned') continue;
-        const r = (p.crouch ? 3.2 : 4.8) * ts;
-        ctx.fillStyle = g.mode === 'investigate' ? 'rgba(255,165,60,0.28)' : 'rgba(240,76,60,0.28)';
-        ctx.beginPath();
-        ctx.moveTo(ox + g.x * ts, oy + g.y * ts);
-        ctx.arc(ox + g.x * ts, oy + g.y * ts, r, g.face - 0.48, g.face + 0.48);
-        ctx.closePath(); ctx.fill();
-      }
-      for (const l of st.lights) {
-        const r = (p.crouch ? l.range * 0.78 : l.range) * ts;
-        ctx.fillStyle = 'rgba(255,228,118,0.26)';
-        ctx.beginPath();
-        ctx.moveTo(ox + l.x * ts, oy + l.y * ts);
-        ctx.arc(ox + l.x * ts, oy + l.y * ts, r, l.yaw - l.halfFov, l.yaw + l.halfFov);
-        ctx.closePath(); ctx.fill();
-      }
-      if (st.pulse) {
-        const r = (st.pulse.age / st.pulse.maxAge) * st.pulse.radius * ts;
-        ctx.strokeStyle = 'rgba(110,255,235,0.65)';
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(ox + st.pulse.x * ts, oy + st.pulse.y * ts, r, 0, Math.PI * 2); ctx.stroke();
-      }
-
-      // 2.5D depth-sorted rows (extruded bunker walls, bushes, rails)
+      camX = lerp(camX, p.x, 0.16); camY = lerp(camY, p.y, 0.16);
+      ctx.fillStyle = '#071117'; ctx.fillRect(0, 0, w, h);
+      const ts = 34, ox = w * 0.5 - camX * ts, oy = h * 0.5 - camY * ts;
       for (let y = 0; y < st.h; y++) {
         for (let x = 0; x < st.w; x++) {
           const px = ox + x * ts, py = oy + y * ts, t = st.tiles[y][x];
-          if (px < -ts || px > w + ts || py < -ts * 2 || py > h + ts) continue;
-          if (t === 1) {
-            ctx.fillStyle = '#294552'; ctx.fillRect(px, py - wh, ts, ts + wh);
-            ctx.fillStyle = '#476e7f'; ctx.fillRect(px, py - wh, ts, ts);
-            ctx.fillStyle = '#608c9e'; ctx.fillRect(px, py - wh, ts, 4);
-          } else if (t === 2) {
-            ctx.fillStyle = '#1f5438'; ctx.fillRect(px + 3, py - 6, ts - 6, ts + 2);
-            ctx.fillStyle = '#368a5c'; ctx.fillRect(px + 4, py - 9, ts - 8, ts - 6);
-          } else if (t === 3) {
-            ctx.fillStyle = '#53828a'; ctx.fillRect(px + 2, py + ts * 0.35 - 8, ts - 4, 14);
-            ctx.fillStyle = '#9cd7dc'; ctx.fillRect(px + 2, py + ts * 0.35 - 10, ts - 4, 5);
-          }
+          if (px < -ts || px > w + ts || py < -ts || py > h + ts) continue;
+          ctx.fillStyle = t === 1 ? '#31444e' : (t === 2 ? '#1a3f28' : (t === 4 ? '#4d5444' : (t === 5 ? '#0d222e' : '#18242b')));
+          ctx.fillRect(px, py, ts - 1, ts - 1);
         }
       }
-
-      // Pickups & objectives
-      if (st.wrench && !st.wrench.taken) {
-        ctx.fillStyle = '#5ef2dc'; ctx.fillRect(ox + (st.wrench.x + 0.25) * ts, oy + (st.wrench.y + 0.35) * ts, 18, 8);
-      }
-      if (st.weaponCache && !st.weaponCache.taken) {
-        ctx.fillStyle = '#f4a83d'; ctx.fillRect(ox + (st.weaponCache.x + 0.22) * ts, oy + (st.weaponCache.y + 0.25) * ts, 20, 14);
-      }
-      for (const pk of st.pickups) {
-        if (pk.active) { ctx.fillStyle = '#ffe066'; ctx.fillRect(ox + pk.x * ts - 6, oy + pk.y * ts - 6, 12, 12); }
-      }
-      for (const dm of st.droppedMags) {
-        ctx.fillStyle = '#ffcf4d'; ctx.fillRect(ox + dm.x * ts - 6, oy + dm.y * ts - 6, 12, 10);
-      }
-      for (const doc of st.dossiers) {
-        if (!doc.read) { ctx.fillStyle = '#5af58b'; ctx.fillRect(ox + (doc.x + 0.28) * ts, oy + (doc.y + 0.2) * ts, 16, 20); }
-      }
-      if (st.neuralHub) {
-        ctx.fillStyle = st.neuralHub.linked ? '#4df5b8' : '#3eb8ff';
-        ctx.fillRect(ox + st.neuralHub.x * ts + 4, oy + st.neuralHub.y * ts - 12, ts - 8, ts + 6);
-      }
-      if (st.terminal) {
-        ctx.fillStyle = '#ffae33';
-        ctx.fillRect(ox + st.terminal.x * ts + 4, oy + st.terminal.y * ts - 14, ts - 8, ts + 8);
-      }
-
-      // Actors
-      if (st.sleeper) {
-        drawSoldier(ox + (st.sleeper.x + 0.5) * ts, oy + (st.sleeper.y + 0.5) * ts, 0.3, true, '#5e7380', '#e8cf4f', !st.sleeper.awake);
-      }
+      for (const b of st.bullets) { ctx.fillStyle = '#ffe066'; ctx.fillRect(ox + b.x * ts - 2, oy + b.y * ts - 2, 5, 5); }
       for (const g of st.guards) {
-        const col = g.mode === 'reading' ? '#e8b34d' : (g.mode === 'investigate' ? '#e87846' : '#6c8ea1');
-        drawSoldier(ox + g.x * ts, oy + g.y * ts, g.face, g.mode === 'reading', col, '#ff453a', g.mode === 'stunned');
+        ctx.fillStyle = g.mode === 'alert' ? '#ff4c3b' : '#7b8c94';
+        ctx.beginPath(); ctx.arc(ox + g.x * ts, oy + g.y * ts, 8, 0, Math.PI * 2); ctx.fill();
       }
-      drawSoldier(ox + p.x * ts, oy + p.y * ts, p.face, p.crouch, '#3e7b8f', '#ffc64a', false);
+      ctx.fillStyle = '#6be8d4';
+      ctx.beginPath(); ctx.arc(ox + p.x * ts, oy + p.y * ts, 8, 0, Math.PI * 2); ctx.fill();
     }
-
-    return { resize, render, mode: '2D:' + (reason || 'FALLBACK') };
+    return { resize, render, mode: '2D' };
   }
 
   function createRenderer(canvas) {
     if (!canvas || typeof canvas.getContext !== 'function') return null;
     const opts = { antialias: false, alpha: false, depth: true };
-    let gl = null;
-    let glMode = 'GL1';
-    const tries = [
-      ['webgl', opts, 'GL1'],
-      ['webgl2', opts, 'GL2'],
-      ['webgl', null, 'GL1'],
-      ['webgl2', null, 'GL2'],
-      ['experimental-webgl', opts, 'GL1']
-    ];
+    let gl = null, glMode = 'GL1';
+    const tries = [['webgl', opts, 'GL1'], ['webgl2', opts, 'GL2'], ['webgl', null, 'GL1'], ['experimental-webgl', opts, 'GL1']];
     for (let i = 0; i < tries.length; i++) {
       try { gl = tries[i][1] ? canvas.getContext(tries[i][0], tries[i][1]) : canvas.getContext(tries[i][0]); } catch (e) { gl = null; }
       if (gl) { glMode = tries[i][2]; break; }
     }
-    if (!gl) return create2dFallback(canvas, 'NO_GL');
+    if (!gl) return create2dFallback(canvas);
 
-    let glErr = '';
     function compile(type, src) {
       const sh = gl.createShader(type);
       if (!sh) return null;
       gl.shaderSource(sh, src); gl.compileShader(sh);
-      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-        glErr = (gl.getShaderInfoLog && gl.getShaderInfoLog(sh)) || 'err';
-        return null;
-      }
-      return sh;
+      return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null;
     }
-    const vs = compile(gl.VERTEX_SHADER, VS_SRC);
-    if (!vs) return create2dFallback(canvas, 'VS:' + glErr.slice(0, 24));
-    const fs = compile(gl.FRAGMENT_SHADER, FS_SRC);
-    if (!fs) return create2dFallback(canvas, 'FS:' + glErr.slice(0, 24));
+    const vs = compile(gl.VERTEX_SHADER, VS_SRC), fs = compile(gl.FRAGMENT_SHADER, FS_SRC);
+    if (!vs || !fs) return create2dFallback(canvas);
     const prog = gl.createProgram();
-    if (!prog) return create2dFallback(canvas, 'PROG');
+    if (!prog) return create2dFallback(canvas);
     gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-      glErr = (gl.getProgramInfoLog && gl.getProgramInfoLog(prog)) || 'err';
-      return create2dFallback(canvas, 'LINK:' + glErr.slice(0, 24));
-    }
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return create2dFallback(canvas);
     gl.useProgram(prog);
 
     const aPos = gl.getAttribLocation(prog, 'aPos');
@@ -334,8 +249,10 @@ void main() {
 
     const tex = {
       floor: createPs1Texture(gl, 'floor'), wall: createPs1Texture(gl, 'wall'),
-      bush: createPs1Texture(gl, 'bush'), rail: createPs1Texture(gl, 'rail'),
-      actor: createPs1Texture(gl, 'actor'), cone: createPs1Texture(gl, 'cone')
+      crate: createPs1Texture(gl, 'crate'), hedge: createPs1Texture(gl, 'hedge'),
+      rail: createPs1Texture(gl, 'rail'), water: createPs1Texture(gl, 'water'),
+      terminal: createPs1Texture(gl, 'terminal'), actor: createPs1Texture(gl, 'actor'),
+      cone: createPs1Texture(gl, 'cone')
     };
 
     gl.enable(gl.DEPTH_TEST);
@@ -343,12 +260,11 @@ void main() {
     gl.disable(gl.CULL_FACE);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.clearColor(0.055, 0.115, 0.145, 1.0);
 
-    let viewW = 360, viewH = 640, camX = 2.5, camZ = 8.5, camInit = false;
+    let viewW = 360, viewH = 640, camX = 10.5, camZ = 12.5, lastStage = -1;
 
     function resize(cssW, cssH) {
-      const scale = 0.65;
+      const scale = 0.68;
       viewW = Math.max(240, Math.round((cssW || 360) * scale));
       viewH = Math.max(240, Math.round((cssH || 640) * scale));
       canvas.width = viewW; canvas.height = viewH;
@@ -368,7 +284,7 @@ void main() {
       if (yaw) m = mat4RotY(m, yaw);
       m = mat4Scale(m, sx, sy, sz);
       gl.uniformMatrix4fv(uMvp, false, mat4Multiply(vp, m));
-      gl.uniform1f(uSnap, snap ? 150.0 : 0.0);
+      gl.uniform1f(uSnap, snap ? 175.0 : 0.0);
       gl.uniform3f(uTint, tint[0], tint[1], tint[2]);
       gl.uniform1f(uAlpha, alpha === undefined ? 1.0 : alpha);
       gl.activeTexture(gl.TEXTURE0);
@@ -377,25 +293,64 @@ void main() {
       gl.drawArrays(gl.TRIANGLES, 0, boxCount);
     }
 
-    function drawActor(vp, x, z, face, crouch, walkPhase, bodyTint, accentTint, stunned) {
+    function drawHedgeCluster(vp, cx, cz) {
+      drawBox(vp, 'hedge', cx - 0.16, 0.0, cz + 0.12, 0.58, 0.72, 0.56, 0.25, [0.82, 0.96, 0.84], true, 1.0);
+      drawBox(vp, 'hedge', cx + 0.18, 0.0, cz - 0.10, 0.54, 0.84, 0.54, -0.35, [0.74, 0.88, 0.76], true, 1.0);
+      drawBox(vp, 'hedge', cx, 0.14, cz, 0.52, 0.62, 0.52, 0.75, [0.9, 1.04, 0.92], true, 1.0);
+    }
+
+    function drawSoldier(vp, x, z, face, crouch, walkPhase, isPlayer, mode, hasWeapon, mark) {
       const rotY = Math.PI * 0.5 - face;
-      drawBox(vp, 'actor', x, 0.01, z, 0.54, 0.02, 0.54, 0, [0.05, 0.08, 0.1], false, 0.45);
-      if (stunned) {
-        drawBox(vp, 'actor', x, 0.05, z, 0.72, 0.2, 0.36, rotY, [0.42, 0.48, 0.52], true, 1.0);
+      const fx = Math.cos(face), fz = Math.sin(face);
+      const rx = -fz, rz = fx;
+      drawBox(vp, 'actor', x, 0.01, z, 0.56, 0.02, 0.56, 0, [0.02, 0.04, 0.06], false, 0.55);
+
+      if (mode === 'stunned') {
+        drawBox(vp, 'actor', x, 0.04, z, 0.82, 0.18, 0.34, rotY, [0.34, 0.39, 0.42], true, 1.0);
         return;
       }
-      const hs = crouch ? 0.68 : 1.0;
-      const legH = 0.42 * hs, torsoH = 0.52 * hs, headH = 0.28 * hs;
-      const swing = Math.sin(walkPhase || 0) * (crouch ? 0.06 : 0.12);
-      const rx = -Math.sin(face) * 0.1, rz = Math.cos(face) * 0.1;
-      const fx = Math.cos(face) * swing, fz = Math.sin(face) * swing;
-      const legTint = [bodyTint[0] * 0.72, bodyTint[1] * 0.72, bodyTint[2] * 0.76];
-      drawBox(vp, 'actor', x + rx + fx, 0, z + rz + fz, 0.16, legH, 0.18, rotY, legTint, true, 1.0);
-      drawBox(vp, 'actor', x - rx - fx, 0, z - rz - fz, 0.16, legH, 0.18, rotY, legTint, true, 1.0);
-      drawBox(vp, 'actor', x, legH, z, 0.46, torsoH, 0.28, rotY, bodyTint, true, 1.0);
+
+      const hs = crouch ? 0.66 : 1.0;
+      const legH = 0.44 * hs, torsoH = 0.48 * hs, headH = 0.24 * hs;
+      const stride = Math.sin(walkPhase || 0) * (crouch ? 0.06 : 0.14);
+
+      const suit = isPlayer ? [0.22, 0.28, 0.34] : (mode === 'alert' ? [0.44, 0.42, 0.38] : [0.38, 0.43, 0.45]);
+      const vest = isPlayer ? [0.15, 0.20, 0.24] : [0.24, 0.28, 0.30];
+      const boot = [0.12, 0.14, 0.16];
+
+      // Legs + boots
+      drawBox(vp, 'actor', x + rx * 0.11 + fx * stride, 0, z + rz * 0.11 + fz * stride, 0.15, legH, 0.17, rotY, boot, true, 1.0);
+      drawBox(vp, 'actor', x - rx * 0.11 - fx * stride, 0, z - rz * 0.11 - fz * stride, 0.15, legH, 0.17, rotY, boot, true, 1.0);
+      // Torso + chest tactical rig + shoulder pads
+      drawBox(vp, 'actor', x, legH, z, 0.42, torsoH, 0.24, rotY, suit, true, 1.0);
+      drawBox(vp, 'actor', x, legH + torsoH * 0.15, z, 0.46, torsoH * 0.65, 0.28, rotY, vest, true, 1.0);
+      // Arms
+      const armY = legH + torsoH * 0.35;
+      drawBox(vp, 'actor', x + rx * 0.27 - fx * stride * 0.5, armY, z + rz * 0.27 - fz * stride * 0.5, 0.12, torsoH * 0.62, 0.13, rotY, suit, true, 1.0);
+      drawBox(vp, 'actor', x - rx * 0.27 + fx * 0.12, armY + 0.04, z - rz * 0.27 + fz * 0.12, 0.12, torsoH * 0.56, 0.15, rotY, suit, true, 1.0);
+      // Weapon in hand
+      if (!isPlayer || hasWeapon) {
+        const gunLen = isPlayer ? 0.28 : 0.48;
+        drawBox(vp, 'actor', x - rx * 0.18 + fx * 0.28, legH + torsoH * 0.52, z - rz * 0.18 + fz * 0.28, 0.08, 0.08, gunLen, rotY, [0.16, 0.18, 0.20], true, 1.0);
+      }
+      // Head + hair/bandana (player) or winter balaclava + goggles (guard)
       const hy = legH + torsoH;
-      drawBox(vp, 'actor', x, hy, z, 0.28, headH, 0.28, rotY, [0.95, 0.80, 0.68], true, 1.0);
-      drawBox(vp, 'actor', x + Math.cos(face) * 0.12, hy + headH * 0.55, z + Math.sin(face) * 0.12, 0.28, 0.09, 0.14, rotY, accentTint, true, 1.0);
+      if (isPlayer) {
+        drawBox(vp, 'actor', x, hy, z, 0.23, headH, 0.23, rotY, [0.84, 0.68, 0.56], true, 1.0);
+        drawBox(vp, 'actor', x, hy + headH * 0.68, z, 0.25, headH * 0.42, 0.25, rotY, [0.22, 0.17, 0.13], true, 1.0);
+        drawBox(vp, 'actor', x, hy + headH * 0.52, z, 0.26, 0.06, 0.26, rotY, [0.32, 0.44, 0.48], true, 1.0);
+      } else {
+        drawBox(vp, 'actor', x, hy, z, 0.24, headH, 0.24, rotY, [0.26, 0.30, 0.32], true, 1.0);
+        const visCol = mode === 'alert' ? [1.0, 0.22, 0.16] : (mode === 'investigate' || mode === 'reading' ? [1.0, 0.78, 0.24] : [0.76, 0.24, 0.2]);
+        drawBox(vp, 'actor', x + fx * 0.11, hy + headH * 0.45, z + fz * 0.11, 0.21, 0.07, 0.08, rotY, visCol, true, 1.0);
+      }
+      // Classic MGS1 floating ! or ? marker
+      if (mark === '!' || mark === '?') {
+        const mc = mark === '!' ? [1.0, 0.22, 0.18] : [1.0, 0.82, 0.24];
+        const my = hy + headH + 0.26;
+        drawBox(vp, 'actor', x, my + 0.12, z, 0.11, 0.32, 0.11, 0, mc, false, 1.0);
+        drawBox(vp, 'actor', x, my - 0.04, z, 0.11, 0.10, 0.11, 0, mc, false, 1.0);
+      }
     }
 
     function drawCone(vp, x, z, yaw, range, halfFov, rgb, alpha) {
@@ -416,67 +371,108 @@ void main() {
 
     function render(state) {
       const st = state.stage, p = st.player;
-      if (!camInit) { camX = p.x; camZ = p.y; camInit = true; }
-      const leadX = p.x + Math.cos(p.face) * 0.65;
+      if (lastStage !== st.index) { camX = p.x; camZ = p.y; lastStage = st.index; }
+      const leadX = p.x + Math.cos(p.face) * 0.7;
       const leadZ = p.y + Math.sin(p.face) * 0.55;
-      camX = lerp(camX, leadX, 0.12);
-      camZ = lerp(camZ, leadZ, 0.12);
+      camX = lerp(camX, leadX, 0.14);
+      camZ = lerp(camZ, leadZ, 0.14);
 
+      const fogR = st.outdoor ? 0.038 : 0.025;
+      const fogG = st.outdoor ? 0.068 : 0.045;
+      const fogB = st.outdoor ? 0.095 : 0.062;
+      gl.clearColor(fogR, fogG, fogB, 1.0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.uniform3f(uFogColor, 0.055, 0.115, 0.145);
-      gl.uniform1f(uFogNear, 11.5);
-      gl.uniform1f(uFogFar, 27.0);
+      gl.uniform3f(uFogColor, fogR, fogG, fogB);
+      gl.uniform1f(uFogNear, 6.2);
+      gl.uniform1f(uFogFar, 16.5);
 
+      // Lower, closer MGS1 Shadow Moses 3D tactical camera
       const aspect = viewW / Math.max(1, viewH);
-      const camBack = aspect < 0.85 ? 6.4 : 5.2;
-      const camHigh = aspect < 0.85 ? 7.2 : 5.8;
+      const camBack = aspect < 0.85 ? 4.8 : 4.1;
+      const camHigh = aspect < 0.85 ? 4.4 : 3.7;
       const eye = [camX, camHigh, camZ + camBack];
-      const target = [camX, 0.4, camZ - 0.85];
-      const vp = mat4Multiply(mat4Perspective(0.92, aspect, 0.2, 42.0), mat4LookAt(eye, target, [0, 1, 0]));
+      const target = [camX, 0.65, camZ - 1.15];
+      const vp = mat4Multiply(mat4Perspective(0.80, aspect, 0.2, 30.0), mat4LookAt(eye, target, [0, 1, 0]));
 
       bind(boxBuf);
-      for (let y = 0; y < st.h; y++) {
-        for (let x = 0; x < st.w; x++) {
-          const cx = x + 0.5, cz = y + 0.5;
-          if (dist2D(camX, camZ, cx, cz) > 16.5) continue;
-          const t = st.tiles[y][x];
-          drawBox(vp, 'floor', cx, -0.2, cz, 1.0, 0.2, 1.0, 0, [0.95, 1.0, 1.04], false, 1.0);
-          if (t === 1) drawBox(vp, 'wall', cx, 0, cz, 1.0, 1.95, 1.0, 0, [0.92, 0.98, 1.05], true, 1.0);
-          else if (t === 2) drawBox(vp, 'bush', cx, 0, cz, 0.88, 0.7, 0.88, 0, [0.85, 1.05, 0.9], true, 1.0);
-          else if (t === 3) drawBox(vp, 'rail', cx, 0, cz, 0.94, 0.62, 0.26, 0, [0.88, 1.06, 1.08], true, 1.0);
+      const minX = Math.max(0, Math.floor(camX - 9)), maxX = Math.min(st.w - 1, Math.ceil(camX + 9));
+      const minY = Math.max(0, Math.floor(camZ - 10)), maxY = Math.min(st.h - 1, Math.ceil(camZ + 7));
+
+      for (let y = minY; y <= maxY; y++) {
+        for (let x = minX; x <= maxX; x++) {
+          const cx = x + 0.5, cz = y + 0.5, t = st.tiles[y][x];
+          if (t === 5) {
+            const waveY = -0.35 + Math.sin(state.time * 2.2 + x * 0.7) * 0.03;
+            drawBox(vp, 'water', cx, waveY, cz, 1.0, 0.2, 1.0, 0, [0.85, 0.96, 1.05], false, 1.0);
+            continue;
+          }
+          drawBox(vp, 'floor', cx, -0.2, cz, 1.0, 0.2, 1.0, 0, [0.88, 0.94, 0.98], false, 1.0);
+          if (t === 1) {
+            drawBox(vp, 'wall', cx, 0, cz, 1.0, 2.25, 1.0, 0, [0.86, 0.92, 0.98], true, 1.0);
+          } else if (t === 2) {
+            drawHedgeCluster(vp, cx, cz);
+          } else if (t === 3) {
+            drawBox(vp, 'rail', cx, 0, cz, 0.96, 0.66, 0.14, 0, [0.85, 0.94, 0.98], true, 1.0);
+          } else if (t === 4) {
+            drawBox(vp, 'crate', cx, 0, cz, 0.92, 1.18, 0.92, 0, [0.92, 0.96, 0.88], true, 1.0);
+          } else if (t === 6) {
+            const open = S.sim && S.sim.isExitUnlocked ? S.sim.isExitUnlocked(st) : true;
+            const c = open ? [0.28, 1.0, 0.72] : [0.95, 0.35, 0.25];
+            drawBox(vp, 'terminal', cx, 0, cz, 0.92, 1.6, 0.3, 0, c, true, 1.0);
+          }
         }
       }
 
-      const bob = 0.12 + 0.08 * Math.sin(state.time * 4.5);
-      if (st.wrench && !st.wrench.taken) drawBox(vp, 'rail', st.wrench.x + 0.5, bob, st.wrench.y + 0.5, 0.46, 0.14, 0.18, state.time * 2.2, [0.45, 1.0, 0.9], true, 1.0);
-      if (st.weaponCache && !st.weaponCache.taken) drawBox(vp, 'rail', st.weaponCache.x + 0.5, 0.05, st.weaponCache.y + 0.5, 0.52, 0.26, 0.34, 0.25, [1.0, 0.72, 0.28], true, 1.0);
-      if (st.sleeper) drawActor(vp, st.sleeper.x + 0.5, st.sleeper.y + 0.5, 0.3, true, 0, [0.48, 0.58, 0.65], [0.9, 0.8, 0.3], !st.sleeper.awake);
-      for (const pk of st.pickups) if (pk.active) drawBox(vp, 'actor', pk.x, bob, pk.y, 0.32, 0.08, 0.4, state.time * 1.8, [1.0, 0.88, 0.42], true, 1.0);
-      for (const dm of st.droppedMags) drawBox(vp, 'actor', dm.x, 0.04, dm.y, 0.32, 0.06, 0.4, 0.5, [1.0, 0.84, 0.35], true, 1.0);
-      for (const doc of st.dossiers) if (!doc.read) drawBox(vp, 'rail', doc.x + 0.5, bob + 0.1, doc.y + 0.5, 0.38, 0.5, 0.14, state.time * 1.6, [0.38, 1.0, 0.62], true, 1.0);
-      if (st.neuralHub) drawBox(vp, 'rail', st.neuralHub.x + 0.5, 0, st.neuralHub.y + 0.5, 0.76, 1.35, 0.76, 0, st.neuralHub.linked ? [0.35, 1.0, 0.75] : [0.3, 0.78, 1.0], true, 1.0);
+      const bob = 0.16 + 0.07 * Math.sin(state.time * 5.0);
+      if (st.wrench && !st.wrench.taken) drawBox(vp, 'actor', st.wrench.x + 0.5, bob, st.wrench.y + 0.5, 0.44, 0.12, 0.16, state.time * 2.5, [0.38, 1.0, 0.88], true, 1.0);
+      if (st.weaponCache && !st.weaponCache.taken) drawBox(vp, 'crate', st.weaponCache.x + 0.5, 0.08, st.weaponCache.y + 0.5, 0.52, 0.24, 0.32, state.time * 1.4, [1.0, 0.72, 0.25], true, 1.0);
+      if (st.sleeper && !st.sleeper.awake) drawSoldier(vp, st.sleeper.x + 0.5, st.sleeper.y + 0.5, 0.4, true, 0, false, 'stunned', false, '');
+      for (const pk of st.pickups) if (pk.active) drawBox(vp, 'actor', pk.x, bob, pk.y, 0.28, 0.08, 0.36, state.time * 2.0, [1.0, 0.86, 0.35], true, 1.0);
+      for (const rat of st.rations) if (rat.active) drawBox(vp, 'crate', rat.x, bob, rat.y, 0.34, 0.22, 0.28, state.time * 1.8, [0.35, 1.0, 0.55], true, 1.0);
+      for (const am of st.ammoPacks) if (am.active) drawBox(vp, 'crate', am.x, bob, am.y, 0.36, 0.20, 0.26, state.time * 1.8, [1.0, 0.75, 0.28], true, 1.0);
+      for (const dm of st.droppedMags) drawBox(vp, 'actor', dm.x, 0.04, dm.y, 0.30, 0.06, 0.38, 0.5, [1.0, 0.82, 0.32], true, 1.0);
+      for (const doc of st.dossiers) if (!doc.read) drawBox(vp, 'terminal', doc.x + 0.5, bob, doc.y + 0.5, 0.36, 0.46, 0.14, state.time * 1.9, [0.35, 1.0, 0.65], true, 1.0);
+      if (st.neuralHub) drawBox(vp, 'terminal', st.neuralHub.x + 0.5, 0, st.neuralHub.y + 0.5, 0.78, 1.5, 0.78, 0, st.neuralHub.linked ? [0.32, 1.0, 0.72] : [0.28, 0.76, 1.0], true, 1.0);
       if (st.terminal) {
+        const unlocked = !st.neuralHub || st.neuralHub.linked;
         const pulse = 0.78 + 0.22 * Math.sin(state.time * 6.0);
-        drawBox(vp, 'rail', st.terminal.x + 0.5, 0, st.terminal.y + 0.5, 0.82, 1.45, 0.82, 0, [1.0 * pulse, 0.68 * pulse, 0.22], true, 1.0);
+        drawBox(vp, 'terminal', st.terminal.x + 0.5, 0, st.terminal.y + 0.5, 0.86, 1.65, 0.86, 0, unlocked ? [1.0 * pulse, 0.68 * pulse, 0.2] : [0.75, 0.24, 0.24], true, 1.0);
       }
 
+      // Transparent cones, pulses, gunfire flashes, tracers, and cold snow streaks
       gl.depthMask(false);
       for (const g of st.guards) {
         if (g.mode === 'reading' || g.mode === 'stunned') continue;
-        drawCone(vp, g.x, g.y, g.face, p.crouch ? 3.2 : 4.8, 0.48, g.mode === 'investigate' ? [1.0, 0.62, 0.22] : [0.98, 0.32, 0.26], 0.46);
+        const col = g.mode === 'alert' ? [1.0, 0.2, 0.16] : (g.mode === 'investigate' ? [1.0, 0.62, 0.2] : [0.88, 0.26, 0.22]);
+        drawCone(vp, g.x, g.y, g.face, p.crouch ? 3.8 : 5.4, 0.5, col, 0.38);
       }
-      for (const l of st.lights) drawCone(vp, l.x, l.y, l.yaw, p.crouch ? l.range * 0.78 : l.range, l.halfFov, [1.0, 0.9, 0.48], 0.42);
+      for (const l of st.lights) drawCone(vp, l.x, l.y, l.yaw, p.crouch ? l.range * 0.8 : l.range, l.halfFov, [0.95, 0.92, 0.68], 0.36);
       if (st.pulse) {
         const r = Math.max(0.4, (st.pulse.age / st.pulse.maxAge) * st.pulse.radius * 0.7);
-        drawBox(vp, 'cone', st.pulse.x, 0.06, st.pulse.y, r, 0.04, r, 0, [0.45, 1.0, 0.92], false, 0.35 * (1 - st.pulse.age / st.pulse.maxAge));
+        drawBox(vp, 'cone', st.pulse.x, 0.06, st.pulse.y, r, 0.04, r, 0, [0.45, 1.0, 0.92], false, 0.32 * (1 - st.pulse.age / st.pulse.maxAge));
+      }
+      for (const fl of st.flashes) {
+        drawBox(vp, 'actor', fl.x, 0.72, fl.y, 0.36, 0.36, 0.36, state.time * 20, [1.0, 0.88, 0.35], false, 0.85);
+      }
+      for (const b of st.bullets) {
+        const ang = Math.PI * 0.5 - Math.atan2(b.vy, b.vx);
+        const col = b.owner === 'guard' ? [1.0, 0.52, 0.22] : [0.5, 1.0, 0.92];
+        drawBox(vp, 'actor', b.x, 0.72, b.y, 0.08, 0.08, 0.55, ang, col, false, 0.95);
+      }
+      if (st.outdoor) {
+        for (let i = 0; i < 18; i++) {
+          const sx = camX + (((i * 3.7 + state.time * 0.9) % 10) - 5);
+          const sy = 3.8 - ((state.time * 2.4 + i * 0.65) % 3.8);
+          const sz = camZ + (((i * 2.9) % 8) - 4);
+          drawBox(vp, 'actor', sx, sy, sz, 0.04, 0.14, 0.04, 0, [0.78, 0.88, 0.95], false, 0.45);
+        }
       }
       gl.depthMask(true);
 
       for (const g of st.guards) {
-        const reading = g.mode === 'reading', inv = g.mode === 'investigate';
-        drawActor(vp, g.x, g.y, g.face, reading, g.walkPhase, reading ? [0.95, 0.72, 0.35] : (inv ? [0.98, 0.52, 0.34] : [0.56, 0.72, 0.82]), reading ? [1.0, 0.9, 0.35] : [1.0, 0.28, 0.22], g.mode === 'stunned');
+        drawSoldier(vp, g.x, g.y, g.face, g.mode === 'reading', g.walkPhase, false, g.mode, true, g.mark);
       }
-      drawActor(vp, p.x, p.y, p.face, p.crouch, p.walkPhase, [0.34, 0.54, 0.64], [0.98, 0.76, 0.32], false);
+      drawSoldier(vp, p.x, p.y, p.face, p.crouch || p.inHedge, p.walkPhase, true, 'player', p.hasWeapon, '');
     }
 
     return { resize, render, mode: glMode };
