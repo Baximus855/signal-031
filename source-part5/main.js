@@ -23,7 +23,7 @@
 
   const keys = Object.create(null);
   const stick = { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
-  let actionQueued = false, tapQueued = false, fireQueued = false, crouchQueued = false;
+  let actionQueued = false, tapQueued = false, fireQueued = false, crouchQueued = false, peekHeld = false;
 
   function setAudioHint(runningNow) {
     const hint = document.getElementById('audioHint');
@@ -81,7 +81,7 @@
             left: keys.KeyA || keys.ArrowLeft, right: keys.KeyD || keys.ArrowRight,
             up: keys.KeyW || keys.ArrowUp, down: keys.KeyS || keys.ArrowDown,
             moveX: stick.dx, moveY: stick.dy,
-            action: actionQueued, tap: tapQueued, fire: fireQueued, crouchToggle: crouchQueued
+            action: actionQueued, tap: tapQueued, fire: fireQueued, crouchToggle: crouchQueued, peek: peekHeld || keys.ShiftLeft || keys.ShiftRight || keys.KeyQ
           });
           actionQueued = tapQueued = fireQueued = crouchQueued = false;
           audio.handleEvents(state.events);
@@ -220,6 +220,7 @@
       return;
     }
     paused = true;
+    peekHeld = false;
     resetStick();
     renderObjectives(state);
     const m = document.getElementById('objModal');
@@ -237,6 +238,20 @@
   bindAction('tap', () => { tapQueued = true; });
   bindAction('fire', () => { fireQueued = true; });
   bindAction('crouch', () => { crouchQueued = true; });
+  const peekEl = document.getElementById('peek');
+  if (peekEl) {
+    peekEl.addEventListener('pointerdown', (e) => {
+      if (e && e.preventDefault) e.preventDefault();
+      if (e && e.stopPropagation) e.stopPropagation();
+      unlockAudio();
+      peekHeld = true;
+      if (peekEl.setPointerCapture && e && e.pointerId !== undefined) { try { peekEl.setPointerCapture(e.pointerId); } catch (_) {} }
+    });
+    const stopPeek = () => { peekHeld = false; };
+    peekEl.addEventListener('pointerup', stopPeek);
+    peekEl.addEventListener('pointercancel', stopPeek);
+    peekEl.addEventListener('lostpointercapture', stopPeek);
+  }
 
   bindClick('mute', () => {
     const next = !audio.isMuted();
@@ -255,6 +270,7 @@
 
   function startFresh() {
     unlockAudio();
+    peekHeld = false;
     resetStick();
     state = restart(difficulty); accumulator = 0; paused = false;
     lastNow = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
@@ -268,6 +284,7 @@
   }
   function handleAgain() {
     unlockAudio();
+    peekHeld = false;
     resetStick();
     state = state.won ? restart(difficulty) : retryStage(state);
     accumulator = 0; paused = false;

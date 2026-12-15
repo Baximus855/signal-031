@@ -45,7 +45,7 @@ button.lethal{background:linear-gradient(180deg,#7a1c18,#420d0b);border-color:#f
 #codecBar.hidden{display:none}
 #codecFreq{font-size:9.5px;font-weight:700;letter-spacing:.14em;color:#7de2cf;margin-bottom:3px}
 #codecText{font-size:11.5px;line-height:1.35;color:#f2f7fc}
-#caption{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 128px);z-index:19;text-align:center;font-size:11px;line-height:1.3;color:#edf2f7;background:rgba(7,10,14,.88);border:1px solid rgba(182,196,210,.28);border-radius:3px;padding:5px 8px;pointer-events:none}
+#caption{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 160px);z-index:19;text-align:center;font-size:11px;line-height:1.3;color:#edf2f7;background:rgba(7,10,14,.88);border:1px solid rgba(182,196,210,.28);border-radius:3px;padding:5px 8px;pointer-events:none}
 #stick{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:15;width:132px;height:132px;border-radius:50%;background:rgba(12,16,22,.42);border:1.5px solid rgba(196,210,224,.48);pointer-events:none;opacity:.45;transition:opacity .12s linear}
 #stick.leftHand{left:auto;right:18px}
 #stick.active{opacity:.92;transition:none}
@@ -92,6 +92,9 @@ button.lethal{background:linear-gradient(180deg,#7a1c18,#420d0b);border-color:#f
 #braveNote{font-size:10px;color:#f4bf42;margin-bottom:8px;display:none;flex-shrink:0}
 .card .big{width:100%;padding:11px 14px;font-size:13px;letter-spacing:.14em;background:linear-gradient(180deg,#d8e1ea 0%,#98a6b5 100%);border:1px solid #ffffff;color:#080a0d;font-weight:800;text-shadow:0 1px 0 rgba(255,255,255,.4);flex-shrink:0}
 .card .big:active{background:linear-gradient(180deg,#b4c0cc 0%,#7d8a98 100%)}
+
+#actions button.peekBtn{grid-column:1 / -1;padding:7px 6px;font-size:10px;letter-spacing:.12em;background:linear-gradient(180deg,#1a2630,#0e151b);border-color:#88b8c8;color:#dceff5}
+#actions button.peekBtn.active{background:linear-gradient(180deg,#523c12,#2b1f08);border-color:#f6c14b;color:#fff7d6;box-shadow:0 0 12px rgba(246,193,75,.55)}
 </style>
 </head>
 <body>
@@ -123,6 +126,7 @@ button.lethal{background:linear-gradient(180deg,#7a1c18,#420d0b);border-color:#f
 <div id="stick"><div id="knob"></div></div>
 <div id="controls">
   <div id="actions">
+    <button id="peek" class="peekBtn" type="button">HOLD: PEEK</button>
     <button id="act" class="prim">TOSS DECOY</button>
     <button id="tap">TAP METAL</button>
     <button id="fire">FIRE</button>
@@ -692,6 +696,7 @@ button.lethal{background:linear-gradient(180deg,#7a1c18,#420d0b);border-color:#f
         x: st.spawn.x + 0.5, y: st.spawn.y + 0.5, face: st.spawn.face,
         crouch: false, walkPhase: 0, moving: false, inHedge: false,
         draggingGuardId: null,
+        peeking: false, peekAmt: 0, peekX: st.spawn.x + 0.5, peekY: st.spawn.y + 0.5, peekDirX: Math.cos(st.spawn.face), peekDirY: Math.sin(st.spawn.face),
         hp: typeof prev.hp === 'number' ? clamp(prev.hp, 25, 100) : 100,
         maxHp: 100, hurtTimer: 0,
         hasWrench: Boolean(prev.hasWrench), hasWeapon: Boolean(prev.hasWeapon),
@@ -1146,8 +1151,12 @@ button.lethal{background:linear-gradient(180deg,#7a1c18,#420d0b);border-color:#f
       if (Math.hypot(ax, ay) > 0.08) { mx = ax; my = ay; }
     }
     const len = Math.hypot(mx, my);
-    p.moving = len > 0.01;
-    if (p.moving) {
+    p.peeking = Boolean(inp.peek && p.draggingGuardId === null);
+    p.peekAmt = p.peeking ? Math.min(1, (p.peekAmt || 0) + FIXED_DT * 6.5) : Math.max(0, (p.peekAmt || 0) - FIXED_DT * 8.5);
+    p.moving = !p.peeking && len > 0.01;
+    if (p.peeking) {
+      if (len > 0.15) p.face = Math.atan2(my, mx);
+    } else if (p.moving) {
       const mag = Math.min(1, len);
       const nx = mx / len, ny = my / len;
       let spd = (p.draggingGuardId !== null ? PLAYER_SPEED_DRAG : (p.crouch ? PLAYER_SPEED_CROUCH : PLAYER_SPEED_STAND)) * mag;
@@ -1159,6 +1168,25 @@ button.lethal{background:linear-gradient(180deg,#7a1c18,#420d0b);border-color:#f
       p.walkPhase += FIXED_DT * (p.inHedge ? 5.5 : (p.crouch ? 7.5 : 12.5));
     }
     p.inHedge = tileAt(st, Math.floor(p.x), Math.floor(p.y)) === 2;
+    let pdx = Math.cos(p.face), pdy = Math.sin(p.face), leanDist = 0;
+    if (p.peekAmt > 0.01 && !p.inHedge) {
+      const maxLean = 0.58;
+      if (canOccupy(st, p.x + pdx * 0.42, p.y + pdy * 0.42, 0.16)) {
+        leanDist = maxLean * p.peekAmt;
+      } else {
+        const lx = -pdy, ly = pdx, rx = pdy, ry = -pdx;
+        const leftOpen = canOccupy(st, p.x + lx * 0.55, p.y + ly * 0.55, 0.16);
+        const rightOpen = canOccupy(st, p.x + rx * 0.55, p.y + ry * 0.55, 0.16);
+        if (leftOpen && !rightOpen) { pdx = lx; pdy = ly; leanDist = maxLean * p.peekAmt; }
+        else if (rightOpen && !leftOpen) { pdx = rx; pdy = ry; leanDist = maxLean * p.peekAmt; }
+      }
+    }
+    p.peekDirX = pdx; p.peekDirY = pdy;
+    p.peekX = p.x + pdx * leanDist;
+    p.peekY = p.y + pdy * leanDist;
+    const exposedPeek = p.peekAmt > 0.18 && !p.inHedge;
+    const eyeX = exposedPeek ? p.peekX : p.x;
+    const eyeY = exposedPeek ? p.peekY : p.y;
 
     if (p.draggingGuardId !== null) {
       const dragged = st.guards.find(g => g.id === p.draggingGuardId);
@@ -1243,7 +1271,7 @@ button.lethal{background:linear-gradient(180deg,#7a1c18,#420d0b);border-color:#f
       if (blocksBullet(tileAt(st, Math.floor(b.x), Math.floor(b.y)))) continue;
 
       if (b.owner === 'guard') {
-        if (dist2D(b.x, b.y, p.x, p.y) <= 0.44) {
+        if (dist2D(b.x, b.y, p.x, p.y) <= 0.44 || (exposedPeek && dist2D(b.x, b.y, eyeX, eyeY) <= 0.36)) {
           p.hp = clamp(p.hp - cfg.guardDamage, 0, p.maxHp);
           p.hurtTimer = 0.28;
           events.push({ type: 'player_hit', hp: p.hp });
@@ -1328,11 +1356,20 @@ button.lethal{background:linear-gradient(180deg,#7a1c18,#420d0b);border-color:#f
         if (g.mode === 'reading') continue;
       }
 
-      const dPlayer = dist2D(g.x, g.y, p.x, p.y);
-      const toPlayer = Math.atan2(p.y - g.y, p.x - g.x);
+      const dBody = dist2D(g.x, g.y, p.x, p.y);
+      const toBody = Math.atan2(p.y - g.y, p.x - g.x);
       const visRange = p.inHedge ? (sweepingHedges ? 4.4 : 1.05) : (p.crouch ? cfg.visCrouch : cfg.visStand);
       const fov = g.mode === 'alert' ? 1.25 : 0.54;
-      const seesPlayer = dPlayer <= visRange && Math.abs(wrapAngle(toPlayer - g.face)) <= fov && hasClearLos(st, g.x, g.y, p.x, p.y);
+      let seesPlayer = dBody <= visRange && Math.abs(wrapAngle(toBody - g.face)) <= fov && hasClearLos(st, g.x, g.y, p.x, p.y);
+      let dPlayer = dBody, toPlayer = toBody;
+      if (!seesPlayer && exposedPeek) {
+        const dHead = dist2D(g.x, g.y, eyeX, eyeY);
+        const toHead = Math.atan2(eyeY - g.y, eyeX - g.x);
+        const peekVis = cfg.id === 'realistic' ? cfg.visStand : Math.max(cfg.visCrouch + 0.8, cfg.visStand * 0.9);
+        if (dHead <= peekVis && Math.abs(wrapAngle(toHead - g.face)) <= fov && hasClearLos(st, g.x, g.y, eyeX, eyeY)) {
+          seesPlayer = true; dPlayer = dHead; toPlayer = toHead;
+        }
+      }
 
       if (seesPlayer) {
         anySpotted = true;
@@ -1381,12 +1418,11 @@ button.lethal{background:linear-gradient(180deg,#7a1c18,#420d0b);border-color:#f
     for (const l of st.lights) {
       if (p.inHedge && !sweepingHedges) continue;
       const eff = p.crouch ? l.range * 0.8 : l.range;
-      if (dist2D(l.x, l.y, p.x, p.y) <= eff) {
-        const ang = Math.abs(wrapAngle(Math.atan2(p.y - l.y, p.x - l.x) - l.yaw));
-        if (ang <= l.halfFov && hasClearLos(st, l.x, l.y, p.x, p.y)) {
-          anySpotted = true;
-          triggerAlert(state, p.x, p.y, events, false);
-        }
+      const hitFeet = dist2D(l.x, l.y, p.x, p.y) <= eff && Math.abs(wrapAngle(Math.atan2(p.y - l.y, p.x - l.x) - l.yaw)) <= l.halfFov && hasClearLos(st, l.x, l.y, p.x, p.y);
+      const hitHead = exposedPeek && dist2D(l.x, l.y, eyeX, eyeY) <= l.range && Math.abs(wrapAngle(Math.atan2(eyeY - l.y, eyeX - l.x) - l.yaw)) <= l.halfFov && hasClearLos(st, l.x, l.y, eyeX, eyeY);
+      if (hitFeet || hitHead) {
+        anySpotted = true;
+        triggerAlert(state, hitHead ? eyeX : p.x, hitHead ? eyeY : p.y, events, false);
       }
     }
 
@@ -1686,7 +1722,7 @@ void main() {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
-    let viewW = 360, viewH = 640, camX = 10.5, camZ = 12.5, lastStage = -1, lastRunId = -1;
+    let viewW = 360, viewH = 640, camX = 10.5, camZ = 12.5, lastStage = -1, lastRunId = -1, lastCamBack = 4.3, lastCamHigh = 5.4;
     let wallScale = null;
 
     function resetCutaway(st) {
@@ -1729,7 +1765,8 @@ void main() {
       drawBox(vp, 'hedge', cx, 0.12, cz, 0.48, 0.54, 0.48, 0.75, [0.9, 1.04, 0.92], true, 1.0);
     }
 
-    function drawSoldier(vp, x, z, face, crouch, walkPhase, isPlayer, mode, hasWeapon, mark, inHedge, bodyHidden, timeNow) {
+    function drawSoldier(vp, x, z, face, crouch, walkPhase, isPlayer, mode, hasWeapon, mark, inHedge, bodyHidden, timeNow, leanX, leanZ) {
+      const lx = leanX || 0, lz = leanZ || 0;
       const rotY = Math.PI * 0.5 - face;
       const fx = Math.cos(face), fz = Math.sin(face);
       const rx = -fz, rz = fx;
@@ -1764,8 +1801,8 @@ void main() {
 
       drawBox(vp, 'actor', x + rx * 0.11 + fx * stride, 0, z + rz * 0.11 + fz * stride, 0.15, legH, 0.17, rotY, boot, true, 1.0);
       drawBox(vp, 'actor', x - rx * 0.11 - fx * stride, 0, z - rz * 0.11 - fz * stride, 0.15, legH, 0.17, rotY, boot, true, 1.0);
-      drawBox(vp, 'actor', x, legH, z, 0.42, torsoH, 0.24, rotY, suit, true, 1.0);
-      drawBox(vp, 'actor', x, legH + torsoH * 0.15, z, 0.46, torsoH * 0.65, 0.28, rotY, vest, true, 1.0);
+      drawBox(vp, 'actor', x + lx * 0.6, legH, z + lz * 0.6, 0.42, torsoH, 0.24, rotY, suit, true, 1.0);
+      drawBox(vp, 'actor', x + lx * 0.6, legH + torsoH * 0.15, z + lz * 0.6, 0.46, torsoH * 0.65, 0.28, rotY, vest, true, 1.0);
       const armY = legH + torsoH * 0.35;
       drawBox(vp, 'actor', x + rx * 0.27 - fx * stride * 0.5, armY, z + rz * 0.27 - fz * stride * 0.5, 0.12, torsoH * 0.62, 0.13, rotY, suit, true, 1.0);
       drawBox(vp, 'actor', x - rx * 0.27 + fx * 0.12, armY + 0.04, z - rz * 0.27 + fz * 0.12, 0.12, torsoH * 0.56, 0.15, rotY, suit, true, 1.0);
@@ -1775,9 +1812,9 @@ void main() {
       }
       const hy = legH + torsoH;
       if (isPlayer) {
-        drawBox(vp, 'actor', x, hy, z, 0.23, headH, 0.23, rotY, [0.86, 0.70, 0.58], true, 1.0);
-        drawBox(vp, 'actor', x, hy + headH * 0.68, z, 0.25, headH * 0.42, 0.25, rotY, [0.20, 0.16, 0.13], true, 1.0);
-        drawBox(vp, 'actor', x, hy + headH * 0.52, z, 0.26, 0.06, 0.26, rotY, [0.76, 0.82, 0.88], true, 1.0);
+        drawBox(vp, 'actor', x + lx, hy, z + lz, 0.23, headH, 0.23, rotY, [0.86, 0.70, 0.58], true, 1.0);
+        drawBox(vp, 'actor', x + lx, hy + headH * 0.68, z + lz, 0.25, headH * 0.42, 0.25, rotY, [0.20, 0.16, 0.13], true, 1.0);
+        drawBox(vp, 'actor', x + lx, hy + headH * 0.52, z + lz, 0.26, 0.06, 0.26, rotY, [0.76, 0.82, 0.88], true, 1.0);
       } else {
         drawBox(vp, 'actor', x, hy, z, 0.24, headH, 0.24, rotY, [0.26, 0.30, 0.32], true, 1.0);
         const visCol = mode === 'alert' ? [1.0, 0.22, 0.16] : (mode === 'investigate' || mode === 'reading' ? [1.0, 0.78, 0.24] : [0.76, 0.24, 0.2]);
@@ -1810,10 +1847,13 @@ void main() {
     function render(state) {
       const st = state.stage, p = st.player;
       if (lastStage !== st.index || lastRunId !== state.runId || !wallScale) { camX = p.x; camZ = p.y; lastStage = st.index; lastRunId = state.runId; resetCutaway(st); }
-      const leadX = p.x + Math.cos(p.face) * 0.55;
-      const leadZ = p.y + Math.sin(p.face) * 0.45;
-      camX = lerp(camX, leadX, 0.15);
-      camZ = lerp(camZ, leadZ, 0.15);
+      const pk = p.peekAmt || 0;
+      const pdx = typeof p.peekDirX === 'number' ? p.peekDirX : Math.cos(p.face);
+      const pdy = typeof p.peekDirY === 'number' ? p.peekDirY : Math.sin(p.face);
+      const leadX = p.x + Math.cos(p.face) * 0.55 + pdx * (pk * 2.5);
+      const leadZ = p.y + Math.sin(p.face) * 0.45 + pdy * (pk * 2.5);
+      camX = lerp(camX, leadX, pk > 0.05 ? 0.18 : 0.15);
+      camZ = lerp(camZ, leadZ, pk > 0.05 ? 0.18 : 0.15);
 
       const fogR = st.outdoor ? 0.038 : 0.025;
       const fogG = st.outdoor ? 0.068 : 0.045;
@@ -1821,19 +1861,20 @@ void main() {
       gl.clearColor(fogR, fogG, fogB, 1.0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.uniform3f(uFogColor, fogR, fogG, fogB);
-      gl.uniform1f(uFogNear, 7.5);
-      gl.uniform1f(uFogFar, 18.5);
+      gl.uniform1f(uFogNear, 7.5 + pk * 2.2);
+      gl.uniform1f(uFogFar, 18.5 + pk * 4.5);
 
       const aspect = viewW / Math.max(1, viewH);
-      const camBack = aspect < 0.85 ? 4.3 : 3.8;
-      const camHigh = aspect < 0.85 ? 5.4 : 4.6;
+      const camBack = (aspect < 0.85 ? 4.3 : 3.8) + pk * 1.15;
+      const camHigh = (aspect < 0.85 ? 5.4 : 4.6) + pk * 1.35;
+      lastCamBack = camBack; lastCamHigh = camHigh;
       const eye = [camX, camHigh, camZ + camBack];
       const target = [camX, 0.42, camZ - 0.65];
       const vp = mat4Multiply(mat4Perspective(0.82, aspect, 0.2, 32.0), mat4LookAt(eye, target, [0, 1, 0]));
 
       bind(boxBuf);
-      const minX = Math.max(0, Math.floor(camX - 9)), maxX = Math.min(st.w - 1, Math.ceil(camX + 9));
-      const minY = Math.max(0, Math.floor(camZ - 10)), maxY = Math.min(st.h - 1, Math.ceil(camZ + 7));
+      const minX = Math.max(0, Math.floor(camX - 11)), maxX = Math.min(st.w - 1, Math.ceil(camX + 11));
+      const minY = Math.max(0, Math.floor(camZ - 12)), maxY = Math.min(st.h - 1, Math.ceil(camZ + 9));
 
       for (let y = minY; y <= maxY; y++) {
         for (let x = minX; x <= maxX; x++) {
@@ -1924,10 +1965,10 @@ void main() {
       for (const g of st.guards) {
         drawSoldier(vp, g.x, g.y, g.face, g.mode === 'reading', g.walkPhase, false, g.mode, true, g.mark, false, g.bodyHidden, state.time);
       }
-      drawSoldier(vp, p.x, p.y, p.face, p.crouch || p.inHedge, p.walkPhase, true, 'player', p.hasWeapon, '', p.inHedge, false, state.time);
+      drawSoldier(vp, p.x, p.y, p.face, p.crouch || p.inHedge, p.walkPhase, true, 'player', p.hasWeapon, '', p.inHedge, false, state.time, (p.peekX || p.x) - p.x, (p.peekY || p.y) - p.y);
     }
 
-    return { resize, render, mode: glMode, getCam: () => ({ x: camX, z: camZ }), getCutaway: (x, y) => (wallScale && wallScale[y] ? wallScale[y][x] : 1.0) };
+    return { resize, render, mode: glMode, getCam: () => ({ x: camX, z: camZ, back: lastCamBack, high: lastCamHigh }), getCutaway: (x, y) => (wallScale && wallScale[y] ? wallScale[y][x] : 1.0) };
   }
 
   const api = { createRenderer };
@@ -2009,6 +2050,7 @@ void main() {
     const caption = document.getElementById('caption');
     const actBtn = document.getElementById('act');
     const crouchBtn = document.getElementById('crouch');
+    const peekBtn = document.getElementById('peek');
     const flash = document.getElementById('damageFlash');
     const braveNote = document.getElementById('braveNote');
     const codecBar = document.getElementById('codecBar');
@@ -2039,8 +2081,8 @@ void main() {
     if (flash) flash.style.opacity = p.hurtTimer > 0 ? String(Math.min(1, p.hurtTimer * 4)) : '0';
 
     const sweeping = state.hedgeSweepTimer > 0;
-    let badgeText = p.draggingGuardId !== null ? 'DRAGGING BODY' : (p.inHedge ? (sweeping ? 'HEDGE SWEPT!' : 'HIDDEN [HEDGE]') : 'INFILTRATION');
-    let badgeCls = p.inHedge && !sweeping ? 'hiddenCover' : (sweeping ? 'alert' : '');
+    let badgeText = p.draggingGuardId !== null ? 'DRAGGING BODY' : (p.peeking ? (p.inHedge ? 'PEEKING [HEDGE]' : 'PEEKING [EXPOSED]') : (p.inHedge ? (sweeping ? 'HEDGE SWEPT!' : 'HIDDEN [HEDGE]') : 'INFILTRATION'));
+    let badgeCls = p.peeking ? (p.inHedge ? 'hiddenCover' : 'caution') : (p.inHedge && !sweeping ? 'hiddenCover' : (sweeping ? 'alert' : ''));
     let radCls = '';
     if (state.alertPhase === 'ALERT') {
       badgeText = `${sweeping ? 'SWEEP' : 'ALERT'} ${state.alertTimer.toFixed(1)}`;
@@ -2060,6 +2102,7 @@ void main() {
     }
     if (caption) caption.textContent = st.caption || '';
     if (crouchBtn) crouchBtn.textContent = p.crouch ? 'STAND' : 'CROUCH';
+    if (peekBtn) peekBtn.classList.toggle('active', Boolean(p.peeking));
 
     if (actBtn && S.sim && typeof S.sim.getNearbyPrompt === 'function') {
       const pr = S.sim.getNearbyPrompt(state);
@@ -2405,7 +2448,7 @@ void main() {
 
   const keys = Object.create(null);
   const stick = { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
-  let actionQueued = false, tapQueued = false, fireQueued = false, crouchQueued = false;
+  let actionQueued = false, tapQueued = false, fireQueued = false, crouchQueued = false, peekHeld = false;
 
   function setAudioHint(runningNow) {
     const hint = document.getElementById('audioHint');
@@ -2463,7 +2506,7 @@ void main() {
             left: keys.KeyA || keys.ArrowLeft, right: keys.KeyD || keys.ArrowRight,
             up: keys.KeyW || keys.ArrowUp, down: keys.KeyS || keys.ArrowDown,
             moveX: stick.dx, moveY: stick.dy,
-            action: actionQueued, tap: tapQueued, fire: fireQueued, crouchToggle: crouchQueued
+            action: actionQueued, tap: tapQueued, fire: fireQueued, crouchToggle: crouchQueued, peek: peekHeld || keys.ShiftLeft || keys.ShiftRight || keys.KeyQ
           });
           actionQueued = tapQueued = fireQueued = crouchQueued = false;
           audio.handleEvents(state.events);
@@ -2602,6 +2645,7 @@ void main() {
       return;
     }
     paused = true;
+    peekHeld = false;
     resetStick();
     renderObjectives(state);
     const m = document.getElementById('objModal');
@@ -2619,6 +2663,20 @@ void main() {
   bindAction('tap', () => { tapQueued = true; });
   bindAction('fire', () => { fireQueued = true; });
   bindAction('crouch', () => { crouchQueued = true; });
+  const peekEl = document.getElementById('peek');
+  if (peekEl) {
+    peekEl.addEventListener('pointerdown', (e) => {
+      if (e && e.preventDefault) e.preventDefault();
+      if (e && e.stopPropagation) e.stopPropagation();
+      unlockAudio();
+      peekHeld = true;
+      if (peekEl.setPointerCapture && e && e.pointerId !== undefined) { try { peekEl.setPointerCapture(e.pointerId); } catch (_) {} }
+    });
+    const stopPeek = () => { peekHeld = false; };
+    peekEl.addEventListener('pointerup', stopPeek);
+    peekEl.addEventListener('pointercancel', stopPeek);
+    peekEl.addEventListener('lostpointercapture', stopPeek);
+  }
 
   bindClick('mute', () => {
     const next = !audio.isMuted();
@@ -2637,6 +2695,7 @@ void main() {
 
   function startFresh() {
     unlockAudio();
+    peekHeld = false;
     resetStick();
     state = restart(difficulty); accumulator = 0; paused = false;
     lastNow = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
@@ -2650,6 +2709,7 @@ void main() {
   }
   function handleAgain() {
     unlockAudio();
+    peekHeld = false;
     resetStick();
     state = state.won ? restart(difficulty) : retryStage(state);
     accumulator = 0; paused = false;

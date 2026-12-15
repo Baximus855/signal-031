@@ -254,7 +254,7 @@ void main() {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
-    let viewW = 360, viewH = 640, camX = 10.5, camZ = 12.5, lastStage = -1, lastRunId = -1;
+    let viewW = 360, viewH = 640, camX = 10.5, camZ = 12.5, lastStage = -1, lastRunId = -1, lastCamBack = 4.3, lastCamHigh = 5.4;
     let wallScale = null;
 
     function resetCutaway(st) {
@@ -297,7 +297,8 @@ void main() {
       drawBox(vp, 'hedge', cx, 0.12, cz, 0.48, 0.54, 0.48, 0.75, [0.9, 1.04, 0.92], true, 1.0);
     }
 
-    function drawSoldier(vp, x, z, face, crouch, walkPhase, isPlayer, mode, hasWeapon, mark, inHedge, bodyHidden, timeNow) {
+    function drawSoldier(vp, x, z, face, crouch, walkPhase, isPlayer, mode, hasWeapon, mark, inHedge, bodyHidden, timeNow, leanX, leanZ) {
+      const lx = leanX || 0, lz = leanZ || 0;
       const rotY = Math.PI * 0.5 - face;
       const fx = Math.cos(face), fz = Math.sin(face);
       const rx = -fz, rz = fx;
@@ -332,8 +333,8 @@ void main() {
 
       drawBox(vp, 'actor', x + rx * 0.11 + fx * stride, 0, z + rz * 0.11 + fz * stride, 0.15, legH, 0.17, rotY, boot, true, 1.0);
       drawBox(vp, 'actor', x - rx * 0.11 - fx * stride, 0, z - rz * 0.11 - fz * stride, 0.15, legH, 0.17, rotY, boot, true, 1.0);
-      drawBox(vp, 'actor', x, legH, z, 0.42, torsoH, 0.24, rotY, suit, true, 1.0);
-      drawBox(vp, 'actor', x, legH + torsoH * 0.15, z, 0.46, torsoH * 0.65, 0.28, rotY, vest, true, 1.0);
+      drawBox(vp, 'actor', x + lx * 0.6, legH, z + lz * 0.6, 0.42, torsoH, 0.24, rotY, suit, true, 1.0);
+      drawBox(vp, 'actor', x + lx * 0.6, legH + torsoH * 0.15, z + lz * 0.6, 0.46, torsoH * 0.65, 0.28, rotY, vest, true, 1.0);
       const armY = legH + torsoH * 0.35;
       drawBox(vp, 'actor', x + rx * 0.27 - fx * stride * 0.5, armY, z + rz * 0.27 - fz * stride * 0.5, 0.12, torsoH * 0.62, 0.13, rotY, suit, true, 1.0);
       drawBox(vp, 'actor', x - rx * 0.27 + fx * 0.12, armY + 0.04, z - rz * 0.27 + fz * 0.12, 0.12, torsoH * 0.56, 0.15, rotY, suit, true, 1.0);
@@ -343,9 +344,9 @@ void main() {
       }
       const hy = legH + torsoH;
       if (isPlayer) {
-        drawBox(vp, 'actor', x, hy, z, 0.23, headH, 0.23, rotY, [0.86, 0.70, 0.58], true, 1.0);
-        drawBox(vp, 'actor', x, hy + headH * 0.68, z, 0.25, headH * 0.42, 0.25, rotY, [0.20, 0.16, 0.13], true, 1.0);
-        drawBox(vp, 'actor', x, hy + headH * 0.52, z, 0.26, 0.06, 0.26, rotY, [0.76, 0.82, 0.88], true, 1.0);
+        drawBox(vp, 'actor', x + lx, hy, z + lz, 0.23, headH, 0.23, rotY, [0.86, 0.70, 0.58], true, 1.0);
+        drawBox(vp, 'actor', x + lx, hy + headH * 0.68, z + lz, 0.25, headH * 0.42, 0.25, rotY, [0.20, 0.16, 0.13], true, 1.0);
+        drawBox(vp, 'actor', x + lx, hy + headH * 0.52, z + lz, 0.26, 0.06, 0.26, rotY, [0.76, 0.82, 0.88], true, 1.0);
       } else {
         drawBox(vp, 'actor', x, hy, z, 0.24, headH, 0.24, rotY, [0.26, 0.30, 0.32], true, 1.0);
         const visCol = mode === 'alert' ? [1.0, 0.22, 0.16] : (mode === 'investigate' || mode === 'reading' ? [1.0, 0.78, 0.24] : [0.76, 0.24, 0.2]);
@@ -378,10 +379,13 @@ void main() {
     function render(state) {
       const st = state.stage, p = st.player;
       if (lastStage !== st.index || lastRunId !== state.runId || !wallScale) { camX = p.x; camZ = p.y; lastStage = st.index; lastRunId = state.runId; resetCutaway(st); }
-      const leadX = p.x + Math.cos(p.face) * 0.55;
-      const leadZ = p.y + Math.sin(p.face) * 0.45;
-      camX = lerp(camX, leadX, 0.15);
-      camZ = lerp(camZ, leadZ, 0.15);
+      const pk = p.peekAmt || 0;
+      const pdx = typeof p.peekDirX === 'number' ? p.peekDirX : Math.cos(p.face);
+      const pdy = typeof p.peekDirY === 'number' ? p.peekDirY : Math.sin(p.face);
+      const leadX = p.x + Math.cos(p.face) * 0.55 + pdx * (pk * 2.5);
+      const leadZ = p.y + Math.sin(p.face) * 0.45 + pdy * (pk * 2.5);
+      camX = lerp(camX, leadX, pk > 0.05 ? 0.18 : 0.15);
+      camZ = lerp(camZ, leadZ, pk > 0.05 ? 0.18 : 0.15);
 
       const fogR = st.outdoor ? 0.038 : 0.025;
       const fogG = st.outdoor ? 0.068 : 0.045;
@@ -389,19 +393,20 @@ void main() {
       gl.clearColor(fogR, fogG, fogB, 1.0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.uniform3f(uFogColor, fogR, fogG, fogB);
-      gl.uniform1f(uFogNear, 7.5);
-      gl.uniform1f(uFogFar, 18.5);
+      gl.uniform1f(uFogNear, 7.5 + pk * 2.2);
+      gl.uniform1f(uFogFar, 18.5 + pk * 4.5);
 
       const aspect = viewW / Math.max(1, viewH);
-      const camBack = aspect < 0.85 ? 4.3 : 3.8;
-      const camHigh = aspect < 0.85 ? 5.4 : 4.6;
+      const camBack = (aspect < 0.85 ? 4.3 : 3.8) + pk * 1.15;
+      const camHigh = (aspect < 0.85 ? 5.4 : 4.6) + pk * 1.35;
+      lastCamBack = camBack; lastCamHigh = camHigh;
       const eye = [camX, camHigh, camZ + camBack];
       const target = [camX, 0.42, camZ - 0.65];
       const vp = mat4Multiply(mat4Perspective(0.82, aspect, 0.2, 32.0), mat4LookAt(eye, target, [0, 1, 0]));
 
       bind(boxBuf);
-      const minX = Math.max(0, Math.floor(camX - 9)), maxX = Math.min(st.w - 1, Math.ceil(camX + 9));
-      const minY = Math.max(0, Math.floor(camZ - 10)), maxY = Math.min(st.h - 1, Math.ceil(camZ + 7));
+      const minX = Math.max(0, Math.floor(camX - 11)), maxX = Math.min(st.w - 1, Math.ceil(camX + 11));
+      const minY = Math.max(0, Math.floor(camZ - 12)), maxY = Math.min(st.h - 1, Math.ceil(camZ + 9));
 
       for (let y = minY; y <= maxY; y++) {
         for (let x = minX; x <= maxX; x++) {
@@ -492,10 +497,10 @@ void main() {
       for (const g of st.guards) {
         drawSoldier(vp, g.x, g.y, g.face, g.mode === 'reading', g.walkPhase, false, g.mode, true, g.mark, false, g.bodyHidden, state.time);
       }
-      drawSoldier(vp, p.x, p.y, p.face, p.crouch || p.inHedge, p.walkPhase, true, 'player', p.hasWeapon, '', p.inHedge, false, state.time);
+      drawSoldier(vp, p.x, p.y, p.face, p.crouch || p.inHedge, p.walkPhase, true, 'player', p.hasWeapon, '', p.inHedge, false, state.time, (p.peekX || p.x) - p.x, (p.peekY || p.y) - p.y);
     }
 
-    return { resize, render, mode: glMode, getCam: () => ({ x: camX, z: camZ }), getCutaway: (x, y) => (wallScale && wallScale[y] ? wallScale[y][x] : 1.0) };
+    return { resize, render, mode: glMode, getCam: () => ({ x: camX, z: camZ, back: lastCamBack, high: lastCamHigh }), getCutaway: (x, y) => (wallScale && wallScale[y] ? wallScale[y][x] : 1.0) };
   }
 
   const api = { createRenderer };

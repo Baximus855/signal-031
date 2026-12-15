@@ -71,6 +71,7 @@
     const caption = document.getElementById('caption');
     const actBtn = document.getElementById('act');
     const crouchBtn = document.getElementById('crouch');
+    const peekBtn = document.getElementById('peek');
     const flash = document.getElementById('damageFlash');
     const braveNote = document.getElementById('braveNote');
     const codecBar = document.getElementById('codecBar');
@@ -101,8 +102,8 @@
     if (flash) flash.style.opacity = p.hurtTimer > 0 ? String(Math.min(1, p.hurtTimer * 4)) : '0';
 
     const sweeping = state.hedgeSweepTimer > 0;
-    let badgeText = p.draggingGuardId !== null ? 'DRAGGING BODY' : (p.inHedge ? (sweeping ? 'HEDGE SWEPT!' : 'HIDDEN [HEDGE]') : 'INFILTRATION');
-    let badgeCls = p.inHedge && !sweeping ? 'hiddenCover' : (sweeping ? 'alert' : '');
+    let badgeText = p.draggingGuardId !== null ? 'DRAGGING BODY' : (p.peeking ? (p.inHedge ? 'PEEKING [HEDGE]' : 'PEEKING [EXPOSED]') : (p.inHedge ? (sweeping ? 'HEDGE SWEPT!' : 'HIDDEN [HEDGE]') : 'INFILTRATION'));
+    let badgeCls = p.peeking ? (p.inHedge ? 'hiddenCover' : 'caution') : (p.inHedge && !sweeping ? 'hiddenCover' : (sweeping ? 'alert' : ''));
     let radCls = '';
     if (state.alertPhase === 'ALERT') {
       badgeText = `${sweeping ? 'SWEEP' : 'ALERT'} ${state.alertTimer.toFixed(1)}`;
@@ -122,6 +123,7 @@
     }
     if (caption) caption.textContent = st.caption || '';
     if (crouchBtn) crouchBtn.textContent = p.crouch ? 'STAND' : 'CROUCH';
+    if (peekBtn) peekBtn.classList.toggle('active', Boolean(p.peeking));
 
     if (actBtn && S.sim && typeof S.sim.getNearbyPrompt === 'function') {
       const pr = S.sim.getNearbyPrompt(state);

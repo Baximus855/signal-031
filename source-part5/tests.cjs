@@ -68,7 +68,7 @@ const mockGl = {
 };
 const mock2d = { fillRect: () => {}, beginPath: () => {}, moveTo: () => {}, arc: () => {}, closePath: () => {}, fill: () => {}, fillText: () => {} };
 const els = {};
-const ids = ['gl','radar','stageTag','diffTag','modeTag','mute','hand','restart','objBtn','hpFill','hpVal','alertBadge','gearBar','radarWrap','codecBar','codecFreq','codecText','caption','controls','touchPad','stick','knob','act','tap','fire','crouch','title','tabBrief','tabObj','paneBrief','paneObj','titleObjList','diffEasy','diffReal','diffDesc','objModal','liveObjList','closeObj','start','end','endKicker','endTitle','endText','again','damageFlash','braveNote','audioHint'];
+const ids = ['gl','radar','stageTag','diffTag','modeTag','mute','hand','restart','objBtn','hpFill','hpVal','alertBadge','gearBar','radarWrap','codecBar','codecFreq','codecText','caption','controls','touchPad','stick','knob','act','tap','fire','crouch','peek','title','tabBrief','tabObj','paneBrief','paneObj','titleObjList','diffEasy','diffReal','diffDesc','objModal','liveObjList','closeObj','start','end','endKicker','endTitle','endText','again','damageFlash','braveNote','audioHint'];
 for (const id of ids) {
   const initHidden = id === 'end' || id === 'objModal' || id === 'codecBar';
   const initActive = id === 'tabBrief' || id === 'paneBrief' || id === 'diffEasy';
@@ -115,4 +115,33 @@ stLive.lost = true;
 els.again.click();
 assert.ok(ctx.S031.main.getRenderer().getCam().z > 11.5, 'RETRY STAGE must snap camera straight to spawn');
 assert.strictEqual(ctx.S031.main.getState().difficulty, 'realistic', 'RETRY STAGE must keep selected difficulty');
+
+// Peek lean, camera zoom-out, and corner head exposure tests
+const sPeek = sim.createState(0, null, 'realistic');
+sPeek.stage.lights = [];
+sPeek.stage.guards[1].x = 19.5; sPeek.stage.guards[1].y = 1.5;
+sPeek.stage.guards[2].x = 19.5; sPeek.stage.guards[2].y = 1.5;
+sPeek.stage.guards[0].x = 7.5; sPeek.stage.guards[0].y = 6.5; sPeek.stage.guards[0].face = Math.PI; sPeek.stage.guards[0].waypoints = [{ x: 7.5, y: 6.5 }];
+sPeek.stage.player.x = 5.6; sPeek.stage.player.y = 5.6; sPeek.stage.player.face = Math.PI * 0.5;
+for (let i = 0; i < 6; i++) sim.step(sPeek, {});
+assert.strictEqual(sPeek.alertPhase, 'CLEAR', 'Tucked behind corner wall must stay hidden');
+const pinnedY = sPeek.stage.player.y;
+for (let i = 0; i < 12; i++) sim.step(sPeek, { peek: true, down: true });
+assert.strictEqual(sPeek.stage.player.y, pinnedY, 'Feet must stay pinned while peeking');
+assert.ok(sPeek.stage.player.peekY > pinnedY + 0.4, 'Head must lean forward past corner');
+assert.strictEqual(sPeek.alertPhase, 'ALERT', 'Leaning head into guard red beam must get spotted');
+
+const sHedgePeek = sim.createState(0, null, 'realistic');
+sHedgePeek.stage.player.x = 2.5; sHedgePeek.stage.player.y = 10.5; sHedgePeek.stage.player.face = 0;
+sHedgePeek.stage.guards[0].x = 4.5; sHedgePeek.stage.guards[0].y = 10.5; sHedgePeek.stage.guards[0].face = Math.PI; sHedgePeek.stage.guards[0].waypoints = [{ x: 4.5, y: 10.5 }];
+for (let i = 0; i < 10; i++) sim.step(sHedgePeek, { peek: true });
+assert.strictEqual(sHedgePeek.alertPhase, 'CLEAR', 'Hedge peek must not break foliage cover');
+
+const camBefore = ctx.S031.main.getRenderer().getCam().high;
+els.peek.fire('pointerdown', { pointerId: 9, preventDefault: () => {}, stopPropagation: () => {} });
+for (let k = 1; k <= 8; k++) ctx.S031.main.frame(1100 + k * 40);
+assert.ok(ctx.S031.main.getRenderer().getCam().high > camBefore + 0.8, 'Holding PEEK must zoom camera out');
+els.peek.fire('pointerup', { pointerId: 9 });
+console.log('PEEK TESTS PASSED');
+
 console.log('ALL TESTS PASSED - Vesper Codec, Easy/Realistic, Dual-Thumb Toss Decoy, Retry Camera Snap, GL1 drawCalls:', drawCalls);

@@ -35,7 +35,7 @@ button.lethal{background:linear-gradient(180deg,#7a1c18,#420d0b);border-color:#f
 #codecBar.hidden{display:none}
 #codecFreq{font-size:9.5px;font-weight:700;letter-spacing:.14em;color:#7de2cf;margin-bottom:3px}
 #codecText{font-size:11.5px;line-height:1.35;color:#f2f7fc}
-#caption{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 128px);z-index:19;text-align:center;font-size:11px;line-height:1.3;color:#edf2f7;background:rgba(7,10,14,.88);border:1px solid rgba(182,196,210,.28);border-radius:3px;padding:5px 8px;pointer-events:none}
+#caption{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 160px);z-index:19;text-align:center;font-size:11px;line-height:1.3;color:#edf2f7;background:rgba(7,10,14,.88);border:1px solid rgba(182,196,210,.28);border-radius:3px;padding:5px 8px;pointer-events:none}
 #stick{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:15;width:132px;height:132px;border-radius:50%;background:rgba(12,16,22,.42);border:1.5px solid rgba(196,210,224,.48);pointer-events:none;opacity:.45;transition:opacity .12s linear}
 #stick.leftHand{left:auto;right:18px}
 #stick.active{opacity:.92;transition:none}
@@ -82,3 +82,6 @@ button.lethal{background:linear-gradient(180deg,#7a1c18,#420d0b);border-color:#f
 #braveNote{font-size:10px;color:#f4bf42;margin-bottom:8px;display:none;flex-shrink:0}
 .card .big{width:100%;padding:11px 14px;font-size:13px;letter-spacing:.14em;background:linear-gradient(180deg,#d8e1ea 0%,#98a6b5 100%);border:1px solid #ffffff;color:#080a0d;font-weight:800;text-shadow:0 1px 0 rgba(255,255,255,.4);flex-shrink:0}
 .card .big:active{background:linear-gradient(180deg,#b4c0cc 0%,#7d8a98 100%)}
+
+#actions button.peekBtn{grid-column:1 / -1;padding:7px 6px;font-size:10px;letter-spacing:.12em;background:linear-gradient(180deg,#1a2630,#0e151b);border-color:#88b8c8;color:#dceff5}
+#actions button.peekBtn.active{background:linear-gradient(180deg,#523c12,#2b1f08);border-color:#f6c14b;color:#fff7d6;box-shadow:0 0 12px rgba(246,193,75,.55)}

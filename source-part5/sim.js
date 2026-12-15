@@ -147,6 +147,7 @@
         x: st.spawn.x + 0.5, y: st.spawn.y + 0.5, face: st.spawn.face,
         crouch: false, walkPhase: 0, moving: false, inHedge: false,
         draggingGuardId: null,
+        peeking: false, peekAmt: 0, peekX: st.spawn.x + 0.5, peekY: st.spawn.y + 0.5, peekDirX: Math.cos(st.spawn.face), peekDirY: Math.sin(st.spawn.face),
         hp: typeof prev.hp === 'number' ? clamp(prev.hp, 25, 100) : 100,
         maxHp: 100, hurtTimer: 0,
         hasWrench: Boolean(prev.hasWrench), hasWeapon: Boolean(prev.hasWeapon),
@@ -601,8 +602,12 @@
       if (Math.hypot(ax, ay) > 0.08) { mx = ax; my = ay; }
     }
     const len = Math.hypot(mx, my);
-    p.moving = len > 0.01;
-    if (p.moving) {
+    p.peeking = Boolean(inp.peek && p.draggingGuardId === null);
+    p.peekAmt = p.peeking ? Math.min(1, (p.peekAmt || 0) + FIXED_DT * 6.5) : Math.max(0, (p.peekAmt || 0) - FIXED_DT * 8.5);
+    p.moving = !p.peeking && len > 0.01;
+    if (p.peeking) {
+      if (len > 0.15) p.face = Math.atan2(my, mx);
+    } else if (p.moving) {
       const mag = Math.min(1, len);
       const nx = mx / len, ny = my / len;
       let spd = (p.draggingGuardId !== null ? PLAYER_SPEED_DRAG : (p.crouch ? PLAYER_SPEED_CROUCH : PLAYER_SPEED_STAND)) * mag;
@@ -614,6 +619,25 @@
       p.walkPhase += FIXED_DT * (p.inHedge ? 5.5 : (p.crouch ? 7.5 : 12.5));
     }
     p.inHedge = tileAt(st, Math.floor(p.x), Math.floor(p.y)) === 2;
+    let pdx = Math.cos(p.face), pdy = Math.sin(p.face), leanDist = 0;
+    if (p.peekAmt > 0.01 && !p.inHedge) {
+      const maxLean = 0.58;
+      if (canOccupy(st, p.x + pdx * 0.42, p.y + pdy * 0.42, 0.16)) {
+        leanDist = maxLean * p.peekAmt;
+      } else {
+        const lx = -pdy, ly = pdx, rx = pdy, ry = -pdx;
+        const leftOpen = canOccupy(st, p.x + lx * 0.55, p.y + ly * 0.55, 0.16);
+        const rightOpen = canOccupy(st, p.x + rx * 0.55, p.y + ry * 0.55, 0.16);
+        if (leftOpen && !rightOpen) { pdx = lx; pdy = ly; leanDist = maxLean * p.peekAmt; }
+        else if (rightOpen && !leftOpen) { pdx = rx; pdy = ry; leanDist = maxLean * p.peekAmt; }
+      }
+    }
+    p.peekDirX = pdx; p.peekDirY = pdy;
+    p.peekX = p.x + pdx * leanDist;
+    p.peekY = p.y + pdy * leanDist;
+    const exposedPeek = p.peekAmt > 0.18 && !p.inHedge;
+    const eyeX = exposedPeek ? p.peekX : p.x;
+    const eyeY = exposedPeek ? p.peekY : p.y;
 
     if (p.draggingGuardId !== null) {
       const dragged = st.guards.find(g => g.id === p.draggingGuardId);
@@ -698,7 +722,7 @@
       if (blocksBullet(tileAt(st, Math.floor(b.x), Math.floor(b.y)))) continue;
 
       if (b.owner === 'guard') {
-        if (dist2D(b.x, b.y, p.x, p.y) <= 0.44) {
+        if (dist2D(b.x, b.y, p.x, p.y) <= 0.44 || (exposedPeek && dist2D(b.x, b.y, eyeX, eyeY) <= 0.36)) {
           p.hp = clamp(p.hp - cfg.guardDamage, 0, p.maxHp);
           p.hurtTimer = 0.28;
           events.push({ type: 'player_hit', hp: p.hp });
@@ -783,11 +807,20 @@
         if (g.mode === 'reading') continue;
       }
 
-      const dPlayer = dist2D(g.x, g.y, p.x, p.y);
-      const toPlayer = Math.atan2(p.y - g.y, p.x - g.x);
+      const dBody = dist2D(g.x, g.y, p.x, p.y);
+      const toBody = Math.atan2(p.y - g.y, p.x - g.x);
       const visRange = p.inHedge ? (sweepingHedges ? 4.4 : 1.05) : (p.crouch ? cfg.visCrouch : cfg.visStand);
       const fov = g.mode === 'alert' ? 1.25 : 0.54;
-      const seesPlayer = dPlayer <= visRange && Math.abs(wrapAngle(toPlayer - g.face)) <= fov && hasClearLos(st, g.x, g.y, p.x, p.y);
+      let seesPlayer = dBody <= visRange && Math.abs(wrapAngle(toBody - g.face)) <= fov && hasClearLos(st, g.x, g.y, p.x, p.y);
+      let dPlayer = dBody, toPlayer = toBody;
+      if (!seesPlayer && exposedPeek) {
+        const dHead = dist2D(g.x, g.y, eyeX, eyeY);
+        const toHead = Math.atan2(eyeY - g.y, eyeX - g.x);
+        const peekVis = cfg.id === 'realistic' ? cfg.visStand : Math.max(cfg.visCrouch + 0.8, cfg.visStand * 0.9);
+        if (dHead <= peekVis && Math.abs(wrapAngle(toHead - g.face)) <= fov && hasClearLos(st, g.x, g.y, eyeX, eyeY)) {
+          seesPlayer = true; dPlayer = dHead; toPlayer = toHead;
+        }
+      }
 
       if (seesPlayer) {
         anySpotted = true;
@@ -836,12 +869,11 @@
     for (const l of st.lights) {
       if (p.inHedge && !sweepingHedges) continue;
       const eff = p.crouch ? l.range * 0.8 : l.range;
-      if (dist2D(l.x, l.y, p.x, p.y) <= eff) {
-        const ang = Math.abs(wrapAngle(Math.atan2(p.y - l.y, p.x - l.x) - l.yaw));
-        if (ang <= l.halfFov && hasClearLos(st, l.x, l.y, p.x, p.y)) {
-          anySpotted = true;
-          triggerAlert(state, p.x, p.y, events, false);
-        }
+      const hitFeet = dist2D(l.x, l.y, p.x, p.y) <= eff && Math.abs(wrapAngle(Math.atan2(p.y - l.y, p.x - l.x) - l.yaw)) <= l.halfFov && hasClearLos(st, l.x, l.y, p.x, p.y);
+      const hitHead = exposedPeek && dist2D(l.x, l.y, eyeX, eyeY) <= l.range && Math.abs(wrapAngle(Math.atan2(eyeY - l.y, eyeX - l.x) - l.yaw)) <= l.halfFov && hasClearLos(st, l.x, l.y, eyeX, eyeY);
+      if (hitFeet || hitHead) {
+        anySpotted = true;
+        triggerAlert(state, hitHead ? eyeX : p.x, hitHead ? eyeY : p.y, events, false);
       }
     }
 
