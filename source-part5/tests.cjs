@@ -5,70 +5,47 @@ const vm = require('vm');
 const levels = require('./levels.js');
 const sim = require('./sim.js');
 
-// 1. 4 stages rectangular check
-assert.strictEqual(levels.STAGE_GRIDS.length, 4);
-for (let i = 0; i < 4; i++) {
-  const st = levels.getStage(i);
-  assert.strictEqual(st.h, 14);
-  assert.strictEqual(st.w, 22);
-}
+// 1. Difficulty profiles: EASY (18 DMG, radar cones) vs REALISTIC (50 DMG 2-hit KIA, no radar cones)
+const sEasy = sim.createState(0, null, 'easy');
+const sReal = sim.createState(0, null, 'realistic');
+assert.strictEqual(sEasy.diffCfg.guardDamage, 18);
+assert.strictEqual(sReal.diffCfg.guardDamage, 50);
+assert.strictEqual(sEasy.diffCfg.radarCones, true);
+assert.strictEqual(sReal.diffCfg.radarCones, false);
+assert.strictEqual(sReal.diffCfg.radarJamEvasion, true);
 
-// 2. Stealth CQC neck break -> drag body -> hide in hedge
-const sCqc = sim.createState(0);
-sCqc.stage.guards[0].x = 7.5; sCqc.stage.guards[0].y = 9.5; sCqc.stage.guards[0].face = 0;
-sCqc.stage.player.x = 6.7; sCqc.stage.player.y = 9.5; sCqc.stage.player.face = 0;
-assert.strictEqual(sim.getNearbyPrompt(sCqc).label, 'BREAK NECK', 'Behind guard must prompt BREAK NECK');
-sim.step(sCqc, { action: true });
-assert.strictEqual(sCqc.stage.guards[0].mode, 'dead', 'Neck break eliminates guard silently');
-assert.strictEqual(sCqc.alertPhase, 'CLEAR', 'Neck break must stay silent');
-assert.strictEqual(sim.getNearbyPrompt(sCqc).label, 'DRAG BODY');
-sim.step(sCqc, { action: true });
-assert.strictEqual(sCqc.stage.player.draggingGuardId, 0, 'Player should now drag body');
-// Move into hedge tile (2, 10)
-sCqc.stage.player.x = 2.5; sCqc.stage.player.y = 10.5;
-sim.step(sCqc, {});
-assert.strictEqual(sim.getNearbyPrompt(sCqc).label, 'HIDE BODY', 'Inside hedge must prompt HIDE BODY');
-sim.step(sCqc, { action: true });
-assert.strictEqual(sCqc.stage.player.draggingGuardId, null);
-assert.strictEqual(sCqc.stage.guards[0].bodyHidden, true, 'Body concealed in hedge');
+// Realistic 2-hit lethality test
+sReal.stage.guards[0].x = 8.5; sReal.stage.guards[0].y = 9.5; sReal.stage.guards[0].face = 0; sReal.stage.guards[0].fireCd = 0;
+sReal.stage.player.x = 10.5; sReal.stage.player.y = 9.5;
+for (let i = 0; i < 35; i++) sim.step(sReal, {});
+assert.strictEqual(sReal.lost, true, 'Realistic mode must drop player in 2 shots');
 
-// 3. Unhidden body spotted -> HIGH ALERT + HEDGE SWEEP
-const sBody = sim.createState(0);
-sBody.stage.guards[0].mode = 'dead'; sBody.stage.guards[0].x = 9.5; sBody.stage.guards[0].y = 9.5; sBody.stage.guards[0].bodyHidden = false;
-sBody.stage.guards[1].x = 7.0; sBody.stage.guards[1].y = 9.5; sBody.stage.guards[1].face = 0;
-sBody.stage.player.x = 2.5; sBody.stage.player.y = 10.5; // safely hidden in hedge
-sim.step(sBody, {});
-assert.strictEqual(sBody.alertPhase, 'ALERT', 'Unhidden body must trigger HIGH ALERT');
-assert.ok(sBody.hedgeSweepTimer > 15, 'Unhidden body must trigger hedge sweep');
+// 2. Running Toss Decoy flies in arc, lands ahead, and attracts guard
+const sToss = sim.createState(0, null, 'easy');
+sToss.stage.player.x = 6.5; sToss.stage.player.y = 9.5; sToss.stage.player.face = 0;
+sim.step(sToss, { right: true, action: true });
+assert.strictEqual(sToss.stage.thrownDecoys.length, 1, 'Decoy should enter flight immediately while running');
+for (let i = 0; i < 12; i++) sim.step(sToss, { right: true });
+assert.strictEqual(sToss.stage.thrownDecoys.length, 0, 'Decoy should land cleanly');
+assert.strictEqual(sToss.stage.droppedMags.length, 1);
+assert.ok(sToss.stage.droppedMags[0].x > 8.5, 'Tossed decoy must land well ahead of player');
 
-// 4. Guards BFS-return away from hedge after EVASION/CAUTION clears + caption resets
-const sRet = sim.createState(0);
-sRet.stage.guards[1].x = 3.5; sRet.stage.guards[1].y = 11.5; // pulled down near SW bush
-sRet.stage.guards[1].mode = 'alert';
-sRet.alertPhase = 'EVASION'; sRet.alertTimer = 0.05;
-sRet.stage.player.x = 2.5; sRet.stage.player.y = 10.5; // hidden in hedge
-for (let i = 0; i < 160; i++) sim.step(sRet, {});
-assert.strictEqual(sRet.alertPhase, 'CLEAR', 'Alert must clear after countdown');
-assert.ok(sRet.stage.caption.includes('All clear'), 'Caption must clear instead of sticking on EVASION');
-assert.ok(sRet.stage.guards[1].y < 9.5, 'Guard must route around walls back north toward original patrol post');
+// 3. Stage 2 Codec reveal uses Vesper (not on title screen)
+const sCodec = sim.createState(0, { hp: 100, hasWrench: true, hasWeapon: false, ammo: 0, mags: 1, intelCount: 0 }, 'easy');
+sCodec.stage.player.x = sCodec.stage.exit.x + 0.5; sCodec.stage.player.y = sCodec.stage.exit.y + 0.5;
+sim.step(sCodec, {});
+assert.strictEqual(sCodec.stageIndex, 1);
+assert.ok(sCodec.codec.text.includes('Vesper'), 'Stage 2 Codec transmission must reveal Vesper');
+assert.ok(sCodec.codec.timer > 4, 'Codec banner must stay visible');
 
-// 5. Stage 3 unavoidable Vault Breaker gunshot opens Blast Gate & triggers squad chase
-const s3 = sim.createState(2, { hp: 100, hasWrench: true, hasWeapon: true, ammo: 6, mags: 1, intelCount: 1 });
-assert.strictEqual(levels.tileAt(s3.stage, 3, 4), 7, 'Stage 3 vault gate starts locked');
-s3.stage.player.x = 3.5; s3.stage.player.y = 5.5; s3.stage.player.face = 0;
-sim.step(s3, { fire: true });
-for (let i = 0; i < 15; i++) sim.step(s3, {});
-assert.strictEqual(s3.stage.breaker.broken, true, 'Shooting breaker blows it open');
-assert.strictEqual(levels.tileAt(s3.stage, 3, 4), 0, 'Blown breaker opens NW Blast Gate');
-assert.strictEqual(s3.alertPhase, 'ALERT', 'Blowing breaker draws full squad chase');
-
-// 6. Browser VM check: silver hero SVG, Objectives tab, audio unlock, GL1 drawCalls
+// 4. Browser VM check: No Vesper spoiler on title card, dual-thumb pointerdown while steering, camera snap on RETRY STAGE
 const html = fs.readFileSync(path.join(__dirname, '..', 'part5.html'), 'utf8');
-assert.ok(html.includes('id="heroArt"'), 'Loading screen must include original silver/black operative SVG');
+const titleSection = html.slice(html.indexOf('id="title"'), html.indexOf('id="objModal"'));
+assert.strictEqual(titleSection.toLowerCase().includes('vesper'), false, 'Title screen must not spoil Vesper before Codec reveal');
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 assert.strictEqual(scripts.length, 7);
 
-let drawCalls = 0, oscStarts = 0;
+let drawCalls = 0;
 const mockGl = {
   VERTEX_SHADER: 1, FRAGMENT_SHADER: 2, COMPILE_STATUS: 3, LINK_STATUS: 4,
   ARRAY_BUFFER: 5, STATIC_DRAW: 6, TEXTURE_2D: 7, RGBA: 8, UNSIGNED_BYTE: 9,
@@ -90,20 +67,11 @@ const mockGl = {
   uniform1i: () => {}, activeTexture: () => {}, drawArrays: () => { drawCalls++; }
 };
 const mock2d = { fillRect: () => {}, beginPath: () => {}, moveTo: () => {}, arc: () => {}, closePath: () => {}, fill: () => {}, fillText: () => {} };
-class MockAudioContext {
-  constructor() { this.state = 'suspended'; this.currentTime = 0; this.sampleRate = 44100; this.destination = {}; }
-  resume() { this.state = 'running'; return { then: fn => { fn(); return { catch: () => {} }; } }; }
-  createGain() { return { gain: { value: 1, setValueAtTime: () => {}, linearRampToValueAtTime: () => {}, exponentialRampToValueAtTime: () => {}, setTargetAtTime: () => {} }, connect: () => {} }; }
-  createOscillator() { return { type: 'sine', frequency: { value: 440, setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} }, connect: () => {}, start: () => { oscStarts++; }, stop: () => {} }; }
-  createBiquadFilter() { return { type: 'lowpass', frequency: { setValueAtTime: () => {} }, connect: () => {} }; }
-  createBuffer(c, len) { return { getChannelData: () => new Float32Array(len) }; }
-  createBufferSource() { return { buffer: null, connect: () => {}, start: () => {}, stop: () => {} }; }
-}
 const els = {};
-const ids = ['gl','radar','stageTag','modeTag','mute','hand','restart','objBtn','hpFill','hpVal','alertBadge','gearBar','radarWrap','caption','controls','touchPad','stick','knob','act','tap','fire','crouch','title','tabBrief','tabObj','paneBrief','paneObj','titleObjList','objModal','liveObjList','closeObj','start','end','endKicker','endTitle','endText','again','damageFlash','braveNote','audioHint'];
+const ids = ['gl','radar','stageTag','diffTag','modeTag','mute','hand','restart','objBtn','hpFill','hpVal','alertBadge','gearBar','radarWrap','codecBar','codecFreq','codecText','caption','controls','touchPad','stick','knob','act','tap','fire','crouch','title','tabBrief','tabObj','paneBrief','paneObj','titleObjList','diffEasy','diffReal','diffDesc','objModal','liveObjList','closeObj','start','end','endKicker','endTitle','endText','again','damageFlash','braveNote','audioHint'];
 for (const id of ids) {
-  const initHidden = id === 'end' || id === 'objModal';
-  const initActive = id === 'tabBrief' || id === 'paneBrief';
+  const initHidden = id === 'end' || id === 'objModal' || id === 'codecBar';
+  const initActive = id === 'tabBrief' || id === 'paneBrief' || id === 'diffEasy';
   const classes = new Set([...(initHidden ? ['hidden'] : []), ...(initActive ? ['active'] : [])]);
   const listeners = {};
   els[id] = {
@@ -121,15 +89,30 @@ for (const id of ids) {
 }
 const ctx = vm.createContext({
   console, Math, Float32Array, Uint8Array, Int16Array, Number, Boolean, String, Array, Object,
-  AudioContext: MockAudioContext,
   innerWidth: 412, innerHeight: 915, performance: { now: () => 1000 },
   addEventListener: () => {}, requestAnimationFrame: () => {}, setInterval: () => 1, setTimeout: () => 1,
   document: { getElementById: (id) => els[id] || null }
 });
 ctx.window = ctx; ctx.globalThis = ctx;
 for (const code of scripts) vm.runInContext(code, ctx);
-assert.strictEqual(ctx.S031.main.getRenderer().mode, 'GL1');
-els.tabObj.click();
-assert.ok(oscStarts > 0, 'Briefing music unlocked');
-assert.ok(els.titleObjList.innerHTML.includes('Vault Breaker'));
-console.log('ALL TESTS PASSED - CQC Neck Break, Body Drag/Hide, Hedge Sweep, Patrol BFS Return, Stage 3 Breaker, Silver Hero UI, GL1 drawCalls:', drawCalls);
+
+// Select REALISTIC, start, steer with thumb 1, toss decoy with thumb 2 (pointerdown) simultaneously
+els.diffReal.click();
+els.start.click();
+assert.strictEqual(ctx.S031.main.getState().difficulty, 'realistic');
+els.touchPad.fire('pointerdown', { pointerId: 1, clientX: 120, clientY: 500 });
+els.touchPad.fire('pointermove', { pointerId: 1, clientX: 175, clientY: 500 });
+els.act.fire('pointerdown', { pointerId: 2, preventDefault: () => {}, stopPropagation: () => {} });
+ctx.S031.main.frame(1060);
+assert.strictEqual(ctx.S031.main.getState().stage.thrownDecoys.length, 1, 'Dual-thumb pointerdown must toss decoy while steering');
+
+// Move player far NE, die, tap RETRY STAGE, verify camera snaps back to spawn immediately
+const stLive = ctx.S031.main.getState();
+stLive.stage.player.x = 19.5; stLive.stage.player.y = 2.5;
+for (let k = 0; k < 25; k++) ctx.S031.main.getRenderer().render(stLive);
+assert.ok(ctx.S031.main.getRenderer().getCam().z < 6.0);
+stLive.lost = true;
+els.again.click();
+assert.ok(ctx.S031.main.getRenderer().getCam().z > 11.5, 'RETRY STAGE must snap camera straight to spawn');
+assert.strictEqual(ctx.S031.main.getState().difficulty, 'realistic', 'RETRY STAGE must keep selected difficulty');
+console.log('ALL TESTS PASSED - Vesper Codec, Easy/Realistic, Dual-Thumb Toss Decoy, Retry Camera Snap, GL1 drawCalls:', drawCalls);

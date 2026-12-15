@@ -254,7 +254,7 @@ void main() {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
-    let viewW = 360, viewH = 640, camX = 10.5, camZ = 12.5, lastStage = -1;
+    let viewW = 360, viewH = 640, camX = 10.5, camZ = 12.5, lastStage = -1, lastRunId = -1;
     let wallScale = null;
 
     function resetCutaway(st) {
@@ -377,7 +377,7 @@ void main() {
 
     function render(state) {
       const st = state.stage, p = st.player;
-      if (lastStage !== st.index || !wallScale) { camX = p.x; camZ = p.y; lastStage = st.index; resetCutaway(st); }
+      if (lastStage !== st.index || lastRunId !== state.runId || !wallScale) { camX = p.x; camZ = p.y; lastStage = st.index; lastRunId = state.runId; resetCutaway(st); }
       const leadX = p.x + Math.cos(p.face) * 0.55;
       const leadZ = p.y + Math.sin(p.face) * 0.45;
       camX = lerp(camX, leadX, 0.15);
@@ -453,6 +453,7 @@ void main() {
       for (const rat of st.rations) if (rat.active) drawBox(vp, 'crate', rat.x, bob, rat.y, 0.34, 0.22, 0.28, state.time * 1.8, [0.35, 1.0, 0.55], true, 1.0);
       for (const am of st.ammoPacks) if (am.active) drawBox(vp, 'crate', am.x, bob, am.y, 0.36, 0.20, 0.26, state.time * 1.8, [1.0, 0.75, 0.28], true, 1.0);
       for (const dm of st.droppedMags) drawBox(vp, 'actor', dm.x, 0.04, dm.y, 0.30, 0.06, 0.38, 0.5, [1.0, 0.82, 0.32], true, 1.0);
+      for (const td of (st.thrownDecoys || [])) drawBox(vp, 'actor', td.x, td.z, td.y, 0.30, 0.08, 0.38, state.time * 14.0, [1.0, 0.90, 0.42], true, 1.0);
       for (const doc of st.dossiers) if (!doc.read) drawBox(vp, 'terminal', doc.x + 0.5, bob, doc.y + 0.5, 0.36, 0.46, 0.14, state.time * 1.9, [0.35, 1.0, 0.65], true, 1.0);
       if (st.neuralHub) drawBox(vp, 'terminal', st.neuralHub.x + 0.5, 0, st.neuralHub.y + 0.5, 0.78, 1.5, 0.78, 0, st.neuralHub.linked ? [0.32, 1.0, 0.72] : [0.28, 0.76, 1.0], true, 1.0);
       if (st.terminal) {
@@ -494,7 +495,7 @@ void main() {
       drawSoldier(vp, p.x, p.y, p.face, p.crouch || p.inHedge, p.walkPhase, true, 'player', p.hasWeapon, '', p.inHedge, false, state.time);
     }
 
-    return { resize, render, mode: glMode, getCutaway: (x, y) => (wallScale && wallScale[y] ? wallScale[y][x] : 1.0) };
+    return { resize, render, mode: glMode, getCam: () => ({ x: camX, z: camZ }), getCutaway: (x, y) => (wallScale && wallScale[y] ? wallScale[y][x] : 1.0) };
   }
 
   const api = { createRenderer };

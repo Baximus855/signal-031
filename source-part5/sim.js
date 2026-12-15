@@ -3,7 +3,7 @@
   const S = root.S031 = root.S031 || {};
   const math = S.math || (typeof require === 'function' ? require('./math.js') : null);
   const levels = S.levels || (typeof require === 'function' ? require('./levels.js') : null);
-  const { clamp, wrapAngle, dist2D } = math;
+  const { clamp, lerp, wrapAngle, dist2D } = math;
   const { getStage, tileAt, isSolid, blocksBullet, hasClearLos } = levels;
 
   const FIXED_DT = 1 / 30;
@@ -13,18 +13,42 @@
   const HEDGE_DRAG = 0.52;
   const GUARD_SPEED_PATROL = 1.65;
   const GUARD_SPEED_INVESTIGATE = 2.45;
-  const GUARD_SPEED_ALERT = 3.1;
-  const BULLET_SPEED = 15.2;
-  const GUARD_FIRE_CD = 0.68;
-  const GUARD_DAMAGE = 28;
+  const GUARD_SPEED_ALERT = 3.15;
+  const BULLET_SPEED = 15.6;
   const AUTO_PICKUP_RANGE = 0.95;
   const USE_RANGE = 1.75;
-  const CQC_RANGE = 1.38;
-  const MAG_READ_DURATION = 5.4;
-  const MAG_SIGHT_RANGE = 4.6;
+  const CQC_RANGE = 1.60;
+  const MAG_READ_DURATION = 5.6;
+  const MAG_SIGHT_RANGE = 4.8;
+  const DECOY_THROW_DIST = 3.2;
+  const DECOY_FLIGHT_DUR = 0.24;
+  const DECOY_THUD_RADIUS = 3.6;
   const TAP_RADIUS = 6.5;
   const TAP_COOLDOWN = 0.8;
   const SHOT_NOISE_RADIUS = 11.0;
+
+  const DIFFICULTIES = {
+    easy: {
+      id: 'easy', label: 'EASY',
+      guardDamage: 18, guardFireCd: 0.88,
+      visStand: 5.0, visCrouch: 3.4,
+      alertTime: 9.0, evasionAt: 4.0, cautionTime: 3.0,
+      rationHeal: 50, radarCones: true, radarJamEvasion: false
+    },
+    realistic: {
+      id: 'realistic', label: 'REAL',
+      guardDamage: 50, guardFireCd: 0.50,
+      visStand: 6.4, visCrouch: 4.3,
+      alertTime: 13.5, evasionAt: 6.0, cautionTime: 4.5,
+      rationHeal: 35, radarCones: false, radarJamEvasion: true
+    }
+  };
+
+  let runSeq = 1;
+
+  function getDifficulty(id) {
+    return DIFFICULTIES[id === 'realistic' ? 'realistic' : 'easy'];
+  }
 
   function buildFlowField(stage, goalTx, goalTy) {
     const w = stage.w, h = stage.h;
@@ -102,7 +126,7 @@
       dossiers: st.dossiers, neuralHub: st.neuralHub, terminal: st.terminal, exit: st.exit,
       pickups: st.mags.map((m, i) => ({ id: 'decoy_' + i, x: m.x + 0.5, y: m.y + 0.5, active: true })),
       rations: st.rations, ammoPacks: st.ammoPacks,
-      droppedMags: [], bullets: [], flashes: [], pulse: null,
+      droppedMags: [], thrownDecoys: [], bullets: [], flashes: [], pulse: null,
       flowCache: Object.create(null),
       guards: st.guards.map((g, idx) => {
         const wp0 = g.waypoints[0] || { x: g.x, y: g.y };
@@ -135,13 +159,18 @@
     };
   }
 
-  function createState(stageIndex, carry) {
+  function createState(stageIndex, carry, diffId) {
     const idx = stageIndex || 0;
+    const diff = getDifficulty(diffId);
     const baseCarry = carry || { hp: 100, hasWrench: idx > 0, hasWeapon: idx > 1, ammo: idx > 1 ? 6 : 0, mags: 1, intelCount: Math.min(idx, 2) };
     return {
+      runId: runSeq++,
       time: 0, stageIndex: idx,
+      difficulty: diff.id,
+      diffCfg: diff,
       carrySnapshot: { ...baseCarry },
       stage: buildStageState(idx, baseCarry),
+      codec: { freq: 'CODEC 031.00 // HANDLER', text: '', timer: 0 },
       alertPhase: 'CLEAR', alertTimer: 0, hedgeSweepTimer: 0,
       lastKnownX: 0, lastKnownY: 0,
       spotted: false, needleTriggered: false,
@@ -149,10 +178,13 @@
     };
   }
 
-  function restart() { return createState(0, { hp: 100, hasWrench: false, hasWeapon: false, ammo: 0, mags: 1, intelCount: 0 }); }
+  function restart(diffId) {
+    return createState(0, { hp: 100, hasWrench: false, hasWeapon: false, ammo: 0, mags: 1, intelCount: 0 }, diffId);
+  }
   function retryStage(state) {
+    const diffId = state ? state.difficulty : 'easy';
     const snap = (state && state.carrySnapshot) ? { ...state.carrySnapshot, hp: 100 } : { hp: 100, hasWrench: false, hasWeapon: false, ammo: 0, mags: 1, intelCount: 0 };
-    return createState(state ? state.stageIndex : 0, snap);
+    return createState(state ? state.stageIndex : 0, snap, diffId);
   }
 
   function canOccupy(stage, x, y, r) {
@@ -212,7 +244,7 @@
       if (dist2D(p.x, p.y, g.x, g.y) > CQC_RANGE) continue;
       if (g.mode === 'reading') return g;
       const fromGuard = Math.atan2(p.y - g.y, p.x - g.x);
-      if (Math.abs(wrapAngle(fromGuard - g.face)) >= 1.15) return g;
+      if (Math.abs(wrapAngle(fromGuard - g.face)) >= 1.05) return g;
     }
     return null;
   }
@@ -245,7 +277,7 @@
       const unlocked = !st.neuralHub || st.neuralHub.linked;
       return { label: unlocked ? 'RUN KEY' : 'LOCKED', ready: unlocked, style: unlocked ? 'ready' : 'prim' };
     }
-    return { label: p.mags > 0 ? `DROP DECOY (${p.mags})` : 'USE', ready: false, style: 'prim' };
+    return { label: p.mags > 0 ? `TOSS DECOY (${p.mags})` : 'USE', ready: false, style: 'prim' };
   }
 
   function wakeSleeper(st, px, py, state, events, skipAlert) {
@@ -263,10 +295,10 @@
   }
 
   function triggerAlert(state, gx, gy, events, isBodySweep, customMsg) {
-    const st = state.stage;
+    const st = state.stage, cfg = state.diffCfg;
     const wasAlert = state.alertPhase === 'ALERT';
     state.alertPhase = 'ALERT';
-    state.alertTimer = 10.5;
+    state.alertTimer = cfg.alertTime;
     state.lastKnownX = gx;
     state.lastKnownY = gy;
     if (isBodySweep) state.hedgeSweepTimer = Math.max(state.hedgeSweepTimer, 20.0);
@@ -292,7 +324,7 @@
   }
 
   function autoPickup(state, events) {
-    const st = state.stage, p = st.player;
+    const st = state.stage, p = st.player, cfg = state.diffCfg;
     if (st.wrench && !st.wrench.taken && dist2D(p.x, p.y, st.wrench.x + 0.5, st.wrench.y + 0.5) <= AUTO_PICKUP_RANGE) {
       st.wrench.taken = true; p.hasWrench = true;
       st.caption = 'Wrench grabbed. Tap metal rails to pull guards or breach the NE bulkhead.';
@@ -315,14 +347,14 @@
     for (const pk of st.pickups) {
       if (pk.active && dist2D(p.x, p.y, pk.x, pk.y) <= AUTO_PICKUP_RANGE) {
         pk.active = false; p.mags += 1;
-        st.caption = 'Picked up distraction decoy. Drop it to lure a guard, then break his neck.';
+        st.caption = 'Picked up distraction decoy. Toss it on the run to lure a guard.';
         events.push({ type: 'pickup_mag' });
       }
     }
     for (const rat of st.rations) {
       if (rat.active && dist2D(p.x, p.y, rat.x, rat.y) <= AUTO_PICKUP_RANGE) {
-        rat.active = false; p.hp = clamp(p.hp + 40, 0, p.maxHp);
-        st.caption = 'Ration consumed (+40 LIFE).';
+        rat.active = false; p.hp = clamp(p.hp + cfg.rationHeal, 0, p.maxHp);
+        st.caption = `Ration consumed (+${cfg.rationHeal} LIFE).`;
         events.push({ type: 'pickup_ration' });
       }
     }
@@ -363,10 +395,22 @@
       : 'Tap beside a metal rail, wall, or crate for a louder clang.';
   }
 
+  function computeThrowLanding(st, px, py, face) {
+    const dx = Math.cos(face), dy = Math.sin(face);
+    let lx = px, ly = py;
+    const steps = Math.ceil(DECOY_THROW_DIST / 0.16);
+    for (let i = 1; i <= steps; i++) {
+      const dist = (i / steps) * DECOY_THROW_DIST;
+      const nx = px + dx * dist, ny = py + dy * dist;
+      if (!canOccupy(st, nx, ny, 0.22)) break;
+      lx = nx; ly = ny;
+    }
+    return { x: lx, y: ly };
+  }
+
   function triggerUse(state, events) {
     const st = state.stage, p = st.player;
 
-    // 1. Drop or Hide currently dragged body
     if (p.draggingGuardId !== null) {
       const body = st.guards.find(g => g.id === p.draggingGuardId);
       p.draggingGuardId = null;
@@ -386,7 +430,6 @@
       return;
     }
 
-    // 2. Silent CQC Neck Break from behind / while distracted
     const cqc = findTakedownTarget(st);
     if (cqc) {
       if (cqc.activeMagId) {
@@ -404,7 +447,6 @@
       return;
     }
 
-    // 3. Pick up dead body to drag
     const body = findDraggableBody(st);
     if (body) {
       p.draggingGuardId = body.id;
@@ -413,7 +455,6 @@
       return;
     }
 
-    // 4. Neural Hub / Terminal
     if (st.neuralHub && !st.neuralHub.linked && dist2D(p.x, p.y, st.neuralHub.x + 0.5, st.neuralHub.y + 0.5) <= USE_RANGE) {
       st.neuralHub.linked = true;
       st.caption = 'Neural Hub linked! Firewall dropped - push North and run Needle-Point.wav!';
@@ -432,15 +473,19 @@
       return;
     }
 
-    // 5. Drop Distraction Decoy
+    // Running Toss Decoy in a 3D arc
     if (p.mags > 0) {
-      const dropDist = p.crouch ? 0.65 : 1.35;
-      let mx = p.x + Math.cos(p.face) * dropDist, my = p.y + Math.sin(p.face) * dropDist;
-      if (!canOccupy(st, mx, my, 0.22)) { mx = p.x; my = p.y; }
       p.mags -= 1;
-      st.droppedMags.push({ id: 'drop_' + state.time.toFixed(2) + '_' + st.droppedMags.length, x: mx, y: my, readByGuardId: null });
-      st.caption = 'Distraction decoy placed. Sneak behind the guard while he inspects it.';
-      events.push({ type: 'place_mag', x: mx, y: my });
+      const land = computeThrowLanding(st, p.x, p.y, p.face);
+      st.thrownDecoys.push({
+        id: 'decoy_' + state.time.toFixed(2) + '_' + st.thrownDecoys.length + '_' + st.droppedMags.length,
+        startX: p.x, startY: p.y,
+        targetX: land.x, targetY: land.y,
+        x: p.x, y: p.y, z: 0.45,
+        age: 0, dur: DECOY_FLIGHT_DUR
+      });
+      st.caption = 'Decoy tossed ahead! Flank the guard when he moves to inspect it.';
+      events.push({ type: 'place_mag', x: land.x, y: land.y });
       return;
     }
     st.caption = 'No decoys left. Sneak behind guards to break necks or grab gear on the run.';
@@ -467,7 +512,6 @@
     }
     p.ammo -= 1; p.fireCd = 0.28;
     let aim = p.face, bestD = 7.5;
-    // Aim assist toward Stage 3 Vault Breaker first if in front cone
     if (st.breaker && !st.breaker.broken) {
       const bx = st.breaker.x + 0.5, by = st.breaker.y + 0.5;
       const bd = dist2D(p.x, p.y, bx, by);
@@ -515,6 +559,16 @@
     state.alertTimer = 0;
     state.hedgeSweepTimer = 0;
     state.spotted = false;
+
+    const codecLines = {
+      1: 'Vesper, you are inside the perimeter. Stay dark, grab the sidearm from the sleeping sentry, and pull File 1.',
+      2: 'Vesper, the NW vault is sealed tight. Blow the red breaker with your sidearm and sprint west.',
+      3: 'Vesper, you made the core. Link the East Neural Hub first, then inject Needle-Point.wav at the North Relay.'
+    };
+    if (codecLines[nextIdx]) {
+      state.codec = { freq: 'CODEC 031.00 // HANDLER', text: codecLines[nextIdx], timer: 5.8 };
+      events.push({ type: 'codec' });
+    }
     events.push({ type: 'stage_clear', nextStage: nextIdx });
   }
 
@@ -525,11 +579,12 @@
     if (state.won || state.lost) return state;
 
     state.time += FIXED_DT;
-    const st = state.stage, p = st.player;
+    const st = state.stage, p = st.player, cfg = state.diffCfg;
     if (p.tapCd > 0) p.tapCd = Math.max(0, p.tapCd - FIXED_DT);
     if (p.fireCd > 0) p.fireCd = Math.max(0, p.fireCd - FIXED_DT);
     if (p.hurtTimer > 0) p.hurtTimer = Math.max(0, p.hurtTimer - FIXED_DT);
     if (state.hedgeSweepTimer > 0) state.hedgeSweepTimer = Math.max(0, state.hedgeSweepTimer - FIXED_DT);
+    if (state.codec && state.codec.timer > 0) state.codec.timer = Math.max(0, state.codec.timer - FIXED_DT);
     if (st.pulse) { st.pulse.age += FIXED_DT; if (st.pulse.age >= st.pulse.maxAge) st.pulse = null; }
     st.flashes = st.flashes.filter(f => { f.age += FIXED_DT; return f.age < f.maxAge; });
     if (inp.crouchToggle) p.crouch = !p.crouch;
@@ -560,7 +615,6 @@
     }
     p.inHedge = tileAt(st, Math.floor(p.x), Math.floor(p.y)) === 2;
 
-    // Keep dragged body trailing behind player
     if (p.draggingGuardId !== null) {
       const dragged = st.guards.find(g => g.id === p.draggingGuardId);
       if (dragged) {
@@ -596,7 +650,32 @@
     if (inp.tap) triggerTap(state, events);
     if (inp.fire) triggerFire(state, events);
 
-    // Update bullets (including Stage 3 unavoidable Security Breaker)
+    // Update tossed decoy projectiles in flight
+    const activeThrows = [];
+    for (const td of st.thrownDecoys) {
+      td.age += FIXED_DT;
+      const frac = Math.min(1, td.age / td.dur);
+      td.x = lerp(td.startX, td.targetX, frac);
+      td.y = lerp(td.startY, td.targetY, frac);
+      td.z = Math.sin(frac * Math.PI) * 0.9 + 0.06;
+      if (frac >= 1) {
+        st.droppedMags.push({ id: td.id, x: td.targetX, y: td.targetY, readByGuardId: null });
+        st.pulse = { x: td.targetX, y: td.targetY, radius: DECOY_THUD_RADIUS, age: 0, maxAge: 0.35 };
+        events.push({ type: 'decoy_land', x: td.targetX, y: td.targetY });
+        for (const g of st.guards) {
+          if (g.mode === 'dead' || g.mode === 'stunned' || g.mode === 'alert' || g.mode === 'reading') continue;
+          if (dist2D(g.x, g.y, td.targetX, td.targetY) <= DECOY_THUD_RADIUS) {
+            g.mode = 'investigate'; g.mark = '?'; g.targetX = td.targetX; g.targetY = td.targetY;
+            g.timer = 4.8; g.activeMagId = td.id;
+            g.face = Math.atan2(td.targetY - g.y, td.targetX - g.x);
+          }
+        }
+      } else {
+        activeThrows.push(td);
+      }
+    }
+    st.thrownDecoys = activeThrows;
+
     const nextBullets = [];
     for (const b of st.bullets) {
       b.x += b.vx * FIXED_DT;
@@ -620,12 +699,12 @@
 
       if (b.owner === 'guard') {
         if (dist2D(b.x, b.y, p.x, p.y) <= 0.44) {
-          p.hp = clamp(p.hp - GUARD_DAMAGE, 0, p.maxHp);
+          p.hp = clamp(p.hp - cfg.guardDamage, 0, p.maxHp);
           p.hurtTimer = 0.28;
           events.push({ type: 'player_hit', hp: p.hp });
           if (p.hp <= 0) {
             state.lost = true;
-            st.caption = 'KIA - Cut down by squad gunfire.';
+            st.caption = 'Vesper is down. Signal lost in hostile sector.';
             events.push({ type: 'caught' });
             return state;
           }
@@ -675,7 +754,6 @@
         continue;
       }
 
-      // Check for unhidden dead bodies left in the open
       for (const body of st.guards) {
         if (body.mode !== 'dead' || body.bodyHidden || body.bodyFound) continue;
         const dBody = dist2D(g.x, g.y, body.x, body.y);
@@ -695,7 +773,7 @@
           const seesMag = dMag <= MAG_SIGHT_RANGE && Math.abs(wrapAngle(toMag - g.face)) <= 0.72 && hasClearLos(st, g.x, g.y, dm.x, dm.y);
           if (dMag <= 1.05) {
             g.mode = 'reading'; g.timer = MAG_READ_DURATION; g.face = toMag; g.activeMagId = dm.id; dm.readByGuardId = g.id; g.mark = '?';
-            st.caption = 'Guard distracted by decoy - sneak behind him to BREAK NECK!';
+            st.caption = 'Guard distracted by decoy - rush in and tap BREAK NECK!';
             events.push({ type: 'guard_reading', guardId: g.id });
             break;
           } else if (seesMag && g.mode !== 'investigate') {
@@ -707,8 +785,7 @@
 
       const dPlayer = dist2D(g.x, g.y, p.x, p.y);
       const toPlayer = Math.atan2(p.y - g.y, p.x - g.x);
-      // During HIGH ALERT hedge sweep, hedges lose their stealth cloak!
-      const visRange = p.inHedge ? (sweepingHedges ? 4.2 : 1.05) : (p.crouch ? 3.8 : 5.6);
+      const visRange = p.inHedge ? (sweepingHedges ? 4.4 : 1.05) : (p.crouch ? cfg.visCrouch : cfg.visStand);
       const fov = g.mode === 'alert' ? 1.25 : 0.54;
       const seesPlayer = dPlayer <= visRange && Math.abs(wrapAngle(toPlayer - g.face)) <= fov && hasClearLos(st, g.x, g.y, p.x, p.y);
 
@@ -718,12 +795,12 @@
       }
 
       if (g.mode === 'alert') {
-        const canShootNow = seesPlayer || (dPlayer <= 6.8 && hasClearLos(st, g.x, g.y, p.x, p.y) && (!p.inHedge || sweepingHedges));
+        const canShootNow = seesPlayer || (dPlayer <= 7.0 && hasClearLos(st, g.x, g.y, p.x, p.y) && (!p.inHedge || sweepingHedges));
         if (canShootNow) {
           g.face = toPlayer;
           if (g.fireCd <= 0) {
-            g.fireCd = GUARD_FIRE_CD;
-            const spread = Math.sin(state.time * 19.3 + g.id * 4.1) * 0.06;
+            g.fireCd = cfg.guardFireCd;
+            const spread = Math.sin(state.time * 19.3 + g.id * 4.1) * (cfg.id === 'realistic' ? 0.04 : 0.07);
             spawnBullet(st, g.x, g.y, toPlayer + spread, 'guard');
             events.push({ type: 'gunshot', owner: 'guard' });
           }
@@ -745,7 +822,6 @@
         }
         if (g.timer <= 0) { g.mode = 'patrol'; g.mark = ''; }
       } else {
-        // BFS-backed patrol return so guards NEVER get stuck pacing behind walls near your bush
         const wp = g.waypoints[g.wpIndex];
         if (dist2D(g.x, g.y, wp.x, wp.y) <= 0.34) {
           g.wpIndex = (g.wpIndex + 1) % g.waypoints.length;
@@ -772,10 +848,10 @@
     state.spotted = anySpotted;
     if (state.alertPhase === 'ALERT') {
       if (anySpotted) {
-        state.alertTimer = 10.5;
+        state.alertTimer = cfg.alertTime;
       } else {
         state.alertTimer -= FIXED_DT;
-        if (state.alertTimer <= 4.5) {
+        if (state.alertTimer <= cfg.evasionAt) {
           state.alertPhase = 'EVASION';
           st.caption = sweepingHedges
             ? 'EVASION (HEDGE SWEEP) - Keep moving, they are checking bushes!'
@@ -786,7 +862,7 @@
       state.alertTimer -= FIXED_DT;
       if (state.alertTimer <= 0) {
         state.alertPhase = 'CAUTION';
-        state.alertTimer = 3.5;
+        state.alertTimer = cfg.cautionTime;
         for (const g of st.guards) if (g.mode === 'alert') { g.mode = 'patrol'; g.mark = '?'; }
         st.caption = 'CAUTION - Squad standing down and returning to patrol routes.';
       }
@@ -803,7 +879,7 @@
     return state;
   }
 
-  const api = { FIXED_DT, GUARD_DAMAGE, createState, restart, retryStage, step, getNearbyPrompt, isExitUnlocked, buildFlowField };
+  const api = { FIXED_DT, DIFFICULTIES, getDifficulty, createState, restart, retryStage, step, getNearbyPrompt, isExitUnlocked, buildFlowField };
   S.sim = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -16,7 +16,8 @@
   const audio = createAudio();
   audio.setTrack('TITLE');
 
-  let state = createState(0);
+  let difficulty = 'easy';
+  let state = createState(0, null, difficulty);
   let running = false, paused = false, leftHanded = false, accumulator = 0;
   let lastNow = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
 
@@ -29,7 +30,7 @@
     if (!hint) return;
     if (audio.isMuted()) hint.textContent = 'Music muted. Tap BGM button to enable.';
     else if (runningNow) hint.textContent = 'Briefing music playing.';
-    else hint.textContent = 'Tap screen or Objectives tab to start briefing music.';
+    else hint.textContent = 'Tap screen or Objectives tab to engage briefing music.';
   }
 
   function unlockAudio() {
@@ -61,8 +62,8 @@
     const textEl = document.getElementById('endText');
     const kickEl = document.getElementById('endKicker');
     const againEl = document.getElementById('again');
-    if (kickEl) kickEl.textContent = state.won ? 'SIGNAL KEY ACTIVE' : 'MISSION FAILED';
-    if (titleEl) titleEl.textContent = state.won ? 'NEURAL HUB OVERRIDDEN' : 'SNAKE? SNAKE!';
+    if (kickEl) kickEl.textContent = state.won ? 'SIGNAL KEY ACTIVE' : 'CODEC 031.00 // SIGNAL LOST';
+    if (titleEl) titleEl.textContent = state.won ? 'NEURAL HUB OVERRIDDEN' : 'VESPER? VESPER!';
     if (textEl) textEl.textContent = state.stage.caption;
     if (againEl) againEl.textContent = state.won ? 'PLAY AGAIN' : 'RETRY STAGE';
     if (endEl) endEl.classList.remove('hidden');
@@ -165,6 +166,37 @@
   }
 
   function bindClick(id, fn) { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); }
+  function bindAction(id, fn) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('pointerdown', (e) => {
+      if (e && e.preventDefault) e.preventDefault();
+      if (e && e.stopPropagation) e.stopPropagation();
+      unlockAudio();
+      fn();
+    });
+  }
+
+  function setDifficulty(mode) {
+    difficulty = mode === 'realistic' ? 'realistic' : 'easy';
+    const bEasy = document.getElementById('diffEasy');
+    const bReal = document.getElementById('diffReal');
+    const desc = document.getElementById('diffDesc');
+    if (bEasy) bEasy.classList.toggle('active', difficulty === 'easy');
+    if (bReal) bReal.classList.toggle('active', difficulty === 'realistic');
+    if (desc) {
+      desc.textContent = difficulty === 'realistic'
+        ? 'Lethal rules: 50 DMG (2-hit KIA), sharp patrols, no radar cones.'
+        : 'Recon rules: 18 DMG hits, full Soliton radar, +50 rations.';
+    }
+    if (!running) {
+      state = createState(0, null, difficulty);
+      updateHud(state, radar, renderer ? renderer.mode : 'NONE');
+    }
+    unlockAudio();
+  }
+  bindClick('diffEasy', () => setDifficulty('easy'));
+  bindClick('diffReal', () => setDifficulty('realistic'));
 
   function setTitleTab(which) {
     const tb = document.getElementById('tabBrief'), to = document.getElementById('tabObj');
@@ -200,10 +232,12 @@
     if (m) m.classList.add('hidden');
   });
 
-  bindClick('act', () => { unlockAudio(); actionQueued = true; });
-  bindClick('tap', () => { unlockAudio(); tapQueued = true; });
-  bindClick('fire', () => { unlockAudio(); fireQueued = true; });
-  bindClick('crouch', () => { unlockAudio(); crouchQueued = true; });
+  // Dual-thumb pointerdown actions work seamlessly while steering thumb is held down
+  bindAction('act', () => { actionQueued = true; });
+  bindAction('tap', () => { tapQueued = true; });
+  bindAction('fire', () => { fireQueued = true; });
+  bindAction('crouch', () => { crouchQueued = true; });
+
   bindClick('mute', () => {
     const next = !audio.isMuted();
     audio.setMuted(next);
@@ -221,24 +255,28 @@
 
   function startFresh() {
     unlockAudio();
-    state = restart(); accumulator = 0; paused = false;
+    resetStick();
+    state = restart(difficulty); accumulator = 0; paused = false;
     lastNow = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
     running = true;
     syncTrack();
     renderObjectives(state);
     const t = document.getElementById('title'), e = document.getElementById('end'), m = document.getElementById('objModal');
     if (t) t.classList.add('hidden'); if (e) e.classList.add('hidden'); if (m) m.classList.add('hidden');
+    if (renderer) renderer.render(state);
     updateHud(state, radar, renderer ? renderer.mode : 'NONE');
   }
   function handleAgain() {
     unlockAudio();
-    state = state.won ? restart() : retryStage(state);
+    resetStick();
+    state = state.won ? restart(difficulty) : retryStage(state);
     accumulator = 0; paused = false;
     lastNow = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
     running = true;
     syncTrack();
     renderObjectives(state);
     const e = document.getElementById('end'); if (e) e.classList.add('hidden');
+    if (renderer) renderer.render(state);
     updateHud(state, radar, renderer ? renderer.mode : 'NONE');
   }
 

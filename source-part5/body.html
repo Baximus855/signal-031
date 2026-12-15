@@ -2,7 +2,7 @@
 <div id="damageFlash"></div>
 <div id="touchPad"></div>
 <div id="topbar">
-  <div class="brand">ONYX V <span id="stageTag">S1/4</span><span id="modeTag">GL1</span></div>
+  <div class="brand">ONYX V <span id="stageTag">S1/4</span><span id="diffTag">EASY</span><span id="modeTag">GL1</span></div>
   <div class="btns">
     <button id="objBtn">Obj</button>
     <button id="mute" aria-pressed="true">BGM ON</button>
@@ -18,11 +18,15 @@
   </div>
   <div id="radarWrap"><canvas id="radar" width="252" height="160"></canvas></div>
 </div>
-<div id="caption">Touch and drag anywhere to move. Sneak behind guards to break necks, then drag bodies into hedges.</div>
+<div id="codecBar" class="hidden">
+  <div id="codecFreq">CODEC 031.00 // HANDLER</div>
+  <div id="codecText"></div>
+</div>
+<div id="caption">Touch and drag anywhere to move. Toss decoys on the run, break necks, and hide bodies in hedges.</div>
 <div id="stick"><div id="knob"></div></div>
 <div id="controls">
   <div id="actions">
-    <button id="act" class="prim">DROP DECOY</button>
+    <button id="act" class="prim">TOSS DECOY</button>
     <button id="tap">TAP METAL</button>
     <button id="fire">FIRE</button>
     <button id="crouch">CROUCH</button>
@@ -58,43 +62,31 @@
           </pattern>
         </defs>
         <rect width="400" height="145" fill="url(#bgSteel)"/>
-        <!-- Tactical slash & radar arc -->
         <polygon points="0,0 160,0 92,145 0,145" fill="#090b0f" opacity="0.82"/>
         <line x1="158" y1="0" x2="90" y2="145" stroke="url(#silverEdge)" stroke-width="1.5" opacity="0.7"/>
         <circle cx="318" cy="54" r="46" fill="none" stroke="#8f9ca8" stroke-width="0.8" opacity="0.22"/>
         <circle cx="318" cy="54" r="28" fill="none" stroke="#cfd8e2" stroke-width="0.7" stroke-dasharray="4 4" opacity="0.28"/>
-        <!-- Flowing tactical bandana tails -->
         <path d="M188,43 C152,40 112,56 64,46 C96,62 146,56 184,54 Z" fill="url(#bandanaGrad)" opacity="0.92"/>
         <path d="M186,51 C146,56 116,74 78,76 C114,82 152,70 186,60 Z" fill="#5e6a77" opacity="0.82"/>
         <path d="M174,47 C138,49 102,55 72,50" fill="none" stroke="#f0f5fa" stroke-width="1" opacity="0.7"/>
-        <!-- High-collar stealth suit shoulders -->
         <path d="M122,145 L154,104 L182,94 L244,94 L276,108 L302,145 Z" fill="#10141a" stroke="#5c6875" stroke-width="1.2"/>
         <path d="M168,97 L186,120 L214,126 L242,118 L256,97 L238,108 L188,108 Z" fill="#232a33" stroke="#9aa7b5" stroke-width="0.9"/>
         <path d="M182,94 L194,114 L232,114 L244,94" fill="none" stroke="#dce6f0" stroke-width="1.2" opacity="0.7"/>
-        <!-- Neck & shadowed jaw -->
         <polygon points="194,88 232,88 236,110 190,110" fill="#1c222a"/>
-        <!-- Original angular operative head & face -->
         <path d="M180,46 L186,28 L216,20 L244,30 L248,54 L242,84 L224,101 L204,101 L188,86 Z" fill="url(#skinShade)" stroke="#aebbc8" stroke-width="1"/>
-        <!-- Deep dramatic shadow on left side of face -->
         <path d="M180,46 L188,86 L204,101 L212,101 L208,74 L214,52 L192,46 Z" fill="#0b0e13" opacity="0.82"/>
-        <!-- Sharp silver highlight on cheekbone & nose bridge -->
         <polygon points="215,52 221,52 222,74 215,72" fill="#e6eef6" opacity="0.85"/>
         <polygon points="228,60 242,57 238,76 226,74" fill="#d4dee8" opacity="0.45"/>
-        <!-- Hair spikes over bandana -->
         <path d="M178,42 L184,22 L202,14 L224,16 L244,24 L250,40 L236,34 L214,32 L192,35 Z" fill="#14181f" stroke="#7d8a96" stroke-width="1"/>
         <path d="M192,22 L212,18 L232,22" fill="none" stroke="#dce5ee" stroke-width="1.1" opacity="0.65"/>
-        <!-- Tactical Bandana -->
         <path d="M179,40 Q214,34 249,42 L248,53 Q214,45 180,52 Z" fill="url(#bandanaGrad)" stroke="#eef4fa" stroke-width="0.9"/>
         <path d="M182,46 Q214,39 248,47" fill="none" stroke="#181d24" stroke-width="1.2" opacity="0.65"/>
-        <!-- Brow shadow & sharp silver eye glint -->
         <path d="M192,55 L212,57 L210,61 L194,60 Z" fill="#07090c"/>
         <path d="M222,57 L241,55 L240,60 L223,61 Z" fill="#07090c"/>
         <rect x="227" y="57.5" width="7" height="2" fill="#f0f6fc"/>
         <rect x="200" y="57.5" width="6" height="1.6" fill="#9fb0c0" opacity="0.7"/>
-        <!-- Grim mouth & stubble texture -->
         <path d="M204,84 Q216,82 228,84" fill="none" stroke="#0c0f14" stroke-width="2"/>
         <path d="M209,88 L223,88" stroke="#c8d4e0" stroke-width="0.9" opacity="0.6"/>
-        <!-- Red optical HUD glint -->
         <circle cx="318" cy="54" r="3" fill="#ff4c3b"/>
         <line x1="308" y1="54" x2="328" y2="54" stroke="#ff4c3b" stroke-width="0.8" opacity="0.7"/>
         <line x1="318" y1="44" x2="318" y2="64" stroke="#ff4c3b" stroke-width="0.8" opacity="0.7"/>
@@ -113,12 +105,17 @@
       <button id="tabObj" class="tabBtn" type="button">OBJECTIVES</button>
     </div>
     <div id="paneBrief" class="tabPane active">
-      <p>Four-stage stealth infiltration. Distract guards with a Decoy or metal clang, sneak behind them to BREAK NECK, and drag bodies into dark hedges before patrols spot them and sweep every bush.</p>
-      <p>Touch and drag anywhere to move. Run over gear to grab it on the fly. Hold your fire until the Stage 3 Vault Breaker forces you to shoot and run.</p>
+      <p>Four-stage stealth infiltration. Toss decoys while sprinting, sneak behind distracted guards to BREAK NECK, and drag bodies into hedges before patrols spot them and sweep every bush.</p>
+      <p>Drag anywhere to move while tapping actions with your other thumb. Hold fire until Stage 3 forces your hand.</p>
     </div>
     <div id="paneObj" class="tabPane">
       <div id="titleObjList" class="objList"></div>
     </div>
+    <div class="diffRow">
+      <button id="diffEasy" class="diffBtn active" type="button">EASY MODE</button>
+      <button id="diffReal" class="diffBtn real" type="button">REALISTIC MODE</button>
+    </div>
+    <div id="diffDesc">Recon rules: 18 DMG hits, full Soliton radar, +50 rations.</div>
     <div id="audioHint">Tap screen or Objectives tab to engage briefing music.</div>
     <div id="braveNote">2D fallback active: lower Brave Shields on this site to unlock 3D WebGL.</div>
     <button id="start" class="big">START MISSION</button>

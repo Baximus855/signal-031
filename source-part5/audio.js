@@ -236,6 +236,8 @@
         else if (ev.type === 'neck_break') { sfx(170, 0.06, 'sawtooth', 0.24, 900); setTimeout(() => sfx(82, 0.11, 'square', 0.22, 420), 45); }
         else if (ev.type === 'body_hidden') sfx(420, 0.08, 'sine', 0.14, 1600);
         else if (ev.type === 'breaker_blown') { sfx(95, 0.24, 'sawtooth', 0.28, 700); if (ctx) hatOrSnare(ctx.currentTime, true, 0.28); }
+        else if (ev.type === 'decoy_land') sfx(230, 0.06, 'triangle', 0.14, 950);
+        else if (ev.type === 'codec') { sfx(1180, 0.06, 'sine', 0.18, 3200); setTimeout(() => sfx(1480, 0.09, 'sine', 0.18, 3200), 80); }
         else if (ev.type === 'needle_trigger') playNeedle();
       }
     }

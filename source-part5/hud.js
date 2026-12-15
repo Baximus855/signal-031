@@ -13,7 +13,7 @@
         status: idx > 0 ? 'done' : 'active',
         items: [
           { text: 'Grab the wrench on the west dock (run over to pick up)', done: p.hasWrench || idx > 0 },
-          { text: 'Distract guards with a Decoy, sneak behind to BREAK NECK, and drag bodies into hedges', done: idx > 0 },
+          { text: 'Toss a decoy on the run, sneak behind to BREAK NECK, and hide bodies in hedges', done: idx > 0 },
           { text: 'Breach the NE Shore Bulkhead', done: idx > 0 }
         ]
       },
@@ -30,8 +30,8 @@
         title: 'STAGE 3 : BUNKER RECORDS WING',
         status: idx > 2 ? 'done' : (idx === 2 ? 'active' : 'locked'),
         items: [
-          { text: 'Shoot the red Vault Breaker to blow open the NW Blast Gate (triggers full squad chase)', done: breakerDone },
-          { text: 'Snatch Dossier 2 (Project ONYX File) fast and bolt down the west escape flank into cover', done: p.intelCount >= 2 || idx > 2 },
+          { text: 'Shoot the red Vault Breaker to blow open the NW Blast Gate', done: breakerDone },
+          { text: 'Snatch Dossier 2 (Project ONYX File) and sprint to the west cover', done: p.intelCount >= 2 || idx > 2 },
           { text: 'Board the NE Core Security Lift', done: idx > 2 }
         ]
       },
@@ -61,6 +61,7 @@
 
   function updateHud(state, radarCanvas, modeLabel) {
     const stageTag = document.getElementById('stageTag');
+    const diffTag = document.getElementById('diffTag');
     const modeTag = document.getElementById('modeTag');
     const hpFill = document.getElementById('hpFill');
     const hpVal = document.getElementById('hpVal');
@@ -72,11 +73,24 @@
     const crouchBtn = document.getElementById('crouch');
     const flash = document.getElementById('damageFlash');
     const braveNote = document.getElementById('braveNote');
+    const codecBar = document.getElementById('codecBar');
+    const codecFreq = document.getElementById('codecFreq');
+    const codecText = document.getElementById('codecText');
 
-    const st = state.stage, p = st.player;
+    const st = state.stage, p = st.player, cfg = state.diffCfg || { label: 'EASY', radarCones: true, radarJamEvasion: false };
     if (stageTag) stageTag.textContent = `S${st.index + 1}/${st.totalStages}`;
+    if (diffTag) diffTag.textContent = cfg.label;
     if (modeTag && modeLabel) modeTag.textContent = modeLabel;
     if (braveNote) braveNote.style.display = modeLabel === '2D' ? 'block' : 'none';
+
+    if (codecBar) {
+      const showCodec = Boolean(state.codec && state.codec.timer > 0 && state.codec.text);
+      codecBar.classList.toggle('hidden', !showCodec);
+      if (showCodec) {
+        if (codecFreq) codecFreq.textContent = state.codec.freq;
+        if (codecText) codecText.textContent = state.codec.text;
+      }
+    }
 
     const hp = Math.round(p.hp);
     if (hpVal) hpVal.textContent = String(hp);
@@ -119,10 +133,11 @@
       const rctx = radarCanvas.getContext('2d');
       if (!rctx) return;
       const rw = radarCanvas.width, rh = radarCanvas.height;
-      rctx.fillStyle = state.alertPhase === 'ALERT' ? '#240808' : '#050b0e';
+      const radarJammed = state.alertPhase === 'ALERT' || (cfg.radarJamEvasion && state.alertPhase === 'EVASION');
+      rctx.fillStyle = radarJammed ? '#240808' : '#050b0e';
       rctx.fillRect(0, 0, rw, rh);
-      if (state.alertPhase === 'ALERT') {
-        rctx.fillStyle = 'rgba(255,68,54,0.85)';
+      if (radarJammed) {
+        rctx.fillStyle = state.alertPhase === 'ALERT' ? 'rgba(255,68,54,0.85)' : 'rgba(245,139,56,0.85)';
         rctx.fillRect(14, rh * 0.36, rw - 28, 36);
         rctx.fillStyle = '#0c0404';
         rctx.font = 'bold 20px monospace';
@@ -150,13 +165,10 @@
       for (const g of st.guards) {
         if (g.mode === 'stunned') continue;
         if (g.mode === 'dead') {
-          if (!g.bodyHidden) {
-            rctx.fillStyle = '#ff9f43';
-            rctx.fillRect(g.x * sx - 3, g.y * sy - 3, 6, 6);
-          }
+          if (!g.bodyHidden) { rctx.fillStyle = '#ff9f43'; rctx.fillRect(g.x * sx - 3, g.y * sy - 3, 6, 6); }
           continue;
         }
-        if (g.mode !== 'reading') {
+        if (cfg.radarCones && g.mode !== 'reading') {
           rctx.fillStyle = g.mode === 'investigate' ? 'rgba(255,165,60,.4)' : 'rgba(240,76,60,.36)';
           rctx.beginPath();
           rctx.moveTo(g.x * sx, g.y * sy);
