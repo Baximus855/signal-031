@@ -9,6 +9,7 @@
   const FIXED_DT = 1 / 30;
   const PLAYER_SPEED_STAND = 3.95;
   const PLAYER_SPEED_CROUCH = 2.25;
+  const PLAYER_SPEED_DRAG = 1.85;
   const HEDGE_DRAG = 0.52;
   const GUARD_SPEED_PATROL = 1.65;
   const GUARD_SPEED_INVESTIGATE = 2.45;
@@ -18,7 +19,8 @@
   const GUARD_DAMAGE = 28;
   const AUTO_PICKUP_RANGE = 0.95;
   const USE_RANGE = 1.75;
-  const MAG_READ_DURATION = 4.8;
+  const CQC_RANGE = 1.38;
+  const MAG_READ_DURATION = 5.4;
   const MAG_SIGHT_RANGE = 4.6;
   const TAP_RADIUS = 6.5;
   const TAP_COOLDOWN = 0.8;
@@ -54,6 +56,15 @@
     return dist;
   }
 
+  function getCachedFlow(stage, gx, gy) {
+    const tx = clamp(Math.floor(gx), 0, stage.w - 1);
+    const ty = clamp(Math.floor(gy), 0, stage.h - 1);
+    const key = tx + ',' + ty;
+    if (!stage.flowCache) stage.flowCache = Object.create(null);
+    if (!stage.flowCache[key]) stage.flowCache[key] = buildFlowField(stage, tx, ty);
+    return stage.flowCache[key];
+  }
+
   function nextFlowTarget(stage, flow, x, y, fallbackX, fallbackY) {
     if (!flow) return { x: fallbackX, y: fallbackY };
     const w = stage.w, h = stage.h;
@@ -69,7 +80,6 @@
       const d = flow[ny * w + nx];
       if (d >= 0 && d < bestD) { bestD = d; bestX = nx; bestY = ny; }
     }
-    // Check clean diagonal shortcuts when both adjacent cardinals are open
     const diags = [[1,1],[1,-1],[-1,1],[-1,-1]];
     for (let i = 0; i < 4; i++) {
       const dx = diags[i][0], dy = diags[i][1];
@@ -88,12 +98,12 @@
     return {
       index: st.index, totalStages: st.totalStages, name: st.name, outdoor: st.outdoor,
       w: st.w, h: st.h, tiles: st.tiles,
-      wrench: st.wrench, weaponCache: st.weaponCache, sleeper: st.sleeper,
+      wrench: st.wrench, weaponCache: st.weaponCache, sleeper: st.sleeper, breaker: st.breaker,
       dossiers: st.dossiers, neuralHub: st.neuralHub, terminal: st.terminal, exit: st.exit,
-      pickups: st.mags.map((m, i) => ({ id: 'mag_' + i, x: m.x + 0.5, y: m.y + 0.5, active: true })),
+      pickups: st.mags.map((m, i) => ({ id: 'decoy_' + i, x: m.x + 0.5, y: m.y + 0.5, active: true })),
       rations: st.rations, ammoPacks: st.ammoPacks,
       droppedMags: [], bullets: [], flashes: [], pulse: null,
-      flowField: null, flowGoalX: -1, flowGoalY: -1,
+      flowCache: Object.create(null),
       guards: st.guards.map((g, idx) => {
         const wp0 = g.waypoints[0] || { x: g.x, y: g.y };
         return {
@@ -102,7 +112,7 @@
           wpIndex: 0, mode: 'patrol',
           targetX: wp0.x + 0.5, targetY: wp0.y + 0.5,
           timer: 0, fireCd: 0.3, walkPhase: idx * 1.7,
-          activeMagId: null, mark: ''
+          activeMagId: null, mark: '', bodyHidden: false, bodyFound: false
         };
       }),
       lights: st.lights.map((l, idx) => ({
@@ -112,6 +122,7 @@
       player: {
         x: st.spawn.x + 0.5, y: st.spawn.y + 0.5, face: st.spawn.face,
         crouch: false, walkPhase: 0, moving: false, inHedge: false,
+        draggingGuardId: null,
         hp: typeof prev.hp === 'number' ? clamp(prev.hp, 25, 100) : 100,
         maxHp: 100, hurtTimer: 0,
         hasWrench: Boolean(prev.hasWrench), hasWeapon: Boolean(prev.hasWeapon),
@@ -131,7 +142,7 @@
       time: 0, stageIndex: idx,
       carrySnapshot: { ...baseCarry },
       stage: buildStageState(idx, baseCarry),
-      alertPhase: 'CLEAR', alertTimer: 0,
+      alertPhase: 'CLEAR', alertTimer: 0, hedgeSweepTimer: 0,
       lastKnownX: 0, lastKnownY: 0,
       spotted: false, needleTriggered: false,
       won: false, lost: false, events: []
@@ -164,6 +175,15 @@
     return moved;
   }
 
+  function routeToward(stage, g, goalX, goalY, speed, radius) {
+    if (dist2D(g.x, g.y, goalX, goalY) <= 1.25 && hasClearLos(stage, g.x, g.y, goalX, goalY)) {
+      return moveToward(stage, g, goalX, goalY, speed, radius);
+    }
+    const flow = getCachedFlow(stage, goalX, goalY);
+    const stepGoal = nextFlowTarget(stage, flow, g.x, g.y, goalX, goalY);
+    return moveToward(stage, g, stepGoal.x, stepGoal.y, speed, radius);
+  }
+
   function nearMetal(stage, px, py) {
     const gx = Math.floor(px), gy = Math.floor(py);
     for (let dy = -1; dy <= 1; dy++) {
@@ -184,25 +204,48 @@
     return true;
   }
 
+  function findTakedownTarget(st) {
+    const p = st.player;
+    if (p.draggingGuardId !== null) return null;
+    for (const g of st.guards) {
+      if (g.mode === 'dead' || g.mode === 'stunned' || g.mode === 'alert') continue;
+      if (dist2D(p.x, p.y, g.x, g.y) > CQC_RANGE) continue;
+      if (g.mode === 'reading') return g;
+      const fromGuard = Math.atan2(p.y - g.y, p.x - g.x);
+      if (Math.abs(wrapAngle(fromGuard - g.face)) >= 1.15) return g;
+    }
+    return null;
+  }
+
+  function findDraggableBody(st) {
+    const p = st.player;
+    if (p.draggingGuardId !== null) return null;
+    for (const g of st.guards) {
+      if (g.mode !== 'dead' || g.bodyHidden) continue;
+      if (dist2D(p.x, p.y, g.x, g.y) <= CQC_RANGE) return g;
+    }
+    return null;
+  }
+
   function getNearbyPrompt(state) {
     const st = state.stage, p = st.player;
+    if (p.draggingGuardId !== null) {
+      return { label: p.inHedge ? 'HIDE BODY' : 'DROP BODY', ready: true, style: 'ready' };
+    }
+    if (findTakedownTarget(st)) {
+      return { label: 'BREAK NECK', ready: true, style: 'lethal' };
+    }
+    if (findDraggableBody(st)) {
+      return { label: 'DRAG BODY', ready: true, style: 'ready' };
+    }
     if (st.neuralHub && !st.neuralHub.linked && dist2D(p.x, p.y, st.neuralHub.x + 0.5, st.neuralHub.y + 0.5) <= USE_RANGE) {
-      return { label: 'LINK HUB', ready: true };
+      return { label: 'LINK HUB', ready: true, style: 'ready' };
     }
     if (st.terminal && dist2D(p.x, p.y, st.terminal.x + 0.5, st.terminal.y + 0.5) <= USE_RANGE) {
       const unlocked = !st.neuralHub || st.neuralHub.linked;
-      return { label: unlocked ? 'RUN KEY' : 'LOCKED', ready: unlocked };
+      return { label: unlocked ? 'RUN KEY' : 'LOCKED', ready: unlocked, style: unlocked ? 'ready' : 'prim' };
     }
-    return { label: p.mags > 0 ? `DROP MAG (${p.mags})` : 'USE', ready: false };
-  }
-
-  function refreshFlow(st, gx, gy) {
-    const tx = Math.floor(gx), ty = Math.floor(gy);
-    if (!st.flowField || st.flowGoalX !== tx || st.flowGoalY !== ty) {
-      st.flowField = buildFlowField(st, tx, ty);
-      st.flowGoalX = tx;
-      st.flowGoalY = ty;
-    }
+    return { label: p.mags > 0 ? `DROP DECOY (${p.mags})` : 'USE', ready: false, style: 'prim' };
   }
 
   function wakeSleeper(st, px, py, state, events, skipAlert) {
@@ -213,25 +256,25 @@
       face: Math.atan2(py - (st.sleeper.y + 0.5), px - (st.sleeper.x + 0.5)),
       waypoints: [{ x: st.sleeper.x + 0.5, y: st.sleeper.y + 0.5 }, { x: 14.5, y: 10.5 }],
       wpIndex: 0, mode: 'alert', targetX: px, targetY: py,
-      timer: 0, fireCd: 0.4, walkPhase: 0, activeMagId: null, mark: '!'
+      timer: 0, fireCd: 0.4, walkPhase: 0, activeMagId: null, mark: '!',
+      bodyHidden: false, bodyFound: false
     });
-    if (!skipAlert) triggerAlert(state, px, py, events);
+    if (!skipAlert) triggerAlert(state, px, py, events, false);
   }
 
-  function triggerAlert(state, gx, gy, events) {
+  function triggerAlert(state, gx, gy, events, isBodySweep, customMsg) {
     const st = state.stage;
-    const wasClear = state.alertPhase !== 'ALERT';
+    const wasAlert = state.alertPhase === 'ALERT';
     state.alertPhase = 'ALERT';
-    state.alertTimer = 15.0;
+    state.alertTimer = 10.5;
     state.lastKnownX = gx;
     state.lastKnownY = gy;
-    refreshFlow(st, gx, gy);
+    if (isBodySweep) state.hedgeSweepTimer = Math.max(state.hedgeSweepTimer, 20.0);
 
-    // Alarm wakes any sleeping sentry in the sector and mobilizes EVERY guard
     if (st.sleeper && !st.sleeper.awake) wakeSleeper(st, gx, gy, state, events, true);
 
     for (const g of st.guards) {
-      if (g.mode === 'stunned') continue;
+      if (g.mode === 'stunned' || g.mode === 'dead') continue;
       if (g.mode === 'reading' && g.activeMagId) {
         st.droppedMags = st.droppedMags.filter(m => m.id !== g.activeMagId);
         g.activeMagId = null;
@@ -240,8 +283,10 @@
       g.targetX = gx; g.targetY = gy;
       g.mark = '!';
     }
-    if (wasClear) {
-      st.caption = 'ALARM SOUNDED! Full squad converging - take cover or vanish into hedges!';
+    if (!wasAlert || customMsg) {
+      st.caption = customMsg || (isBodySweep
+        ? 'BODY FOUND! HIGH ALERT - Squad sweeping every hedge!'
+        : 'ALARM SOUNDED! Full squad converging - break sightlines fast!');
       events.push({ type: 'alert' });
     }
   }
@@ -250,12 +295,14 @@
     const st = state.stage, p = st.player;
     if (st.wrench && !st.wrench.taken && dist2D(p.x, p.y, st.wrench.x + 0.5, st.wrench.y + 0.5) <= AUTO_PICKUP_RANGE) {
       st.wrench.taken = true; p.hasWrench = true;
-      st.caption = 'Wrench grabbed on the move. Tap metal rails to pull guards or breach the NE bulkhead.';
+      st.caption = 'Wrench grabbed. Tap metal rails to pull guards or breach the NE bulkhead.';
       events.push({ type: 'pickup_wrench' });
     }
     if (st.weaponCache && !st.weaponCache.taken && dist2D(p.x, p.y, st.weaponCache.x + 0.5, st.weaponCache.y + 0.5) <= AUTO_PICKUP_RANGE) {
-      st.weaponCache.taken = true; p.hasWeapon = true; p.ammo += 8;
-      st.caption = 'Sidearm scavenged (+8 rds). Firing alerts the sector - shoot from cover.';
+      st.weaponCache.taken = true;
+      const hadGun = p.hasWeapon;
+      p.hasWeapon = true; p.ammo += 8;
+      st.caption = hadGun ? `Extra 9mm ammo grabbed (${p.ammo} rds).` : 'Sidearm scavenged (8 rds). Stay stealthy until forced to shoot.';
       events.push({ type: 'pickup_weapon' });
     }
     for (const doc of st.dossiers) {
@@ -268,7 +315,7 @@
     for (const pk of st.pickups) {
       if (pk.active && dist2D(p.x, p.y, pk.x, pk.y) <= AUTO_PICKUP_RANGE) {
         pk.active = false; p.mags += 1;
-        st.caption = 'Picked up decoy magazine.';
+        st.caption = 'Picked up distraction decoy. Drop it to lure a guard, then break his neck.';
         events.push({ type: 'pickup_mag' });
       }
     }
@@ -282,7 +329,7 @@
     for (const am of st.ammoPacks) {
       if (am.active && dist2D(p.x, p.y, am.x, am.y) <= AUTO_PICKUP_RANGE) {
         am.active = false; p.hasWeapon = true; p.ammo += 6;
-        st.caption = `Ammo pack grabbed (${p.ammo} rds).`;
+        st.caption = `9mm ammo grabbed (${p.ammo} rds).`;
         events.push({ type: 'pickup_weapon' });
       }
     }
@@ -302,9 +349,8 @@
     st.pulse = { x: p.x, y: p.y, radius: reach, age: 0, maxAge: 0.5 };
     events.push({ type: 'tap', rail: onMetal, x: p.x, y: p.y });
     let pulled = 0;
-    refreshFlow(st, p.x, p.y);
     for (const g of st.guards) {
-      if (g.mode === 'reading' || g.mode === 'stunned' || g.mode === 'alert') continue;
+      if (g.mode === 'reading' || g.mode === 'stunned' || g.mode === 'dead' || g.mode === 'alert') continue;
       if (dist2D(p.x, p.y, g.x, g.y) <= reach) {
         g.mode = 'investigate'; g.mark = '?';
         g.targetX = p.x; g.targetY = p.y; g.timer = 4.6;
@@ -319,6 +365,55 @@
 
   function triggerUse(state, events) {
     const st = state.stage, p = st.player;
+
+    // 1. Drop or Hide currently dragged body
+    if (p.draggingGuardId !== null) {
+      const body = st.guards.find(g => g.id === p.draggingGuardId);
+      p.draggingGuardId = null;
+      if (body) {
+        const onHedge = tileAt(st, Math.floor(body.x), Math.floor(body.y)) === 2 || p.inHedge;
+        if (onHedge) {
+          body.x = p.x; body.y = p.y;
+          body.bodyHidden = true;
+          st.caption = 'Body concealed inside hedge. Patrols will not find it.';
+          events.push({ type: 'body_hidden' });
+        } else {
+          body.bodyHidden = false;
+          st.caption = 'Body dropped in the open! Drag it into a hedge before patrols spot it.';
+          events.push({ type: 'body_drop' });
+        }
+      }
+      return;
+    }
+
+    // 2. Silent CQC Neck Break from behind / while distracted
+    const cqc = findTakedownTarget(st);
+    if (cqc) {
+      if (cqc.activeMagId) {
+        st.droppedMags = st.droppedMags.filter(m => m.id !== cqc.activeMagId);
+        cqc.activeMagId = null;
+      }
+      cqc.mode = 'dead';
+      cqc.mark = '';
+      cqc.bodyHidden = tileAt(st, Math.floor(cqc.x), Math.floor(cqc.y)) === 2;
+      cqc.bodyFound = false;
+      events.push({ type: 'neck_break', guardId: cqc.id });
+      st.caption = cqc.bodyHidden
+        ? 'Silent neck break - body already concealed in hedge.'
+        : 'Silent neck break! Tap DRAG BODY and hide him in the nearest hedge.';
+      return;
+    }
+
+    // 3. Pick up dead body to drag
+    const body = findDraggableBody(st);
+    if (body) {
+      p.draggingGuardId = body.id;
+      events.push({ type: 'body_drag' });
+      st.caption = 'Dragging body - haul him into the nearest dark hedge and tap HIDE BODY.';
+      return;
+    }
+
+    // 4. Neural Hub / Terminal
     if (st.neuralHub && !st.neuralHub.linked && dist2D(p.x, p.y, st.neuralHub.x + 0.5, st.neuralHub.y + 0.5) <= USE_RANGE) {
       st.neuralHub.linked = true;
       st.caption = 'Neural Hub linked! Firewall dropped - push North and run Needle-Point.wav!';
@@ -336,17 +431,19 @@
       events.push({ type: 'needle_trigger' });
       return;
     }
+
+    // 5. Drop Distraction Decoy
     if (p.mags > 0) {
       const dropDist = p.crouch ? 0.65 : 1.35;
       let mx = p.x + Math.cos(p.face) * dropDist, my = p.y + Math.sin(p.face) * dropDist;
       if (!canOccupy(st, mx, my, 0.22)) { mx = p.x; my = p.y; }
       p.mags -= 1;
       st.droppedMags.push({ id: 'drop_' + state.time.toFixed(2) + '_' + st.droppedMags.length, x: mx, y: my, readByGuardId: null });
-      st.caption = 'Decoy magazine dropped. Guards spotting it stop to inspect.';
+      st.caption = 'Distraction decoy placed. Sneak behind the guard while he inspects it.';
       events.push({ type: 'place_mag', x: mx, y: my });
       return;
     }
-    st.caption = 'No decoy mags left. Run over gear to auto-pickup.';
+    st.caption = 'No decoys left. Sneak behind guards to break necks or grab gear on the run.';
   }
 
   function spawnBullet(st, fromX, fromY, yaw, owner) {
@@ -358,16 +455,29 @@
 
   function triggerFire(state, events) {
     const st = state.stage, p = st.player;
+    if (p.draggingGuardId !== null) {
+      st.caption = 'Drop the body first before firing!';
+      return;
+    }
     if (p.fireCd > 0) return;
     if (!p.hasWeapon || p.ammo <= 0) {
-      st.caption = p.hasWeapon ? 'Sidearm empty! Grab an ammo pack or use stealth.' : 'Unarmed. Scavenge the sidearm in Stage 2 first.';
+      st.caption = p.hasWeapon ? 'Sidearm empty! Grab 9mm ammo or stay silent.' : 'Unarmed. Scavenge the sidearm in Stage 2 or Stage 3 first.';
       events.push({ type: 'dry_fire' });
       return;
     }
     p.ammo -= 1; p.fireCd = 0.28;
     let aim = p.face, bestD = 7.5;
+    // Aim assist toward Stage 3 Vault Breaker first if in front cone
+    if (st.breaker && !st.breaker.broken) {
+      const bx = st.breaker.x + 0.5, by = st.breaker.y + 0.5;
+      const bd = dist2D(p.x, p.y, bx, by);
+      const ba = Math.atan2(by - p.y, bx - p.x);
+      if (bd < 6.5 && Math.abs(wrapAngle(ba - p.face)) < 0.55 && hasClearLos(st, p.x, p.y, bx, by)) {
+        bestD = bd; aim = ba;
+      }
+    }
     for (const g of st.guards) {
-      if (g.mode === 'stunned') continue;
+      if (g.mode === 'stunned' || g.mode === 'dead') continue;
       const d = dist2D(p.x, p.y, g.x, g.y);
       const a = Math.atan2(g.y - p.y, g.x - p.x);
       if (d < bestD && Math.abs(wrapAngle(a - p.face)) < 0.35 && hasClearLos(st, p.x, p.y, g.x, g.y)) {
@@ -380,22 +490,21 @@
     if (st.sleeper && !st.sleeper.awake && dist2D(p.x, p.y, st.sleeper.x + 0.5, st.sleeper.y + 0.5) <= 8.5) {
       wakeSleeper(st, p.x, p.y, state, events, false);
     }
-    refreshFlow(st, p.x, p.y);
     for (const g of st.guards) {
-      if (g.mode === 'stunned' || g.mode === 'alert') continue;
+      if (g.mode === 'stunned' || g.mode === 'dead' || g.mode === 'alert') continue;
       if (dist2D(p.x, p.y, g.x, g.y) <= SHOT_NOISE_RADIUS) {
         g.mode = 'investigate'; g.mark = '?'; g.targetX = p.x; g.targetY = p.y; g.timer = 6.0;
         g.face = Math.atan2(p.y - g.y, p.x - g.x);
       }
     }
-    st.caption = `Sidearm fired (${p.ammo} rds left). Gunfire alerts nearby sentries.`;
+    st.caption = `Sidearm fired (${p.ammo} rds left). Gunfire alerts sentries!`;
   }
 
   function advanceStage(state, events) {
     const p = state.stage.player;
     const nextIdx = state.stageIndex + 1;
     const carry = {
-      hp: clamp(p.hp + 25, 40, 100),
+      hp: clamp(p.hp + 25, 45, 100),
       hasWrench: p.hasWrench, hasWeapon: p.hasWeapon,
       ammo: p.ammo, mags: Math.max(1, p.mags), intelCount: p.intelCount
     };
@@ -404,6 +513,7 @@
     state.stage = buildStageState(nextIdx, carry);
     state.alertPhase = 'CLEAR';
     state.alertTimer = 0;
+    state.hedgeSweepTimer = 0;
     state.spotted = false;
     events.push({ type: 'stage_clear', nextStage: nextIdx });
   }
@@ -419,6 +529,7 @@
     if (p.tapCd > 0) p.tapCd = Math.max(0, p.tapCd - FIXED_DT);
     if (p.fireCd > 0) p.fireCd = Math.max(0, p.fireCd - FIXED_DT);
     if (p.hurtTimer > 0) p.hurtTimer = Math.max(0, p.hurtTimer - FIXED_DT);
+    if (state.hedgeSweepTimer > 0) state.hedgeSweepTimer = Math.max(0, state.hedgeSweepTimer - FIXED_DT);
     if (st.pulse) { st.pulse.age += FIXED_DT; if (st.pulse.age >= st.pulse.maxAge) st.pulse = null; }
     st.flashes = st.flashes.filter(f => { f.age += FIXED_DT; return f.age < f.maxAge; });
     if (inp.crouchToggle) p.crouch = !p.crouch;
@@ -439,7 +550,7 @@
     if (p.moving) {
       const mag = Math.min(1, len);
       const nx = mx / len, ny = my / len;
-      let spd = (p.crouch ? PLAYER_SPEED_CROUCH : PLAYER_SPEED_STAND) * mag;
+      let spd = (p.draggingGuardId !== null ? PLAYER_SPEED_DRAG : (p.crouch ? PLAYER_SPEED_CROUCH : PLAYER_SPEED_STAND)) * mag;
       if (p.inHedge) spd *= HEDGE_DRAG;
       const sx = nx * spd * FIXED_DT, sy = ny * spd * FIXED_DT;
       if (canOccupy(st, p.x + sx, p.y, 0.26)) p.x += sx;
@@ -448,6 +559,18 @@
       p.walkPhase += FIXED_DT * (p.inHedge ? 5.5 : (p.crouch ? 7.5 : 12.5));
     }
     p.inHedge = tileAt(st, Math.floor(p.x), Math.floor(p.y)) === 2;
+
+    // Keep dragged body trailing behind player
+    if (p.draggingGuardId !== null) {
+      const dragged = st.guards.find(g => g.id === p.draggingGuardId);
+      if (dragged) {
+        const bx = p.x - Math.cos(p.face) * 0.52;
+        const by = p.y - Math.sin(p.face) * 0.52;
+        dragged.x = canOccupy(st, bx, by, 0.22) ? bx : p.x;
+        dragged.y = canOccupy(st, bx, by, 0.22) ? by : p.y;
+        dragged.face = p.face;
+      }
+    }
 
     autoPickup(state, events);
 
@@ -473,13 +596,28 @@
     if (inp.tap) triggerTap(state, events);
     if (inp.fire) triggerFire(state, events);
 
+    // Update bullets (including Stage 3 unavoidable Security Breaker)
     const nextBullets = [];
     for (const b of st.bullets) {
       b.x += b.vx * FIXED_DT;
       b.y += b.vy * FIXED_DT;
       b.life -= FIXED_DT;
       if (b.life <= 0) continue;
+
+      if (b.owner === 'player' && st.breaker && !st.breaker.broken) {
+        if (dist2D(b.x, b.y, st.breaker.x + 0.5, st.breaker.y + 0.5) <= 0.68) {
+          st.breaker.broken = true;
+          st.tiles[st.breaker.gateY][st.breaker.gateX] = 0;
+          st.flowCache = Object.create(null);
+          st.flashes.push({ x: st.breaker.x + 0.5, y: st.breaker.y + 0.5, age: 0, maxAge: 0.28 });
+          events.push({ type: 'breaker_blown' });
+          triggerAlert(state, p.x, p.y, events, false, 'VAULT BREAKER BLOWN! Gate open - grab File 2 and sprint to the west cover!');
+          continue;
+        }
+      }
+
       if (blocksBullet(tileAt(st, Math.floor(b.x), Math.floor(b.y)))) continue;
+
       if (b.owner === 'guard') {
         if (dist2D(b.x, b.y, p.x, p.y) <= 0.44) {
           p.hp = clamp(p.hp - GUARD_DAMAGE, 0, p.maxHp);
@@ -496,10 +634,10 @@
       } else if (b.owner === 'player') {
         let hitGuard = false;
         for (const g of st.guards) {
-          if (g.mode === 'stunned') continue;
+          if (g.mode === 'stunned' || g.mode === 'dead') continue;
           if (dist2D(b.x, b.y, g.x, g.y) <= 0.48) {
             g.mode = 'stunned'; g.timer = 11.0; g.mark = '';
-            st.caption = 'Guard neutralized!';
+            st.caption = 'Guard downed by gunfire!';
             events.push({ type: 'guard_down' });
             hitGuard = true;
             break;
@@ -515,8 +653,11 @@
       l.yaw = l.baseYaw + Math.sin(state.time * l.speed + l.id * 1.4) * l.sweep;
     }
 
+    const sweepingHedges = state.hedgeSweepTimer > 0;
     let anySpotted = false;
+
     for (const g of st.guards) {
+      if (g.mode === 'dead') continue;
       if (g.mode === 'stunned') {
         g.timer -= FIXED_DT;
         if (g.timer <= 0) { g.mode = 'patrol'; g.mark = ''; }
@@ -529,9 +670,21 @@
         if (g.timer <= 0) {
           if (g.activeMagId) st.droppedMags = st.droppedMags.filter(m => m.id !== g.activeMagId);
           g.activeMagId = null; g.mode = 'patrol'; g.mark = '';
-          st.caption = 'Guard tossed the magazine and resumed patrol.';
+          st.caption = 'Guard tossed the decoy and returned to patrol.';
         }
         continue;
+      }
+
+      // Check for unhidden dead bodies left in the open
+      for (const body of st.guards) {
+        if (body.mode !== 'dead' || body.bodyHidden || body.bodyFound) continue;
+        const dBody = dist2D(g.x, g.y, body.x, body.y);
+        const toBody = Math.atan2(body.y - g.y, body.x - g.x);
+        if (dBody <= 5.2 && Math.abs(wrapAngle(toBody - g.face)) <= 0.78 && hasClearLos(st, g.x, g.y, body.x, body.y)) {
+          body.bodyFound = true;
+          triggerAlert(state, body.x, body.y, events, true);
+          break;
+        }
       }
 
       if (g.mode !== 'alert') {
@@ -542,12 +695,11 @@
           const seesMag = dMag <= MAG_SIGHT_RANGE && Math.abs(wrapAngle(toMag - g.face)) <= 0.72 && hasClearLos(st, g.x, g.y, dm.x, dm.y);
           if (dMag <= 1.05) {
             g.mode = 'reading'; g.timer = MAG_READ_DURATION; g.face = toMag; g.activeMagId = dm.id; dm.readByGuardId = g.id; g.mark = '?';
-            st.caption = 'Guard distracted by magazine - move past quickly.';
+            st.caption = 'Guard distracted by decoy - sneak behind him to BREAK NECK!';
             events.push({ type: 'guard_reading', guardId: g.id });
             break;
           } else if (seesMag && g.mode !== 'investigate') {
-            g.mode = 'investigate'; g.mark = '?'; g.targetX = dm.x; g.targetY = dm.y; g.timer = 4.2; g.activeMagId = dm.id;
-            refreshFlow(st, dm.x, dm.y);
+            g.mode = 'investigate'; g.mark = '?'; g.targetX = dm.x; g.targetY = dm.y; g.timer = 4.5; g.activeMagId = dm.id;
           }
         }
         if (g.mode === 'reading') continue;
@@ -555,18 +707,19 @@
 
       const dPlayer = dist2D(g.x, g.y, p.x, p.y);
       const toPlayer = Math.atan2(p.y - g.y, p.x - g.x);
-      const visRange = p.inHedge ? 1.15 : (p.crouch ? 3.8 : 5.6);
+      // During HIGH ALERT hedge sweep, hedges lose their stealth cloak!
+      const visRange = p.inHedge ? (sweepingHedges ? 4.2 : 1.05) : (p.crouch ? 3.8 : 5.6);
       const fov = g.mode === 'alert' ? 1.25 : 0.54;
       const seesPlayer = dPlayer <= visRange && Math.abs(wrapAngle(toPlayer - g.face)) <= fov && hasClearLos(st, g.x, g.y, p.x, p.y);
 
       if (seesPlayer) {
         anySpotted = true;
-        triggerAlert(state, p.x, p.y, events);
+        triggerAlert(state, p.x, p.y, events, false);
       }
 
       if (g.mode === 'alert') {
-        const directLos = seesPlayer || (dPlayer <= 6.8 && hasClearLos(st, g.x, g.y, p.x, p.y) && !p.inHedge);
-        if (directLos) {
+        const canShootNow = seesPlayer || (dPlayer <= 6.8 && hasClearLos(st, g.x, g.y, p.x, p.y) && (!p.inHedge || sweepingHedges));
+        if (canShootNow) {
           g.face = toPlayer;
           if (g.fireCd <= 0) {
             g.fireCd = GUARD_FIRE_CD;
@@ -578,30 +731,26 @@
             moveToward(st, g, p.x, p.y, GUARD_SPEED_ALERT * 0.72, 0.25);
             g.walkPhase += FIXED_DT * 9.5;
           }
+        } else if (dist2D(g.x, g.y, state.lastKnownX, state.lastKnownY) > 0.55) {
+          routeToward(st, g, state.lastKnownX, state.lastKnownY, GUARD_SPEED_ALERT, 0.25);
+          g.walkPhase += FIXED_DT * 11.0;
         } else {
-          // Route around walls via BFS flow field so ALL guards converge on player
-          const stepGoal = nextFlowTarget(st, st.flowField, g.x, g.y, state.lastKnownX, state.lastKnownY);
-          if (dist2D(g.x, g.y, state.lastKnownX, state.lastKnownY) > 0.55) {
-            moveToward(st, g, stepGoal.x, stepGoal.y, GUARD_SPEED_ALERT, 0.25);
-            g.walkPhase += FIXED_DT * 11.0;
-          } else {
-            g.face = wrapAngle(g.face + FIXED_DT * 2.1);
-          }
+          g.face = wrapAngle(g.face + FIXED_DT * 2.1);
         }
       } else if (g.mode === 'investigate') {
         g.timer -= FIXED_DT;
         if (dist2D(g.x, g.y, g.targetX, g.targetY) > 0.35) {
-          const stepGoal = nextFlowTarget(st, st.flowField, g.x, g.y, g.targetX, g.targetY);
-          moveToward(st, g, stepGoal.x, stepGoal.y, GUARD_SPEED_INVESTIGATE, 0.25);
+          routeToward(st, g, g.targetX, g.targetY, GUARD_SPEED_INVESTIGATE, 0.25);
           g.walkPhase += FIXED_DT * 8.5;
         }
         if (g.timer <= 0) { g.mode = 'patrol'; g.mark = ''; }
       } else {
+        // BFS-backed patrol return so guards NEVER get stuck pacing behind walls near your bush
         const wp = g.waypoints[g.wpIndex];
-        if (dist2D(g.x, g.y, wp.x, wp.y) <= 0.32) {
+        if (dist2D(g.x, g.y, wp.x, wp.y) <= 0.34) {
           g.wpIndex = (g.wpIndex + 1) % g.waypoints.length;
         } else {
-          const moved = moveToward(st, g, wp.x, wp.y, GUARD_SPEED_PATROL, 0.25);
+          const moved = routeToward(st, g, wp.x, wp.y, GUARD_SPEED_PATROL, 0.25);
           if (!moved) g.wpIndex = (g.wpIndex + 1) % g.waypoints.length;
           g.walkPhase += FIXED_DT * 6.5;
         }
@@ -609,13 +758,13 @@
     }
 
     for (const l of st.lights) {
-      if (p.inHedge) continue;
+      if (p.inHedge && !sweepingHedges) continue;
       const eff = p.crouch ? l.range * 0.8 : l.range;
       if (dist2D(l.x, l.y, p.x, p.y) <= eff) {
         const ang = Math.abs(wrapAngle(Math.atan2(p.y - l.y, p.x - l.x) - l.yaw));
         if (ang <= l.halfFov && hasClearLos(st, l.x, l.y, p.x, p.y)) {
           anySpotted = true;
-          triggerAlert(state, p.x, p.y, events);
+          triggerAlert(state, p.x, p.y, events, false);
         }
       }
     }
@@ -623,26 +772,31 @@
     state.spotted = anySpotted;
     if (state.alertPhase === 'ALERT') {
       if (anySpotted) {
-        state.alertTimer = 15.0;
+        state.alertTimer = 10.5;
       } else {
         state.alertTimer -= FIXED_DT;
-        if (state.alertTimer <= 6.5) {
+        if (state.alertTimer <= 4.5) {
           state.alertPhase = 'EVASION';
-          st.caption = 'EVASION - Squad sweeping last known coordinates. Stay out of sight.';
+          st.caption = sweepingHedges
+            ? 'EVASION (HEDGE SWEEP) - Keep moving, they are checking bushes!'
+            : 'EVASION - Stay out of sight until patrols stand down.';
         }
       }
     } else if (state.alertPhase === 'EVASION') {
       state.alertTimer -= FIXED_DT;
       if (state.alertTimer <= 0) {
         state.alertPhase = 'CAUTION';
-        state.alertTimer = 5.0;
+        state.alertTimer = 3.5;
         for (const g of st.guards) if (g.mode === 'alert') { g.mode = 'patrol'; g.mark = '?'; }
+        st.caption = 'CAUTION - Squad standing down and returning to patrol routes.';
       }
     } else if (state.alertPhase === 'CAUTION') {
       state.alertTimer -= FIXED_DT;
       if (state.alertTimer <= 0) {
         state.alertPhase = 'CLEAR';
+        state.hedgeSweepTimer = 0;
         for (const g of st.guards) if (g.mode === 'patrol') g.mark = '';
+        st.caption = 'All clear - patrols returned to normal posts.';
       }
     }
 

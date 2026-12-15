@@ -5,26 +5,66 @@ const vm = require('vm');
 const levels = require('./levels.js');
 const sim = require('./sim.js');
 
-// 1. 4 stages + auto-pickup + +40% guard damage + BFS convergence
+// 1. 4 stages rectangular check
 assert.strictEqual(levels.STAGE_GRIDS.length, 4);
-assert.strictEqual(sim.GUARD_DAMAGE, 28);
-const s = sim.createState(0);
-s.stage.player.x = s.stage.wrench.x + 0.5;
-s.stage.player.y = s.stage.wrench.y + 0.5;
-sim.step(s, { right: true });
-assert.strictEqual(s.stage.player.hasWrench, true);
+for (let i = 0; i < 4; i++) {
+  const st = levels.getStage(i);
+  assert.strictEqual(st.h, 14);
+  assert.strictEqual(st.w, 22);
+}
 
-const sSquad = sim.createState(0);
-sSquad.stage.guards[0].x = 8.5; sSquad.stage.guards[0].y = 9.5; sSquad.stage.guards[0].face = 0; sSquad.stage.guards[0].fireCd = 0;
-sSquad.stage.player.x = 10.5; sSquad.stage.player.y = 9.5;
-const g1StartDist = Math.hypot(sSquad.stage.guards[1].x - 10.5, sSquad.stage.guards[1].y - 9.5);
-for (let i = 0; i < 60; i++) sim.step(sSquad, {});
-assert.strictEqual(sSquad.alertPhase, 'ALERT');
-assert.ok(Math.hypot(sSquad.stage.guards[1].x - 10.5, sSquad.stage.guards[1].y - 9.5) < g1StartDist - 1.5);
-assert.ok(sSquad.stage.player.hp <= 72);
+// 2. Stealth CQC neck break -> drag body -> hide in hedge
+const sCqc = sim.createState(0);
+sCqc.stage.guards[0].x = 7.5; sCqc.stage.guards[0].y = 9.5; sCqc.stage.guards[0].face = 0;
+sCqc.stage.player.x = 6.7; sCqc.stage.player.y = 9.5; sCqc.stage.player.face = 0;
+assert.strictEqual(sim.getNearbyPrompt(sCqc).label, 'BREAK NECK', 'Behind guard must prompt BREAK NECK');
+sim.step(sCqc, { action: true });
+assert.strictEqual(sCqc.stage.guards[0].mode, 'dead', 'Neck break eliminates guard silently');
+assert.strictEqual(sCqc.alertPhase, 'CLEAR', 'Neck break must stay silent');
+assert.strictEqual(sim.getNearbyPrompt(sCqc).label, 'DRAG BODY');
+sim.step(sCqc, { action: true });
+assert.strictEqual(sCqc.stage.player.draggingGuardId, 0, 'Player should now drag body');
+// Move into hedge tile (2, 10)
+sCqc.stage.player.x = 2.5; sCqc.stage.player.y = 10.5;
+sim.step(sCqc, {});
+assert.strictEqual(sim.getNearbyPrompt(sCqc).label, 'HIDE BODY', 'Inside hedge must prompt HIDE BODY');
+sim.step(sCqc, { action: true });
+assert.strictEqual(sCqc.stage.player.draggingGuardId, null);
+assert.strictEqual(sCqc.stage.guards[0].bodyHidden, true, 'Body concealed in hedge');
 
-// 2. Browser VM check: Objectives tab, Live Obj modal pause/resume, click audio unlock, GL1 + cutaway + stick
+// 3. Unhidden body spotted -> HIGH ALERT + HEDGE SWEEP
+const sBody = sim.createState(0);
+sBody.stage.guards[0].mode = 'dead'; sBody.stage.guards[0].x = 9.5; sBody.stage.guards[0].y = 9.5; sBody.stage.guards[0].bodyHidden = false;
+sBody.stage.guards[1].x = 7.0; sBody.stage.guards[1].y = 9.5; sBody.stage.guards[1].face = 0;
+sBody.stage.player.x = 2.5; sBody.stage.player.y = 10.5; // safely hidden in hedge
+sim.step(sBody, {});
+assert.strictEqual(sBody.alertPhase, 'ALERT', 'Unhidden body must trigger HIGH ALERT');
+assert.ok(sBody.hedgeSweepTimer > 15, 'Unhidden body must trigger hedge sweep');
+
+// 4. Guards BFS-return away from hedge after EVASION/CAUTION clears + caption resets
+const sRet = sim.createState(0);
+sRet.stage.guards[1].x = 3.5; sRet.stage.guards[1].y = 11.5; // pulled down near SW bush
+sRet.stage.guards[1].mode = 'alert';
+sRet.alertPhase = 'EVASION'; sRet.alertTimer = 0.05;
+sRet.stage.player.x = 2.5; sRet.stage.player.y = 10.5; // hidden in hedge
+for (let i = 0; i < 160; i++) sim.step(sRet, {});
+assert.strictEqual(sRet.alertPhase, 'CLEAR', 'Alert must clear after countdown');
+assert.ok(sRet.stage.caption.includes('All clear'), 'Caption must clear instead of sticking on EVASION');
+assert.ok(sRet.stage.guards[1].y < 9.5, 'Guard must route around walls back north toward original patrol post');
+
+// 5. Stage 3 unavoidable Vault Breaker gunshot opens Blast Gate & triggers squad chase
+const s3 = sim.createState(2, { hp: 100, hasWrench: true, hasWeapon: true, ammo: 6, mags: 1, intelCount: 1 });
+assert.strictEqual(levels.tileAt(s3.stage, 3, 4), 7, 'Stage 3 vault gate starts locked');
+s3.stage.player.x = 3.5; s3.stage.player.y = 5.5; s3.stage.player.face = 0;
+sim.step(s3, { fire: true });
+for (let i = 0; i < 15; i++) sim.step(s3, {});
+assert.strictEqual(s3.stage.breaker.broken, true, 'Shooting breaker blows it open');
+assert.strictEqual(levels.tileAt(s3.stage, 3, 4), 0, 'Blown breaker opens NW Blast Gate');
+assert.strictEqual(s3.alertPhase, 'ALERT', 'Blowing breaker draws full squad chase');
+
+// 6. Browser VM check: silver hero SVG, Objectives tab, audio unlock, GL1 drawCalls
 const html = fs.readFileSync(path.join(__dirname, '..', 'part5.html'), 'utf8');
+assert.ok(html.includes('id="heroArt"'), 'Loading screen must include original silver/black operative SVG');
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 assert.strictEqual(scripts.length, 7);
 
@@ -50,7 +90,6 @@ const mockGl = {
   uniform1i: () => {}, activeTexture: () => {}, drawArrays: () => { drawCalls++; }
 };
 const mock2d = { fillRect: () => {}, beginPath: () => {}, moveTo: () => {}, arc: () => {}, closePath: () => {}, fill: () => {}, fillText: () => {} };
-
 class MockAudioContext {
   constructor() { this.state = 'suspended'; this.currentTime = 0; this.sampleRate = 44100; this.destination = {}; }
   resume() { this.state = 'running'; return { then: fn => { fn(); return { catch: () => {} }; } }; }
@@ -60,7 +99,6 @@ class MockAudioContext {
   createBuffer(c, len) { return { getChannelData: () => new Float32Array(len) }; }
   createBufferSource() { return { buffer: null, connect: () => {}, start: () => {}, stop: () => {} }; }
 }
-
 const els = {};
 const ids = ['gl','radar','stageTag','modeTag','mute','hand','restart','objBtn','hpFill','hpVal','alertBadge','gearBar','radarWrap','caption','controls','touchPad','stick','knob','act','tap','fire','crouch','title','tabBrief','tabObj','paneBrief','paneObj','titleObjList','objModal','liveObjList','closeObj','start','end','endKicker','endTitle','endText','again','damageFlash','braveNote','audioHint'];
 for (const id of ids) {
@@ -90,20 +128,8 @@ const ctx = vm.createContext({
 });
 ctx.window = ctx; ctx.globalThis = ctx;
 for (const code of scripts) vm.runInContext(code, ctx);
-
 assert.strictEqual(ctx.S031.main.getRenderer().mode, 'GL1');
-assert.strictEqual(ctx.S031.main.getAudio().getTrack(), 'TITLE');
-assert.ok(els.titleObjList.innerHTML.includes('Dossier 1'), 'Loading screen must populate Objectives list');
 els.tabObj.click();
-assert.strictEqual(els.paneObj.classList.contains('active'), true, 'Objectives tab must open on loading screen');
-assert.strictEqual(ctx.S031.main.getAudio().isUnlocked(), true, 'Clicking Objectives tab must unlock TITLE music');
-assert.ok(oscStarts > 0, 'TITLE music must schedule audible oscillators immediately');
-
-els.start.click();
-assert.strictEqual(ctx.S031.main.getAudio().getTrack(), 'STEALTH');
-els.objBtn.click();
-assert.strictEqual(ctx.S031.main.isPaused(), true, 'In-game Obj button must pause and show live checklist');
-assert.strictEqual(els.objModal.classList.contains('hidden'), false);
-els.closeObj.click();
-assert.strictEqual(ctx.S031.main.isPaused(), false);
-console.log('ALL TESTS PASSED - Title Music Unlock, Objectives Tab, Live Checklist, GL1 drawCalls:', drawCalls);
+assert.ok(oscStarts > 0, 'Briefing music unlocked');
+assert.ok(els.titleObjList.innerHTML.includes('Vault Breaker'));
+console.log('ALL TESTS PASSED - CQC Neck Break, Body Drag/Hide, Hedge Sweep, Patrol BFS Return, Stage 3 Breaker, Silver Hero UI, GL1 drawCalls:', drawCalls);

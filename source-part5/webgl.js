@@ -177,16 +177,17 @@ void main() {
         for (let x = 0; x < st.w; x++) {
           const px = ox + x * ts, py = oy + y * ts, t = st.tiles[y][x];
           if (px < -ts || px > w + ts || py < -ts || py > h + ts) continue;
-          ctx.fillStyle = t === 1 ? '#31444e' : (t === 2 ? '#1a3f28' : (t === 4 ? '#4d5444' : (t === 5 ? '#0d222e' : '#18242b')));
+          ctx.fillStyle = t === 1 ? '#31444e' : (t === 2 ? '#1a3f28' : (t === 4 ? '#4d5444' : (t === 5 ? '#0d222e' : (t === 7 ? '#7a2520' : '#18242b'))));
           ctx.fillRect(px, py, ts - 1, ts - 1);
         }
       }
       for (const b of st.bullets) { ctx.fillStyle = '#ffe066'; ctx.fillRect(ox + b.x * ts - 2, oy + b.y * ts - 2, 5, 5); }
       for (const g of st.guards) {
-        ctx.fillStyle = g.mode === 'alert' ? '#ff4c3b' : '#7b8c94';
+        if (g.mode === 'dead' && g.bodyHidden) continue;
+        ctx.fillStyle = g.mode === 'dead' ? '#58646e' : (g.mode === 'alert' ? '#ff4c3b' : '#7b8c94');
         ctx.beginPath(); ctx.arc(ox + g.x * ts, oy + g.y * ts, 8, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.fillStyle = '#6be8d4';
+      ctx.fillStyle = '#d8e4f0';
       ctx.beginPath(); ctx.arc(ox + p.x * ts, oy + p.y * ts, 8, 0, Math.PI * 2); ctx.fill();
     }
     return { resize, render, mode: '2D' };
@@ -296,16 +297,24 @@ void main() {
       drawBox(vp, 'hedge', cx, 0.12, cz, 0.48, 0.54, 0.48, 0.75, [0.9, 1.04, 0.92], true, 1.0);
     }
 
-    function drawSoldier(vp, x, z, face, crouch, walkPhase, isPlayer, mode, hasWeapon, mark, inHedge) {
+    function drawSoldier(vp, x, z, face, crouch, walkPhase, isPlayer, mode, hasWeapon, mark, inHedge, bodyHidden, timeNow) {
       const rotY = Math.PI * 0.5 - face;
       const fx = Math.cos(face), fz = Math.sin(face);
       const rx = -fz, rz = fx;
-      // Subtle tactical locator ring for player (bright green when hidden in hedge)
       if (isPlayer) {
-        const ringCol = inHedge ? [0.32, 1.0, 0.62] : [0.42, 0.9, 0.86];
+        const ringCol = inHedge ? [0.32, 1.0, 0.62] : [0.75, 0.86, 0.94];
         drawBox(vp, 'actor', x, 0.02, z, 0.68, 0.02, 0.68, 0, ringCol, false, 0.42);
-      } else {
+      } else if (mode !== 'dead' || !bodyHidden) {
         drawBox(vp, 'actor', x, 0.01, z, 0.56, 0.02, 0.56, 0, [0.02, 0.04, 0.06], false, 0.55);
+      }
+
+      if (mode === 'dead') {
+        if (bodyHidden) return;
+        const warn = 0.65 + 0.35 * Math.sin((timeNow || 0) * 6.0);
+        drawBox(vp, 'actor', x, 0.04, z, 0.86, 0.14, 0.34, rotY, [0.28, 0.32, 0.36], true, 1.0);
+        drawBox(vp, 'actor', x + fx * 0.32, 0.05, z + fz * 0.32, 0.22, 0.14, 0.22, rotY, [0.46, 0.42, 0.40], true, 1.0);
+        drawBox(vp, 'actor', x, 0.02, z, 0.98, 0.02, 0.52, rotY, [0.95 * warn, 0.32 * warn, 0.22], false, 0.45);
+        return;
       }
 
       if (mode === 'stunned') {
@@ -317,8 +326,8 @@ void main() {
       const legH = 0.44 * hs, torsoH = 0.48 * hs, headH = 0.24 * hs;
       const stride = Math.sin(walkPhase || 0) * (crouch ? 0.06 : 0.14);
 
-      const suit = isPlayer ? [0.22, 0.30, 0.36] : (mode === 'alert' ? [0.46, 0.42, 0.38] : [0.38, 0.43, 0.45]);
-      const vest = isPlayer ? [0.15, 0.22, 0.26] : [0.24, 0.28, 0.30];
+      const suit = isPlayer ? [0.22, 0.28, 0.34] : (mode === 'alert' ? [0.46, 0.42, 0.38] : [0.38, 0.43, 0.45]);
+      const vest = isPlayer ? [0.14, 0.18, 0.22] : [0.24, 0.28, 0.30];
       const boot = [0.12, 0.14, 0.16];
 
       drawBox(vp, 'actor', x + rx * 0.11 + fx * stride, 0, z + rz * 0.11 + fz * stride, 0.15, legH, 0.17, rotY, boot, true, 1.0);
@@ -335,8 +344,8 @@ void main() {
       const hy = legH + torsoH;
       if (isPlayer) {
         drawBox(vp, 'actor', x, hy, z, 0.23, headH, 0.23, rotY, [0.86, 0.70, 0.58], true, 1.0);
-        drawBox(vp, 'actor', x, hy + headH * 0.68, z, 0.25, headH * 0.42, 0.25, rotY, [0.22, 0.17, 0.13], true, 1.0);
-        drawBox(vp, 'actor', x, hy + headH * 0.52, z, 0.26, 0.06, 0.26, rotY, [0.35, 0.52, 0.56], true, 1.0);
+        drawBox(vp, 'actor', x, hy + headH * 0.68, z, 0.25, headH * 0.42, 0.25, rotY, [0.20, 0.16, 0.13], true, 1.0);
+        drawBox(vp, 'actor', x, hy + headH * 0.52, z, 0.26, 0.06, 0.26, rotY, [0.76, 0.82, 0.88], true, 1.0);
       } else {
         drawBox(vp, 'actor', x, hy, z, 0.24, headH, 0.24, rotY, [0.26, 0.30, 0.32], true, 1.0);
         const visCol = mode === 'alert' ? [1.0, 0.22, 0.16] : (mode === 'investigate' || mode === 'reading' ? [1.0, 0.78, 0.24] : [0.76, 0.24, 0.2]);
@@ -383,7 +392,6 @@ void main() {
       gl.uniform1f(uFogNear, 7.5);
       gl.uniform1f(uFogFar, 18.5);
 
-      // Clearer angled MGS1 tactical camera + foreground wall cutaway
       const aspect = viewW / Math.max(1, viewH);
       const camBack = aspect < 0.85 ? 4.3 : 3.8;
       const camHigh = aspect < 0.85 ? 5.4 : 4.6;
@@ -406,7 +414,6 @@ void main() {
           drawBox(vp, 'floor', cx, -0.2, cz, 1.0, 0.2, 1.0, 0, [0.90, 0.96, 1.0], false, 1.0);
 
           if (t === 1 || t === 4) {
-            // Smooth architectural cutaway for any wall/crate south of player or blocking camera corridor
             const blocksPlayer = cz > p.y + 0.08 && cz < eye[2] + 0.7 && Math.abs(cx - p.x) < 3.4;
             const blocksCam = cz > camZ + 0.08 && cz < eye[2] + 0.7 && Math.abs(cx - camX) < 3.1;
             const targetScale = (blocksPlayer || blocksCam) ? 0.18 : 1.0;
@@ -428,6 +435,8 @@ void main() {
             const open = S.sim && S.sim.isExitUnlocked ? S.sim.isExitUnlocked(st) : true;
             const c = open ? [0.28, 1.0, 0.72] : [0.95, 0.35, 0.25];
             drawBox(vp, 'terminal', cx, 0, cz, 0.92, 1.6, 0.3, 0, c, true, 1.0);
+          } else if (t === 7) {
+            drawBox(vp, 'rail', cx, 0, cz, 1.0, 1.95, 0.36, 0, [1.0, 0.28, 0.22], true, 1.0);
           }
         }
       }
@@ -435,7 +444,11 @@ void main() {
       const bob = 0.16 + 0.07 * Math.sin(state.time * 5.0);
       if (st.wrench && !st.wrench.taken) drawBox(vp, 'actor', st.wrench.x + 0.5, bob, st.wrench.y + 0.5, 0.44, 0.12, 0.16, state.time * 2.5, [0.38, 1.0, 0.88], true, 1.0);
       if (st.weaponCache && !st.weaponCache.taken) drawBox(vp, 'crate', st.weaponCache.x + 0.5, 0.08, st.weaponCache.y + 0.5, 0.52, 0.24, 0.32, state.time * 1.4, [1.0, 0.72, 0.25], true, 1.0);
-      if (st.sleeper && !st.sleeper.awake) drawSoldier(vp, st.sleeper.x + 0.5, st.sleeper.y + 0.5, 0.4, true, 0, false, 'stunned', false, '', false);
+      if (st.sleeper && !st.sleeper.awake) drawSoldier(vp, st.sleeper.x + 0.5, st.sleeper.y + 0.5, 0.4, true, 0, false, 'stunned', false, '', false, false, state.time);
+      if (st.breaker && !st.breaker.broken) {
+        const bp = 0.7 + 0.3 * Math.sin(state.time * 8.0);
+        drawBox(vp, 'terminal', st.breaker.x + 0.5, 0, st.breaker.y + 0.5, 0.55, 1.05, 0.55, 0, [1.0 * bp, 0.24, 0.18], true, 1.0);
+      }
       for (const pk of st.pickups) if (pk.active) drawBox(vp, 'actor', pk.x, bob, pk.y, 0.28, 0.08, 0.36, state.time * 2.0, [1.0, 0.86, 0.35], true, 1.0);
       for (const rat of st.rations) if (rat.active) drawBox(vp, 'crate', rat.x, bob, rat.y, 0.34, 0.22, 0.28, state.time * 1.8, [0.35, 1.0, 0.55], true, 1.0);
       for (const am of st.ammoPacks) if (am.active) drawBox(vp, 'crate', am.x, bob, am.y, 0.36, 0.20, 0.26, state.time * 1.8, [1.0, 0.75, 0.28], true, 1.0);
@@ -450,7 +463,7 @@ void main() {
 
       gl.depthMask(false);
       for (const g of st.guards) {
-        if (g.mode === 'reading' || g.mode === 'stunned') continue;
+        if (g.mode === 'reading' || g.mode === 'stunned' || g.mode === 'dead') continue;
         const col = g.mode === 'alert' ? [1.0, 0.2, 0.16] : (g.mode === 'investigate' ? [1.0, 0.62, 0.2] : [0.88, 0.26, 0.22]);
         drawCone(vp, g.x, g.y, g.face, p.crouch ? 3.8 : 5.6, 0.52, col, 0.38);
       }
@@ -476,9 +489,9 @@ void main() {
       gl.depthMask(true);
 
       for (const g of st.guards) {
-        drawSoldier(vp, g.x, g.y, g.face, g.mode === 'reading', g.walkPhase, false, g.mode, true, g.mark, false);
+        drawSoldier(vp, g.x, g.y, g.face, g.mode === 'reading', g.walkPhase, false, g.mode, true, g.mark, false, g.bodyHidden, state.time);
       }
-      drawSoldier(vp, p.x, p.y, p.face, p.crouch || p.inHedge, p.walkPhase, true, 'player', p.hasWeapon, '', p.inHedge);
+      drawSoldier(vp, p.x, p.y, p.face, p.crouch || p.inHedge, p.walkPhase, true, 'player', p.hasWeapon, '', p.inHedge, false, state.time);
     }
 
     return { resize, render, mode: glMode, getCutaway: (x, y) => (wallScale && wallScale[y] ? wallScale[y][x] : 1.0) };

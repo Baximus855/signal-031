@@ -5,6 +5,7 @@
   function buildObjectivesHtml(state) {
     const idx = state.stageIndex || 0;
     const p = state.stage.player;
+    const breakerDone = Boolean((idx === 2 && state.stage.breaker && state.stage.breaker.broken) || idx > 2);
     const hubDone = Boolean((idx === 3 && state.stage.neuralHub && state.stage.neuralHub.linked) || state.won);
     const stages = [
       {
@@ -12,7 +13,7 @@
         status: idx > 0 ? 'done' : 'active',
         items: [
           { text: 'Grab the wrench on the west dock (run over to pick up)', done: p.hasWrench || idx > 0 },
-          { text: 'Use dark hedges for stealth cover and tap metal to pull guards', done: idx > 0 },
+          { text: 'Distract guards with a Decoy, sneak behind to BREAK NECK, and drag bodies into hedges', done: idx > 0 },
           { text: 'Breach the NE Shore Bulkhead', done: idx > 0 }
         ]
       },
@@ -29,7 +30,8 @@
         title: 'STAGE 3 : BUNKER RECORDS WING',
         status: idx > 2 ? 'done' : (idx === 2 ? 'active' : 'locked'),
         items: [
-          { text: 'Find Dossier 2 (Project ONYX Implant File) in the NW vault', done: p.intelCount >= 2 || idx > 2 },
+          { text: 'Shoot the red Vault Breaker to blow open the NW Blast Gate (triggers full squad chase)', done: breakerDone },
+          { text: 'Snatch Dossier 2 (Project ONYX File) fast and bolt down the west escape flank into cover', done: p.intelCount >= 2 || idx > 2 },
           { text: 'Board the NE Core Security Lift', done: idx > 2 }
         ]
       },
@@ -84,11 +86,12 @@
     }
     if (flash) flash.style.opacity = p.hurtTimer > 0 ? String(Math.min(1, p.hurtTimer * 4)) : '0';
 
-    let badgeText = p.inHedge ? 'HIDDEN [HEDGE]' : 'INFILTRATION';
-    let badgeCls = p.inHedge ? 'hiddenCover' : '';
+    const sweeping = state.hedgeSweepTimer > 0;
+    let badgeText = p.draggingGuardId !== null ? 'DRAGGING BODY' : (p.inHedge ? (sweeping ? 'HEDGE SWEPT!' : 'HIDDEN [HEDGE]') : 'INFILTRATION');
+    let badgeCls = p.inHedge && !sweeping ? 'hiddenCover' : (sweeping ? 'alert' : '');
     let radCls = '';
     if (state.alertPhase === 'ALERT') {
-      badgeText = `ALERT ${state.alertTimer.toFixed(1)}`;
+      badgeText = `${sweeping ? 'SWEEP' : 'ALERT'} ${state.alertTimer.toFixed(1)}`;
       badgeCls = radCls = 'alert';
     } else if (state.alertPhase === 'EVASION') {
       badgeText = `EVASION ${state.alertTimer.toFixed(1)}`;
@@ -109,14 +112,14 @@
     if (actBtn && S.sim && typeof S.sim.getNearbyPrompt === 'function') {
       const pr = S.sim.getNearbyPrompt(state);
       actBtn.textContent = pr.label;
-      actBtn.className = pr.ready ? 'ready' : 'prim';
+      actBtn.className = pr.style || (pr.ready ? 'ready' : 'prim');
     }
 
     if (radarCanvas && radarCanvas.getContext) {
       const rctx = radarCanvas.getContext('2d');
       if (!rctx) return;
       const rw = radarCanvas.width, rh = radarCanvas.height;
-      rctx.fillStyle = state.alertPhase === 'ALERT' ? '#240808' : '#041216';
+      rctx.fillStyle = state.alertPhase === 'ALERT' ? '#240808' : '#050b0e';
       rctx.fillRect(0, 0, rw, rh);
       if (state.alertPhase === 'ALERT') {
         rctx.fillStyle = 'rgba(255,68,54,0.85)';
@@ -131,19 +134,28 @@
       for (let y = 0; y < st.h; y++) {
         for (let x = 0; x < st.w; x++) {
           const t = st.tiles[y][x];
-          if (t === 1 || t === 4) { rctx.fillStyle = '#244d56'; rctx.fillRect(x * sx, y * sy, Math.ceil(sx), Math.ceil(sy)); }
+          if (t === 1 || t === 4) { rctx.fillStyle = '#28404b'; rctx.fillRect(x * sx, y * sy, Math.ceil(sx), Math.ceil(sy)); }
           else if (t === 2) { rctx.fillStyle = '#1f593b'; rctx.fillRect(x * sx, y * sy, Math.ceil(sx), Math.ceil(sy)); }
           else if (t === 3) { rctx.fillStyle = '#5a8e94'; rctx.fillRect(x * sx, y * sy, Math.ceil(sx), Math.ceil(sy)); }
           else if (t === 6) { rctx.fillStyle = '#48f2b8'; rctx.fillRect(x * sx, y * sy, Math.ceil(sx), Math.ceil(sy)); }
+          else if (t === 7) { rctx.fillStyle = '#ff4c3b'; rctx.fillRect(x * sx, y * sy, Math.ceil(sx), Math.ceil(sy)); }
         }
       }
       if (st.wrench && !st.wrench.taken) { rctx.fillStyle = '#5ef2dc'; rctx.fillRect(st.wrench.x * sx, st.wrench.y * sy, 6, 6); }
       if (st.weaponCache && !st.weaponCache.taken) { rctx.fillStyle = '#f4a83d'; rctx.fillRect(st.weaponCache.x * sx, st.weaponCache.y * sy, 6, 6); }
+      if (st.breaker && !st.breaker.broken) { rctx.fillStyle = '#ff3b30'; rctx.fillRect(st.breaker.x * sx, st.breaker.y * sy, 7, 7); }
       for (const doc of st.dossiers) if (!doc.read) { rctx.fillStyle = '#5af58b'; rctx.fillRect(doc.x * sx, doc.y * sy, 6, 6); }
       if (st.neuralHub && !st.neuralHub.linked) { rctx.fillStyle = '#3cb4ff'; rctx.fillRect(st.neuralHub.x * sx, st.neuralHub.y * sy, 7, 7); }
       if (st.terminal) { rctx.fillStyle = '#ffbc42'; rctx.fillRect(st.terminal.x * sx, st.terminal.y * sy, 7, 7); }
       for (const g of st.guards) {
         if (g.mode === 'stunned') continue;
+        if (g.mode === 'dead') {
+          if (!g.bodyHidden) {
+            rctx.fillStyle = '#ff9f43';
+            rctx.fillRect(g.x * sx - 3, g.y * sy - 3, 6, 6);
+          }
+          continue;
+        }
         if (g.mode !== 'reading') {
           rctx.fillStyle = g.mode === 'investigate' ? 'rgba(255,165,60,.4)' : 'rgba(240,76,60,.36)';
           rctx.beginPath();
@@ -154,7 +166,7 @@
         rctx.fillStyle = g.mode === 'reading' ? '#f6d25a' : '#ff5642';
         rctx.fillRect(g.x * sx - 3, g.y * sy - 3, 6, 6);
       }
-      rctx.fillStyle = '#d9fff8';
+      rctx.fillStyle = '#eef6fc';
       rctx.fillRect(p.x * sx - 3, p.y * sy - 3, 6, 6);
     }
   }

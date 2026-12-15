@@ -233,6 +233,9 @@
           setTimeout(() => sfx(680, 0.18, 'sawtooth', 0.22, 1800), 100);
           setTimeout(() => sfx(980, 0.14, 'square', 0.2, 2800), 260);
         }
+        else if (ev.type === 'neck_break') { sfx(170, 0.06, 'sawtooth', 0.24, 900); setTimeout(() => sfx(82, 0.11, 'square', 0.22, 420), 45); }
+        else if (ev.type === 'body_hidden') sfx(420, 0.08, 'sine', 0.14, 1600);
+        else if (ev.type === 'breaker_blown') { sfx(95, 0.24, 'sawtooth', 0.28, 700); if (ctx) hatOrSnare(ctx.currentTime, true, 0.28); }
         else if (ev.type === 'needle_trigger') playNeedle();
       }
     }

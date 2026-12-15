@@ -2,7 +2,7 @@
   'use strict';
   const S = root.S031 = root.S031 || {};
 
-  // 0:floor, 1:bunker wall, 2:thick hedge(drag+hide), 3:metal rail, 4:cargo crate, 5:ocean water, 6:stage exit
+  // 0:floor, 1:bunker wall, 2:thick hedge(drag+hide), 3:metal rail, 4:cargo crate, 5:ocean water, 6:stage exit, 7:locked blast gate
   const STAGE_GRIDS = [
     [
       '1111111111111111111111',
@@ -33,19 +33,19 @@
       '1004001100000011004001',
       '1000001000220001000001',
       '1000000000220000000001',
-      '1002200000000000022001',
+      '100220000000000002201',
       '1111111111111111111111'
     ],
     [
       '1111111111111111111111',
       '1000001000000001000061',
       '1044001040000401004001',
-      '1000000000000000000001',
-      '1110111011101110111011',
+      '1000001000000000000001',
+      '1117111011101110111011',
       '1000000000000000000001',
       '1040011100330011100401',
-      '1000010000000000100001',
-      '1000000040000400000001',
+      '1220010000000000100221',
+      '1220000040000400000221',
       '1110110000000000110111',
       '1000000011001100000001',
       '1004000000000000004001',
@@ -59,8 +59,8 @@
       '1000000000000000000001',
       '1001100400000400110001',
       '1001000000000000010001',
-      '1000001100440011000001',
-      '1000001000000001000001',
+      '1220001100440011000221',
+      '1220001000000001000221',
       '1040000000000000004001',
       '1000033300000333000001',
       '1000000004400000000001',
@@ -69,6 +69,8 @@
       '1111111111111111111111'
     ]
   ];
+  // Fix row 12 width in Stage 2 (22 chars)
+  STAGE_GRIDS[1][12] = '1002200000000000022001';
 
   const STAGES = [
     {
@@ -81,6 +83,7 @@
       ammoPacks: [],
       weaponCache: null,
       sleeper: null,
+      breaker: null,
       dossiers: [],
       neuralHub: null,
       terminal: null,
@@ -93,7 +96,7 @@
       lights: [
         { x: 11, y: 6, yaw: Math.PI * 0.5, sweep: 0.82, speed: 1.0, range: 5.2, halfFov: 0.4 }
       ],
-      hint: 'STAGE 1: Grab the wrench on the run, use hedges for cover, and breach the NE Shore Bulkhead.'
+      hint: 'STAGE 1: Grab the wrench on the run, break necks behind distracted guards, hide bodies in hedges, and breach NE.'
     },
     {
       name: 'STAGE 2 : OUTER SECURITY YARD',
@@ -105,6 +108,7 @@
       ammoPacks: [],
       weaponCache: { x: 17, y: 11 },
       sleeper: { x: 18, y: 10, awake: false },
+      breaker: null,
       dossiers: [
         { x: 2, y: 1, title: 'PROPAGANDA LOG: BORDER PACIFICATION DIRECTIVE' }
       ],
@@ -129,8 +133,9 @@
       mags: [{ x: 11, y: 1 }],
       rations: [{ x: 10, y: 7 }],
       ammoPacks: [{ x: 19, y: 12 }],
-      weaponCache: null,
+      weaponCache: { x: 2, y: 10 },
       sleeper: null,
+      breaker: { x: 4, y: 5, gateX: 3, gateY: 4, broken: false },
       dossiers: [
         { x: 2, y: 1, title: 'PROJECT ONYX FILE: IMPLANT RELAY & SIGNAL KEY' }
       ],
@@ -140,12 +145,12 @@
       guards: [
         { x: 6, y: 11, face: 0, waypoints: [{ x: 6, y: 12 }, { x: 16, y: 12 }, { x: 16, y: 11 }, { x: 6, y: 11 }] },
         { x: 7, y: 7, face: 0, waypoints: [{ x: 7, y: 7 }, { x: 14, y: 7 }, { x: 14, y: 9 }, { x: 7, y: 9 }] },
-        { x: 11, y: 5, face: Math.PI, waypoints: [{ x: 3, y: 5 }, { x: 19, y: 5 }, { x: 19, y: 3 }, { x: 3, y: 3 }] }
+        { x: 11, y: 5, face: Math.PI, waypoints: [{ x: 6, y: 5 }, { x: 19, y: 5 }, { x: 19, y: 3 }, { x: 8, y: 3 }] }
       ],
       lights: [
         { x: 11, y: 3, yaw: Math.PI * 0.5, sweep: 0.85, speed: 1.25, range: 4.8, halfFov: 0.38 }
       ],
-      hint: 'STAGE 3: Tight corridors. Recover the Project ONYX file in the NW vault, then take the NE Core Lift.'
+      hint: 'STAGE 3: Shoot the red Vault Breaker to blow the NW gate open! Snatch File 2 fast and sprint to the west cover before the squad closes in.'
     },
     {
       name: 'STAGE 4 : NEURAL HUB & RELAY CORE',
@@ -157,6 +162,7 @@
       ammoPacks: [{ x: 2, y: 11 }],
       weaponCache: null,
       sleeper: null,
+      breaker: null,
       dossiers: [],
       neuralHub: { x: 19, y: 5 },
       terminal: { x: 11, y: 1 },
@@ -170,7 +176,7 @@
         { x: 10, y: 7, yaw: 0, sweep: 1.0, speed: 1.1, range: 5.0, halfFov: 0.36 },
         { x: 11, y: 2, yaw: Math.PI * 0.5, sweep: 0.72, speed: 1.35, range: 4.6, halfFov: 0.36 }
       ],
-      hint: 'STAGE 4: Link the East Neural Hub first to drop the firewall, then run Needle-Point.wav at the North Relay.'
+      hint: 'STAGE 4: Link the East Neural Hub to drop the firewall, then inject Needle-Point.wav at the North Relay.'
     }
   ];
 
@@ -192,6 +198,7 @@
       ammoPacks: spec.ammoPacks.map((a, i) => ({ id: 'ammo_' + idx + '_' + i, x: a.x + 0.5, y: a.y + 0.5, active: true })),
       weaponCache: spec.weaponCache ? { ...spec.weaponCache, taken: false } : null,
       sleeper: spec.sleeper ? { ...spec.sleeper } : null,
+      breaker: spec.breaker ? { ...spec.breaker } : null,
       dossiers: spec.dossiers.map((d, i) => ({ id: 'doc_' + idx + '_' + i, x: d.x, y: d.y, title: d.title, read: false })),
       neuralHub: spec.neuralHub ? { ...spec.neuralHub, linked: false } : null,
       terminal: spec.terminal ? { ...spec.terminal } : null,
@@ -206,9 +213,9 @@
     if (ty < 0 || ty >= stage.h || tx < 0 || tx >= stage.w) return 1;
     return stage.tiles[ty][tx];
   }
-  function isSolid(tile) { return tile === 1 || tile === 3 || tile === 4 || tile === 5; }
-  function blocksSight(tile) { return tile === 1 || tile === 4; }
-  function blocksBullet(tile) { return tile === 1 || tile === 4; }
+  function isSolid(tile) { return tile === 1 || tile === 3 || tile === 4 || tile === 5 || tile === 7; }
+  function blocksSight(tile) { return tile === 1 || tile === 4 || tile === 7; }
+  function blocksBullet(tile) { return tile === 1 || tile === 4 || tile === 7; }
   function hasClearLos(stage, x0, y0, x1, y1) {
     const dx = x1 - x0, dy = y1 - y0;
     const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) * 6));

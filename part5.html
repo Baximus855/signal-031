@@ -9,70 +9,77 @@
 <link rel="icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
-html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#050b0f;color:#d6e8e8;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;touch-action:none}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#050608;color:#dce2e8;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;touch-action:none}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
 #damageFlash{position:fixed;inset:0;z-index:12;pointer-events:none;background:radial-gradient(circle,rgba(220,30,20,0) 35%,rgba(220,30,20,.65) 100%);opacity:0;transition:opacity .12s linear}
 #touchPad{position:fixed;inset:0;z-index:14;touch-action:none}
-#topbar{position:fixed;top:0;left:0;right:0;z-index:22;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:calc(env(safe-area-inset-top,0px) + 5px) 7px 5px;background:rgba(4,10,14,.92);border-bottom:1px solid rgba(98,178,164,.28);font-size:10px}
-#topbar .brand{font-weight:700;letter-spacing:.05em;color:#7de2cf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#modeTag{color:#9db9bc;font-weight:400;margin-left:3px}
+#topbar{position:fixed;top:0;left:0;right:0;z-index:22;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:calc(env(safe-area-inset-top,0px) + 5px) 7px 5px;background:rgba(7,9,12,.94);border-bottom:1px solid rgba(196,208,220,.26);font-size:10px}
+#topbar .brand{font-weight:700;letter-spacing:.06em;color:#e6edf5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#modeTag{color:#8c98a4;font-weight:400;margin-left:3px}
 #topbar .btns{display:flex;gap:4px;flex-shrink:0}
-button{font:inherit;color:#d6e8e8;background:rgba(10,24,31,.9);border:1px solid rgba(102,184,170,.42);border-radius:3px;padding:4px 6px;cursor:pointer;touch-action:manipulation}
-button:active{transform:scale(.96);background:rgba(30,72,80,.95)}
-button.prim{background:#154c48;border-color:#72e0cc;color:#f2fffd;font-weight:700}
-button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 0 10px rgba(246,188,68,.42)}
+button{font:inherit;color:#e0e6ec;background:rgba(16,20,26,.92);border:1px solid rgba(182,196,210,.38);border-radius:3px;padding:4px 6px;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.96);background:rgba(46,56,68,.95)}
+button.prim{background:linear-gradient(180deg,#252d36,#14191f);border-color:#c4d0dc;color:#f4f8fc;font-weight:700}
+button.ready{background:linear-gradient(180deg,#6e4912,#3e2708);border-color:#f6c14b;color:#fff7d6;box-shadow:0 0 10px rgba(246,193,75,.45)}
+button.lethal{background:linear-gradient(180deg,#7a1c18,#420d0b);border-color:#ff6357;color:#ffeceb;box-shadow:0 0 12px rgba(255,76,62,.55)}
 #hud{position:fixed;top:calc(env(safe-area-inset-top,0px) + 38px);left:8px;right:8px;z-index:16;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:8px}
-#statusBox{background:rgba(4,12,16,.84);border:1px solid rgba(98,178,164,.36);border-radius:3px;padding:5px 7px;min-width:154px;max-width:56%}
-#lifeRow{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:700;letter-spacing:.08em;color:#8be4d2}
-#hpTrack{flex:1;height:8px;background:rgba(16,38,44,.95);border:1px solid rgba(114,224,204,.45);overflow:hidden}
+#statusBox{background:rgba(7,10,14,.86);border:1px solid rgba(182,196,210,.34);border-radius:3px;padding:5px 7px;min-width:158px;max-width:57%}
+#lifeRow{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:700;letter-spacing:.08em;color:#d6e0ea}
+#hpTrack{flex:1;height:8px;background:rgba(18,22,28,.95);border:1px solid rgba(182,196,210,.48);overflow:hidden}
 #hpFill{height:100%;width:100%;background:linear-gradient(90deg,#39d89c,#7ef7c2);transition:width .1s linear}
 #hpFill.mid{background:linear-gradient(90deg,#e6a82e,#f5cf58)}
 #hpFill.low{background:linear-gradient(90deg,#d93426,#ff5b4a)}
-#alertBadge{margin-top:4px;font-size:10px;font-weight:700;letter-spacing:.08em;color:#7de2cf}
+#alertBadge{margin-top:4px;font-size:10px;font-weight:700;letter-spacing:.07em;color:#cfd9e3}
 #alertBadge.caution{color:#f4bf42}
 #alertBadge.evasion{color:#f58b38}
 #alertBadge.alert{color:#ff4c3b}
 #alertBadge.hiddenCover{color:#6df2a6}
-#gearBar{margin-top:3px;font-size:9px;color:#9bc0c4;letter-spacing:.04em}
-#radarWrap{position:relative;background:rgba(3,12,16,.9);border:1px solid rgba(82,214,178,.58);border-radius:3px;padding:2px;box-shadow:0 0 12px rgba(20,98,84,.28)}
+#gearBar{margin-top:3px;font-size:9px;color:#9aa7b4;letter-spacing:.04em}
+#radarWrap{position:relative;background:rgba(5,10,14,.92);border:1px solid rgba(154,202,192,.52);border-radius:3px;padding:2px;box-shadow:0 0 12px rgba(0,0,0,.45)}
 #radarWrap.caution{border-color:#f4bf42}
 #radarWrap.evasion{border-color:#f58b38}
-#radarWrap.alert{border-color:#ff4c3b;box-shadow:0 0 14px rgba(255,60,45,.45)}
+#radarWrap.alert{border-color:#ff4c3b;box-shadow:0 0 14px rgba(255,60,45,.5)}
 #radar{display:block;width:126px;height:80px;image-rendering:pixelated}
-#caption{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 122px);z-index:16;text-align:center;font-size:11px;line-height:1.3;color:#eaf8f6;background:rgba(4,12,16,.84);border:1px solid rgba(98,178,164,.3);border-radius:3px;padding:5px 8px;pointer-events:none}
-#stick{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:18;width:132px;height:132px;border-radius:50%;background:rgba(6,22,30,.38);border:1.5px solid rgba(114,224,204,.46);pointer-events:none;opacity:.45;transition:opacity .12s linear}
+#caption{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 122px);z-index:16;text-align:center;font-size:11px;line-height:1.3;color:#edf2f7;background:rgba(7,10,14,.88);border:1px solid rgba(182,196,210,.28);border-radius:3px;padding:5px 8px;pointer-events:none}
+#stick{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:18;width:132px;height:132px;border-radius:50%;background:rgba(12,16,22,.42);border:1.5px solid rgba(196,210,224,.48);pointer-events:none;opacity:.45;transition:opacity .12s linear}
 #stick.leftHand{left:auto;right:18px}
 #stick.active{opacity:.92;transition:none}
-#knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#9df3e2,#1e585d);border:1.5px solid #d4fff7;pointer-events:none}
+#knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#e4edf5,#3b4754);border:1.5px solid #f4f8fc;pointer-events:none}
 #controls{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;align-items:flex-end;justify-content:flex-end;padding:8px 12px calc(env(safe-area-inset-bottom,0px) + 12px);pointer-events:none}
 #controls.leftHand{justify-content:flex-start}
-#actions{pointer-events:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;width:176px}
-#actions button{padding:11px 5px;font-size:11px;font-weight:700;letter-spacing:.03em;text-align:center}
-.overlay{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(3,9,13,.72);backdrop-filter:blur(2px)}
+#actions{pointer-events:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;width:178px}
+#actions button{padding:11px 5px;font-size:10.5px;font-weight:700;letter-spacing:.03em;text-align:center}
+.overlay{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:12px;background:radial-gradient(circle at 50% 20%,rgba(26,31,38,.86),rgba(4,5,7,.95));backdrop-filter:blur(3px)}
 .overlay.hidden{display:none}
-.card{width:100%;max-width:400px;max-height:88vh;overflow-y:auto;background:rgba(5,15,20,.96);border:1px solid rgba(110,206,190,.48);border-radius:5px;padding:16px 14px;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.65)}
-.kicker{font-size:10px;letter-spacing:.18em;color:#72e0cc;margin-bottom:4px}
-.card h1{margin:0 0 10px;font-size:21px;letter-spacing:.08em;color:#f0fffc}
-.card p{margin:0 0 10px;font-size:11.5px;line-height:1.45;color:#b4d2d4}
+.card{width:100%;max-width:406px;max-height:92vh;overflow-y:auto;background:linear-gradient(180deg,#12151a 0%,#090b0e 58%,#060709 100%);border:1px solid #8a96a3;border-top:2px solid #e4ecf4;border-radius:4px;padding:14px 13px;text-align:center;box-shadow:0 18px 44px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.16)}
+.heroWrap{position:relative;margin:-14px -13px 10px;background:linear-gradient(180deg,#050608 0%,#14181f 65%,#0a0c10 100%);border-bottom:1px solid rgba(210,222,235,.32);overflow:hidden}
+.heroSvg{display:block;width:100%;height:142px}
+.heroTitleBar{position:absolute;left:10px;right:10px;bottom:7px;display:flex;justify-content:space-between;align-items:flex-end;text-align:left;pointer-events:none}
+.kicker{font-size:9.5px;letter-spacing:.22em;color:#a8b5c2;font-weight:700}
+.heroTitle{margin:1px 0 0;font-size:21px;letter-spacing:.1em;color:#f2f6fa;text-shadow:0 2px 10px rgba(0,0,0,.95);font-weight:800}
+.heroCode{font-size:9px;letter-spacing:.14em;color:#cfd9e3;background:rgba(8,10,14,.76);border:1px solid rgba(206,218,230,.38);padding:2px 5px}
+.card h1{margin:0 0 8px;font-size:20px;letter-spacing:.1em;color:#f2f6fa}
+.card p{margin:0 0 9px;font-size:11.5px;line-height:1.45;color:#bcc6d0}
 .tabBar{display:flex;gap:6px;margin-bottom:10px}
-.tabBtn{flex:1;padding:7px 6px;font-size:11px;font-weight:700;letter-spacing:.08em;background:rgba(8,22,29,.9);border:1px solid rgba(102,184,170,.35);color:#8eb5b8}
-.tabBtn.active{background:#154c48;border-color:#72e0cc;color:#f2fffd}
+.tabBtn{flex:1;padding:7px 6px;font-size:10.5px;font-weight:700;letter-spacing:.1em;background:#0e1116;border:1px solid #3c4652;color:#8c98a6}
+.tabBtn.active{background:linear-gradient(180deg,#2c343f,#181d24);border-color:#dce6f0;color:#ffffff;box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
 .tabPane{display:none;text-align:left;margin-bottom:10px}
 .tabPane.active{display:block}
 #paneBrief p{text-align:center}
-.objList{display:flex;flex-direction:column;gap:7px;text-align:left;margin-bottom:12px}
-.objStage{background:rgba(9,25,33,.86);border:1px solid rgba(98,178,164,.28);border-radius:4px;padding:7px 8px}
-.objStage.active{border-color:#72e0cc;background:rgba(16,44,52,.9)}
+.objList{display:flex;flex-direction:column;gap:7px;text-align:left;margin-bottom:10px}
+.objStage{background:rgba(16,20,26,.92);border:1px solid #333c47;border-radius:3px;padding:7px 8px}
+.objStage.active{border-color:#cfd9e3;background:rgba(28,34,42,.95)}
 .objStage.done{border-color:rgba(104,235,164,.45);opacity:.82}
-.objHead{display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:700;letter-spacing:.06em;color:#7de2cf;margin-bottom:4px}
-.objTag{font-size:9px;padding:1px 5px;border-radius:2px;background:rgba(125,226,207,.16);color:#9bf2e2}
+.objHead{display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:700;letter-spacing:.06em;color:#e6edf5;margin-bottom:4px}
+.objTag{font-size:9px;padding:1px 5px;border-radius:2px;background:rgba(210,222,235,.18);color:#e4ecf4}
 .objTag.done{background:rgba(92,232,148,.22);color:#7cf7b0}
-.objTag.locked{background:rgba(140,165,175,.14);color:#8ea6ac}
-.objItems{margin:0;padding-left:15px;font-size:10.5px;line-height:1.4;color:#cbe0e2}
+.objTag.locked{background:rgba(120,132,144,.16);color:#8b97a4}
+.objItems{margin:0;padding-left:15px;font-size:10.5px;line-height:1.4;color:#c3cdd6}
 .objItems li.done{color:#79e8a8;text-decoration:line-through}
-#audioHint{font-size:10px;color:#7de2cf;margin-bottom:10px;padding:5px 8px;background:rgba(14,44,48,.55);border:1px solid rgba(114,224,204,.28);border-radius:3px}
-#braveNote{font-size:10px;color:#f4bf42;margin-bottom:10px;display:none}
-.card .big{width:100%;padding:11px 14px;font-size:13px;letter-spacing:.1em}
+#audioHint{font-size:10px;color:#cfd9e3;margin-bottom:9px;padding:5px 8px;background:rgba(24,29,36,.85);border:1px solid rgba(186,198,210,.3);border-radius:3px}
+#braveNote{font-size:10px;color:#f4bf42;margin-bottom:9px;display:none}
+.card .big{width:100%;padding:11px 14px;font-size:13px;letter-spacing:.14em;background:linear-gradient(180deg,#d8e1ea 0%,#98a6b5 100%);border:1px solid #ffffff;color:#080a0d;font-weight:800;text-shadow:0 1px 0 rgba(255,255,255,.4)}
+.card .big:active{background:linear-gradient(180deg,#b4c0cc 0%,#7d8a98 100%)}
 </style>
 </head>
 <body>
@@ -96,11 +103,11 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
   </div>
   <div id="radarWrap"><canvas id="radar" width="252" height="160"></canvas></div>
 </div>
-<div id="caption">Touch and drag anywhere on screen to move. Hide in dark hedges to break sightlines.</div>
+<div id="caption">Touch and drag anywhere to move. Sneak behind guards to break necks, then drag bodies into hedges.</div>
 <div id="stick"><div id="knob"></div></div>
 <div id="controls">
   <div id="actions">
-    <button id="act" class="prim">DROP MAG</button>
+    <button id="act" class="prim">DROP DECOY</button>
     <button id="tap">TAP METAL</button>
     <button id="fire">FIRE</button>
     <button id="crouch">CROUCH</button>
@@ -108,22 +115,98 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
 </div>
 <div id="title" class="overlay">
   <div class="card">
-    <div class="kicker">SIGNAL 031 / PART V</div>
-    <h1>THE OTHER SHORE</h1>
+    <div class="heroWrap">
+      <svg id="heroArt" class="heroSvg" viewBox="0 0 400 145" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ONYX Operative">
+        <defs>
+          <linearGradient id="bgSteel" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#050608"/>
+            <stop offset="52%" stop-color="#191e26"/>
+            <stop offset="100%" stop-color="#07090c"/>
+          </linearGradient>
+          <linearGradient id="silverEdge" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#64707d"/>
+            <stop offset="48%" stop-color="#f2f7fc"/>
+            <stop offset="100%" stop-color="#7c8996"/>
+          </linearGradient>
+          <linearGradient id="bandanaGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#2a313b"/>
+            <stop offset="55%" stop-color="#9aa7b5"/>
+            <stop offset="100%" stop-color="#e5edf5"/>
+          </linearGradient>
+          <linearGradient id="skinShade" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#cfd8e2"/>
+            <stop offset="55%" stop-color="#6e7a86"/>
+            <stop offset="100%" stop-color="#161b22"/>
+          </linearGradient>
+          <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+            <rect width="4" height="1" fill="rgba(255,255,255,0.045)"/>
+          </pattern>
+        </defs>
+        <rect width="400" height="145" fill="url(#bgSteel)"/>
+        <!-- Tactical slash & radar arc -->
+        <polygon points="0,0 160,0 92,145 0,145" fill="#090b0f" opacity="0.82"/>
+        <line x1="158" y1="0" x2="90" y2="145" stroke="url(#silverEdge)" stroke-width="1.5" opacity="0.7"/>
+        <circle cx="318" cy="54" r="46" fill="none" stroke="#8f9ca8" stroke-width="0.8" opacity="0.22"/>
+        <circle cx="318" cy="54" r="28" fill="none" stroke="#cfd8e2" stroke-width="0.7" stroke-dasharray="4 4" opacity="0.28"/>
+        <!-- Flowing tactical bandana tails -->
+        <path d="M188,43 C152,40 112,56 64,46 C96,62 146,56 184,54 Z" fill="url(#bandanaGrad)" opacity="0.92"/>
+        <path d="M186,51 C146,56 116,74 78,76 C114,82 152,70 186,60 Z" fill="#5e6a77" opacity="0.82"/>
+        <path d="M174,47 C138,49 102,55 72,50" fill="none" stroke="#f0f5fa" stroke-width="1" opacity="0.7"/>
+        <!-- High-collar stealth suit shoulders -->
+        <path d="M122,145 L154,104 L182,94 L244,94 L276,108 L302,145 Z" fill="#10141a" stroke="#5c6875" stroke-width="1.2"/>
+        <path d="M168,97 L186,120 L214,126 L242,118 L256,97 L238,108 L188,108 Z" fill="#232a33" stroke="#9aa7b5" stroke-width="0.9"/>
+        <path d="M182,94 L194,114 L232,114 L244,94" fill="none" stroke="#dce6f0" stroke-width="1.2" opacity="0.7"/>
+        <!-- Neck & shadowed jaw -->
+        <polygon points="194,88 232,88 236,110 190,110" fill="#1c222a"/>
+        <!-- Original angular operative head & face -->
+        <path d="M180,46 L186,28 L216,20 L244,30 L248,54 L242,84 L224,101 L204,101 L188,86 Z" fill="url(#skinShade)" stroke="#aebbc8" stroke-width="1"/>
+        <!-- Deep dramatic shadow on left side of face -->
+        <path d="M180,46 L188,86 L204,101 L212,101 L208,74 L214,52 L192,46 Z" fill="#0b0e13" opacity="0.82"/>
+        <!-- Sharp silver highlight on cheekbone & nose bridge -->
+        <polygon points="215,52 221,52 222,74 215,72" fill="#e6eef6" opacity="0.85"/>
+        <polygon points="228,60 242,57 238,76 226,74" fill="#d4dee8" opacity="0.45"/>
+        <!-- Hair spikes over bandana -->
+        <path d="M178,42 L184,22 L202,14 L224,16 L244,24 L250,40 L236,34 L214,32 L192,35 Z" fill="#14181f" stroke="#7d8a96" stroke-width="1"/>
+        <path d="M192,22 L212,18 L232,22" fill="none" stroke="#dce5ee" stroke-width="1.1" opacity="0.65"/>
+        <!-- Tactical Bandana -->
+        <path d="M179,40 Q214,34 249,42 L248,53 Q214,45 180,52 Z" fill="url(#bandanaGrad)" stroke="#eef4fa" stroke-width="0.9"/>
+        <path d="M182,46 Q214,39 248,47" fill="none" stroke="#181d24" stroke-width="1.2" opacity="0.65"/>
+        <!-- Brow shadow & sharp silver eye glint -->
+        <path d="M192,55 L212,57 L210,61 L194,60 Z" fill="#07090c"/>
+        <path d="M222,57 L241,55 L240,60 L223,61 Z" fill="#07090c"/>
+        <rect x="227" y="57.5" width="7" height="2" fill="#f0f6fc"/>
+        <rect x="200" y="57.5" width="6" height="1.6" fill="#9fb0c0" opacity="0.7"/>
+        <!-- Grim mouth & stubble texture -->
+        <path d="M204,84 Q216,82 228,84" fill="none" stroke="#0c0f14" stroke-width="2"/>
+        <path d="M209,88 L223,88" stroke="#c8d4e0" stroke-width="0.9" opacity="0.6"/>
+        <!-- Red optical HUD glint -->
+        <circle cx="318" cy="54" r="3" fill="#ff4c3b"/>
+        <line x1="308" y1="54" x2="328" y2="54" stroke="#ff4c3b" stroke-width="0.8" opacity="0.7"/>
+        <line x1="318" y1="44" x2="318" y2="64" stroke="#ff4c3b" stroke-width="0.8" opacity="0.7"/>
+        <rect width="400" height="145" fill="url(#scan)"/>
+      </svg>
+      <div class="heroTitleBar">
+        <div>
+          <div class="kicker">SIGNAL 031 // PART V</div>
+          <div class="heroTitle">THE OTHER SHORE</div>
+        </div>
+        <div class="heroCode">TAC-ESPIONAGE</div>
+      </div>
+    </div>
     <div class="tabBar">
       <button id="tabBrief" class="tabBtn active" type="button">BRIEFING</button>
       <button id="tabObj" class="tabBtn" type="button">OBJECTIVES</button>
     </div>
     <div id="paneBrief" class="tabPane active">
-      <p>Four-stage covert infiltration. Touch and drag anywhere on the playfield to move. Run over gear and files to grab them on the move. Push into dark hedges to hide.</p>
-      <p>If spotted, the alarm calls the entire squad to converge under lethal fire.</p>
+      <p>Four-stage stealth infiltration. Distract guards with a Decoy or metal clang, sneak behind them to BREAK NECK, and drag bodies into dark hedges before patrols spot them and sweep every bush.</p>
+      <p>Touch and drag anywhere to move. Run over gear to grab it on the fly. Hold your fire until the Stage 3 Vault Breaker forces you to shoot and run.</p>
     </div>
     <div id="paneObj" class="tabPane">
       <div id="titleObjList" class="objList"></div>
     </div>
-    <div id="audioHint">Tap screen or Objectives tab to start briefing music.</div>
+    <div id="audioHint">Tap screen or Objectives tab to engage briefing music.</div>
     <div id="braveNote">2D fallback active: lower Brave Shields on this site to unlock 3D WebGL.</div>
-    <button id="start" class="prim big">START MISSION</button>
+    <button id="start" class="big">START MISSION</button>
   </div>
 </div>
 <div id="objModal" class="overlay hidden">
@@ -131,7 +214,7 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
     <div class="kicker">MISSION DOSSIER</div>
     <h1>OBJECTIVES</h1>
     <div id="liveObjList" class="objList"></div>
-    <button id="closeObj" class="prim big">RESUME MISSION</button>
+    <button id="closeObj" class="big">RESUME MISSION</button>
   </div>
 </div>
 <div id="end" class="overlay hidden">
@@ -139,7 +222,7 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
     <div class="kicker" id="endKicker">TRANSMISSION</div>
     <h1 id="endTitle">LINK COMPLETE</h1>
     <p id="endText">Needle-Point.wav signal key engaged.</p>
-    <button id="again" class="prim big">RETRY STAGE</button>
+    <button id="again" class="big">RETRY STAGE</button>
   </div>
 </div>
 <script>
@@ -221,7 +304,7 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
   'use strict';
   const S = root.S031 = root.S031 || {};
 
-  // 0:floor, 1:bunker wall, 2:thick hedge(drag+hide), 3:metal rail, 4:cargo crate, 5:ocean water, 6:stage exit
+  // 0:floor, 1:bunker wall, 2:thick hedge(drag+hide), 3:metal rail, 4:cargo crate, 5:ocean water, 6:stage exit, 7:locked blast gate
   const STAGE_GRIDS = [
     [
       '1111111111111111111111',
@@ -252,19 +335,19 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
       '1004001100000011004001',
       '1000001000220001000001',
       '1000000000220000000001',
-      '1002200000000000022001',
+      '100220000000000002201',
       '1111111111111111111111'
     ],
     [
       '1111111111111111111111',
       '1000001000000001000061',
       '1044001040000401004001',
-      '1000000000000000000001',
-      '1110111011101110111011',
+      '1000001000000000000001',
+      '1117111011101110111011',
       '1000000000000000000001',
       '1040011100330011100401',
-      '1000010000000000100001',
-      '1000000040000400000001',
+      '1220010000000000100221',
+      '1220000040000400000221',
       '1110110000000000110111',
       '1000000011001100000001',
       '1004000000000000004001',
@@ -278,8 +361,8 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
       '1000000000000000000001',
       '1001100400000400110001',
       '1001000000000000010001',
-      '1000001100440011000001',
-      '1000001000000001000001',
+      '1220001100440011000221',
+      '1220001000000001000221',
       '1040000000000000004001',
       '1000033300000333000001',
       '1000000004400000000001',
@@ -288,6 +371,8 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
       '1111111111111111111111'
     ]
   ];
+  // Fix row 12 width in Stage 2 (22 chars)
+  STAGE_GRIDS[1][12] = '1002200000000000022001';
 
   const STAGES = [
     {
@@ -300,6 +385,7 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
       ammoPacks: [],
       weaponCache: null,
       sleeper: null,
+      breaker: null,
       dossiers: [],
       neuralHub: null,
       terminal: null,
@@ -312,7 +398,7 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
       lights: [
         { x: 11, y: 6, yaw: Math.PI * 0.5, sweep: 0.82, speed: 1.0, range: 5.2, halfFov: 0.4 }
       ],
-      hint: 'STAGE 1: Grab the wrench on the run, use hedges for cover, and breach the NE Shore Bulkhead.'
+      hint: 'STAGE 1: Grab the wrench on the run, break necks behind distracted guards, hide bodies in hedges, and breach NE.'
     },
     {
       name: 'STAGE 2 : OUTER SECURITY YARD',
@@ -324,6 +410,7 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
       ammoPacks: [],
       weaponCache: { x: 17, y: 11 },
       sleeper: { x: 18, y: 10, awake: false },
+      breaker: null,
       dossiers: [
         { x: 2, y: 1, title: 'PROPAGANDA LOG: BORDER PACIFICATION DIRECTIVE' }
       ],
@@ -348,8 +435,9 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
       mags: [{ x: 11, y: 1 }],
       rations: [{ x: 10, y: 7 }],
       ammoPacks: [{ x: 19, y: 12 }],
-      weaponCache: null,
+      weaponCache: { x: 2, y: 10 },
       sleeper: null,
+      breaker: { x: 4, y: 5, gateX: 3, gateY: 4, broken: false },
       dossiers: [
         { x: 2, y: 1, title: 'PROJECT ONYX FILE: IMPLANT RELAY & SIGNAL KEY' }
       ],
@@ -359,12 +447,12 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
       guards: [
         { x: 6, y: 11, face: 0, waypoints: [{ x: 6, y: 12 }, { x: 16, y: 12 }, { x: 16, y: 11 }, { x: 6, y: 11 }] },
         { x: 7, y: 7, face: 0, waypoints: [{ x: 7, y: 7 }, { x: 14, y: 7 }, { x: 14, y: 9 }, { x: 7, y: 9 }] },
-        { x: 11, y: 5, face: Math.PI, waypoints: [{ x: 3, y: 5 }, { x: 19, y: 5 }, { x: 19, y: 3 }, { x: 3, y: 3 }] }
+        { x: 11, y: 5, face: Math.PI, waypoints: [{ x: 6, y: 5 }, { x: 19, y: 5 }, { x: 19, y: 3 }, { x: 8, y: 3 }] }
       ],
       lights: [
         { x: 11, y: 3, yaw: Math.PI * 0.5, sweep: 0.85, speed: 1.25, range: 4.8, halfFov: 0.38 }
       ],
-      hint: 'STAGE 3: Tight corridors. Recover the Project ONYX file in the NW vault, then take the NE Core Lift.'
+      hint: 'STAGE 3: Shoot the red Vault Breaker to blow the NW gate open! Snatch File 2 fast and sprint to the west cover before the squad closes in.'
     },
     {
       name: 'STAGE 4 : NEURAL HUB & RELAY CORE',
@@ -376,6 +464,7 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
       ammoPacks: [{ x: 2, y: 11 }],
       weaponCache: null,
       sleeper: null,
+      breaker: null,
       dossiers: [],
       neuralHub: { x: 19, y: 5 },
       terminal: { x: 11, y: 1 },
@@ -389,7 +478,7 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
         { x: 10, y: 7, yaw: 0, sweep: 1.0, speed: 1.1, range: 5.0, halfFov: 0.36 },
         { x: 11, y: 2, yaw: Math.PI * 0.5, sweep: 0.72, speed: 1.35, range: 4.6, halfFov: 0.36 }
       ],
-      hint: 'STAGE 4: Link the East Neural Hub first to drop the firewall, then run Needle-Point.wav at the North Relay.'
+      hint: 'STAGE 4: Link the East Neural Hub to drop the firewall, then inject Needle-Point.wav at the North Relay.'
     }
   ];
 
@@ -411,6 +500,7 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
       ammoPacks: spec.ammoPacks.map((a, i) => ({ id: 'ammo_' + idx + '_' + i, x: a.x + 0.5, y: a.y + 0.5, active: true })),
       weaponCache: spec.weaponCache ? { ...spec.weaponCache, taken: false } : null,
       sleeper: spec.sleeper ? { ...spec.sleeper } : null,
+      breaker: spec.breaker ? { ...spec.breaker } : null,
       dossiers: spec.dossiers.map((d, i) => ({ id: 'doc_' + idx + '_' + i, x: d.x, y: d.y, title: d.title, read: false })),
       neuralHub: spec.neuralHub ? { ...spec.neuralHub, linked: false } : null,
       terminal: spec.terminal ? { ...spec.terminal } : null,
@@ -425,9 +515,9 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
     if (ty < 0 || ty >= stage.h || tx < 0 || tx >= stage.w) return 1;
     return stage.tiles[ty][tx];
   }
-  function isSolid(tile) { return tile === 1 || tile === 3 || tile === 4 || tile === 5; }
-  function blocksSight(tile) { return tile === 1 || tile === 4; }
-  function blocksBullet(tile) { return tile === 1 || tile === 4; }
+  function isSolid(tile) { return tile === 1 || tile === 3 || tile === 4 || tile === 5 || tile === 7; }
+  function blocksSight(tile) { return tile === 1 || tile === 4 || tile === 7; }
+  function blocksBullet(tile) { return tile === 1 || tile === 4 || tile === 7; }
   function hasClearLos(stage, x0, y0, x1, y1) {
     const dx = x1 - x0, dy = y1 - y0;
     const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) * 6));
@@ -455,6 +545,7 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
   const FIXED_DT = 1 / 30;
   const PLAYER_SPEED_STAND = 3.95;
   const PLAYER_SPEED_CROUCH = 2.25;
+  const PLAYER_SPEED_DRAG = 1.85;
   const HEDGE_DRAG = 0.52;
   const GUARD_SPEED_PATROL = 1.65;
   const GUARD_SPEED_INVESTIGATE = 2.45;
@@ -464,7 +555,8 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
   const GUARD_DAMAGE = 28;
   const AUTO_PICKUP_RANGE = 0.95;
   const USE_RANGE = 1.75;
-  const MAG_READ_DURATION = 4.8;
+  const CQC_RANGE = 1.38;
+  const MAG_READ_DURATION = 5.4;
   const MAG_SIGHT_RANGE = 4.6;
   const TAP_RADIUS = 6.5;
   const TAP_COOLDOWN = 0.8;
@@ -500,6 +592,15 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
     return dist;
   }
 
+  function getCachedFlow(stage, gx, gy) {
+    const tx = clamp(Math.floor(gx), 0, stage.w - 1);
+    const ty = clamp(Math.floor(gy), 0, stage.h - 1);
+    const key = tx + ',' + ty;
+    if (!stage.flowCache) stage.flowCache = Object.create(null);
+    if (!stage.flowCache[key]) stage.flowCache[key] = buildFlowField(stage, tx, ty);
+    return stage.flowCache[key];
+  }
+
   function nextFlowTarget(stage, flow, x, y, fallbackX, fallbackY) {
     if (!flow) return { x: fallbackX, y: fallbackY };
     const w = stage.w, h = stage.h;
@@ -515,7 +616,6 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
       const d = flow[ny * w + nx];
       if (d >= 0 && d < bestD) { bestD = d; bestX = nx; bestY = ny; }
     }
-    // Check clean diagonal shortcuts when both adjacent cardinals are open
     const diags = [[1,1],[1,-1],[-1,1],[-1,-1]];
     for (let i = 0; i < 4; i++) {
       const dx = diags[i][0], dy = diags[i][1];
@@ -534,12 +634,12 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
     return {
       index: st.index, totalStages: st.totalStages, name: st.name, outdoor: st.outdoor,
       w: st.w, h: st.h, tiles: st.tiles,
-      wrench: st.wrench, weaponCache: st.weaponCache, sleeper: st.sleeper,
+      wrench: st.wrench, weaponCache: st.weaponCache, sleeper: st.sleeper, breaker: st.breaker,
       dossiers: st.dossiers, neuralHub: st.neuralHub, terminal: st.terminal, exit: st.exit,
-      pickups: st.mags.map((m, i) => ({ id: 'mag_' + i, x: m.x + 0.5, y: m.y + 0.5, active: true })),
+      pickups: st.mags.map((m, i) => ({ id: 'decoy_' + i, x: m.x + 0.5, y: m.y + 0.5, active: true })),
       rations: st.rations, ammoPacks: st.ammoPacks,
       droppedMags: [], bullets: [], flashes: [], pulse: null,
-      flowField: null, flowGoalX: -1, flowGoalY: -1,
+      flowCache: Object.create(null),
       guards: st.guards.map((g, idx) => {
         const wp0 = g.waypoints[0] || { x: g.x, y: g.y };
         return {
@@ -548,7 +648,7 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
           wpIndex: 0, mode: 'patrol',
           targetX: wp0.x + 0.5, targetY: wp0.y + 0.5,
           timer: 0, fireCd: 0.3, walkPhase: idx * 1.7,
-          activeMagId: null, mark: ''
+          activeMagId: null, mark: '', bodyHidden: false, bodyFound: false
         };
       }),
       lights: st.lights.map((l, idx) => ({
@@ -558,6 +658,7 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
       player: {
         x: st.spawn.x + 0.5, y: st.spawn.y + 0.5, face: st.spawn.face,
         crouch: false, walkPhase: 0, moving: false, inHedge: false,
+        draggingGuardId: null,
         hp: typeof prev.hp === 'number' ? clamp(prev.hp, 25, 100) : 100,
         maxHp: 100, hurtTimer: 0,
         hasWrench: Boolean(prev.hasWrench), hasWeapon: Boolean(prev.hasWeapon),
@@ -577,7 +678,7 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
       time: 0, stageIndex: idx,
       carrySnapshot: { ...baseCarry },
       stage: buildStageState(idx, baseCarry),
-      alertPhase: 'CLEAR', alertTimer: 0,
+      alertPhase: 'CLEAR', alertTimer: 0, hedgeSweepTimer: 0,
       lastKnownX: 0, lastKnownY: 0,
       spotted: false, needleTriggered: false,
       won: false, lost: false, events: []
@@ -610,6 +711,15 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
     return moved;
   }
 
+  function routeToward(stage, g, goalX, goalY, speed, radius) {
+    if (dist2D(g.x, g.y, goalX, goalY) <= 1.25 && hasClearLos(stage, g.x, g.y, goalX, goalY)) {
+      return moveToward(stage, g, goalX, goalY, speed, radius);
+    }
+    const flow = getCachedFlow(stage, goalX, goalY);
+    const stepGoal = nextFlowTarget(stage, flow, g.x, g.y, goalX, goalY);
+    return moveToward(stage, g, stepGoal.x, stepGoal.y, speed, radius);
+  }
+
   function nearMetal(stage, px, py) {
     const gx = Math.floor(px), gy = Math.floor(py);
     for (let dy = -1; dy <= 1; dy++) {
@@ -630,25 +740,48 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
     return true;
   }
 
+  function findTakedownTarget(st) {
+    const p = st.player;
+    if (p.draggingGuardId !== null) return null;
+    for (const g of st.guards) {
+      if (g.mode === 'dead' || g.mode === 'stunned' || g.mode === 'alert') continue;
+      if (dist2D(p.x, p.y, g.x, g.y) > CQC_RANGE) continue;
+      if (g.mode === 'reading') return g;
+      const fromGuard = Math.atan2(p.y - g.y, p.x - g.x);
+      if (Math.abs(wrapAngle(fromGuard - g.face)) >= 1.15) return g;
+    }
+    return null;
+  }
+
+  function findDraggableBody(st) {
+    const p = st.player;
+    if (p.draggingGuardId !== null) return null;
+    for (const g of st.guards) {
+      if (g.mode !== 'dead' || g.bodyHidden) continue;
+      if (dist2D(p.x, p.y, g.x, g.y) <= CQC_RANGE) return g;
+    }
+    return null;
+  }
+
   function getNearbyPrompt(state) {
     const st = state.stage, p = st.player;
+    if (p.draggingGuardId !== null) {
+      return { label: p.inHedge ? 'HIDE BODY' : 'DROP BODY', ready: true, style: 'ready' };
+    }
+    if (findTakedownTarget(st)) {
+      return { label: 'BREAK NECK', ready: true, style: 'lethal' };
+    }
+    if (findDraggableBody(st)) {
+      return { label: 'DRAG BODY', ready: true, style: 'ready' };
+    }
     if (st.neuralHub && !st.neuralHub.linked && dist2D(p.x, p.y, st.neuralHub.x + 0.5, st.neuralHub.y + 0.5) <= USE_RANGE) {
-      return { label: 'LINK HUB', ready: true };
+      return { label: 'LINK HUB', ready: true, style: 'ready' };
     }
     if (st.terminal && dist2D(p.x, p.y, st.terminal.x + 0.5, st.terminal.y + 0.5) <= USE_RANGE) {
       const unlocked = !st.neuralHub || st.neuralHub.linked;
-      return { label: unlocked ? 'RUN KEY' : 'LOCKED', ready: unlocked };
+      return { label: unlocked ? 'RUN KEY' : 'LOCKED', ready: unlocked, style: unlocked ? 'ready' : 'prim' };
     }
-    return { label: p.mags > 0 ? `DROP MAG (${p.mags})` : 'USE', ready: false };
-  }
-
-  function refreshFlow(st, gx, gy) {
-    const tx = Math.floor(gx), ty = Math.floor(gy);
-    if (!st.flowField || st.flowGoalX !== tx || st.flowGoalY !== ty) {
-      st.flowField = buildFlowField(st, tx, ty);
-      st.flowGoalX = tx;
-      st.flowGoalY = ty;
-    }
+    return { label: p.mags > 0 ? `DROP DECOY (${p.mags})` : 'USE', ready: false, style: 'prim' };
   }
 
   function wakeSleeper(st, px, py, state, events, skipAlert) {
@@ -659,25 +792,25 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
       face: Math.atan2(py - (st.sleeper.y + 0.5), px - (st.sleeper.x + 0.5)),
       waypoints: [{ x: st.sleeper.x + 0.5, y: st.sleeper.y + 0.5 }, { x: 14.5, y: 10.5 }],
       wpIndex: 0, mode: 'alert', targetX: px, targetY: py,
-      timer: 0, fireCd: 0.4, walkPhase: 0, activeMagId: null, mark: '!'
+      timer: 0, fireCd: 0.4, walkPhase: 0, activeMagId: null, mark: '!',
+      bodyHidden: false, bodyFound: false
     });
-    if (!skipAlert) triggerAlert(state, px, py, events);
+    if (!skipAlert) triggerAlert(state, px, py, events, false);
   }
 
-  function triggerAlert(state, gx, gy, events) {
+  function triggerAlert(state, gx, gy, events, isBodySweep, customMsg) {
     const st = state.stage;
-    const wasClear = state.alertPhase !== 'ALERT';
+    const wasAlert = state.alertPhase === 'ALERT';
     state.alertPhase = 'ALERT';
-    state.alertTimer = 15.0;
+    state.alertTimer = 10.5;
     state.lastKnownX = gx;
     state.lastKnownY = gy;
-    refreshFlow(st, gx, gy);
+    if (isBodySweep) state.hedgeSweepTimer = Math.max(state.hedgeSweepTimer, 20.0);
 
-    // Alarm wakes any sleeping sentry in the sector and mobilizes EVERY guard
     if (st.sleeper && !st.sleeper.awake) wakeSleeper(st, gx, gy, state, events, true);
 
     for (const g of st.guards) {
-      if (g.mode === 'stunned') continue;
+      if (g.mode === 'stunned' || g.mode === 'dead') continue;
       if (g.mode === 'reading' && g.activeMagId) {
         st.droppedMags = st.droppedMags.filter(m => m.id !== g.activeMagId);
         g.activeMagId = null;
@@ -686,8 +819,10 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
       g.targetX = gx; g.targetY = gy;
       g.mark = '!';
     }
-    if (wasClear) {
-      st.caption = 'ALARM SOUNDED! Full squad converging - take cover or vanish into hedges!';
+    if (!wasAlert || customMsg) {
+      st.caption = customMsg || (isBodySweep
+        ? 'BODY FOUND! HIGH ALERT - Squad sweeping every hedge!'
+        : 'ALARM SOUNDED! Full squad converging - break sightlines fast!');
       events.push({ type: 'alert' });
     }
   }
@@ -696,12 +831,14 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
     const st = state.stage, p = st.player;
     if (st.wrench && !st.wrench.taken && dist2D(p.x, p.y, st.wrench.x + 0.5, st.wrench.y + 0.5) <= AUTO_PICKUP_RANGE) {
       st.wrench.taken = true; p.hasWrench = true;
-      st.caption = 'Wrench grabbed on the move. Tap metal rails to pull guards or breach the NE bulkhead.';
+      st.caption = 'Wrench grabbed. Tap metal rails to pull guards or breach the NE bulkhead.';
       events.push({ type: 'pickup_wrench' });
     }
     if (st.weaponCache && !st.weaponCache.taken && dist2D(p.x, p.y, st.weaponCache.x + 0.5, st.weaponCache.y + 0.5) <= AUTO_PICKUP_RANGE) {
-      st.weaponCache.taken = true; p.hasWeapon = true; p.ammo += 8;
-      st.caption = 'Sidearm scavenged (+8 rds). Firing alerts the sector - shoot from cover.';
+      st.weaponCache.taken = true;
+      const hadGun = p.hasWeapon;
+      p.hasWeapon = true; p.ammo += 8;
+      st.caption = hadGun ? `Extra 9mm ammo grabbed (${p.ammo} rds).` : 'Sidearm scavenged (8 rds). Stay stealthy until forced to shoot.';
       events.push({ type: 'pickup_weapon' });
     }
     for (const doc of st.dossiers) {
@@ -714,7 +851,7 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
     for (const pk of st.pickups) {
       if (pk.active && dist2D(p.x, p.y, pk.x, pk.y) <= AUTO_PICKUP_RANGE) {
         pk.active = false; p.mags += 1;
-        st.caption = 'Picked up decoy magazine.';
+        st.caption = 'Picked up distraction decoy. Drop it to lure a guard, then break his neck.';
         events.push({ type: 'pickup_mag' });
       }
     }
@@ -728,7 +865,7 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
     for (const am of st.ammoPacks) {
       if (am.active && dist2D(p.x, p.y, am.x, am.y) <= AUTO_PICKUP_RANGE) {
         am.active = false; p.hasWeapon = true; p.ammo += 6;
-        st.caption = `Ammo pack grabbed (${p.ammo} rds).`;
+        st.caption = `9mm ammo grabbed (${p.ammo} rds).`;
         events.push({ type: 'pickup_weapon' });
       }
     }
@@ -748,9 +885,8 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
     st.pulse = { x: p.x, y: p.y, radius: reach, age: 0, maxAge: 0.5 };
     events.push({ type: 'tap', rail: onMetal, x: p.x, y: p.y });
     let pulled = 0;
-    refreshFlow(st, p.x, p.y);
     for (const g of st.guards) {
-      if (g.mode === 'reading' || g.mode === 'stunned' || g.mode === 'alert') continue;
+      if (g.mode === 'reading' || g.mode === 'stunned' || g.mode === 'dead' || g.mode === 'alert') continue;
       if (dist2D(p.x, p.y, g.x, g.y) <= reach) {
         g.mode = 'investigate'; g.mark = '?';
         g.targetX = p.x; g.targetY = p.y; g.timer = 4.6;
@@ -765,6 +901,55 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
 
   function triggerUse(state, events) {
     const st = state.stage, p = st.player;
+
+    // 1. Drop or Hide currently dragged body
+    if (p.draggingGuardId !== null) {
+      const body = st.guards.find(g => g.id === p.draggingGuardId);
+      p.draggingGuardId = null;
+      if (body) {
+        const onHedge = tileAt(st, Math.floor(body.x), Math.floor(body.y)) === 2 || p.inHedge;
+        if (onHedge) {
+          body.x = p.x; body.y = p.y;
+          body.bodyHidden = true;
+          st.caption = 'Body concealed inside hedge. Patrols will not find it.';
+          events.push({ type: 'body_hidden' });
+        } else {
+          body.bodyHidden = false;
+          st.caption = 'Body dropped in the open! Drag it into a hedge before patrols spot it.';
+          events.push({ type: 'body_drop' });
+        }
+      }
+      return;
+    }
+
+    // 2. Silent CQC Neck Break from behind / while distracted
+    const cqc = findTakedownTarget(st);
+    if (cqc) {
+      if (cqc.activeMagId) {
+        st.droppedMags = st.droppedMags.filter(m => m.id !== cqc.activeMagId);
+        cqc.activeMagId = null;
+      }
+      cqc.mode = 'dead';
+      cqc.mark = '';
+      cqc.bodyHidden = tileAt(st, Math.floor(cqc.x), Math.floor(cqc.y)) === 2;
+      cqc.bodyFound = false;
+      events.push({ type: 'neck_break', guardId: cqc.id });
+      st.caption = cqc.bodyHidden
+        ? 'Silent neck break - body already concealed in hedge.'
+        : 'Silent neck break! Tap DRAG BODY and hide him in the nearest hedge.';
+      return;
+    }
+
+    // 3. Pick up dead body to drag
+    const body = findDraggableBody(st);
+    if (body) {
+      p.draggingGuardId = body.id;
+      events.push({ type: 'body_drag' });
+      st.caption = 'Dragging body - haul him into the nearest dark hedge and tap HIDE BODY.';
+      return;
+    }
+
+    // 4. Neural Hub / Terminal
     if (st.neuralHub && !st.neuralHub.linked && dist2D(p.x, p.y, st.neuralHub.x + 0.5, st.neuralHub.y + 0.5) <= USE_RANGE) {
       st.neuralHub.linked = true;
       st.caption = 'Neural Hub linked! Firewall dropped - push North and run Needle-Point.wav!';
@@ -782,17 +967,19 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
       events.push({ type: 'needle_trigger' });
       return;
     }
+
+    // 5. Drop Distraction Decoy
     if (p.mags > 0) {
       const dropDist = p.crouch ? 0.65 : 1.35;
       let mx = p.x + Math.cos(p.face) * dropDist, my = p.y + Math.sin(p.face) * dropDist;
       if (!canOccupy(st, mx, my, 0.22)) { mx = p.x; my = p.y; }
       p.mags -= 1;
       st.droppedMags.push({ id: 'drop_' + state.time.toFixed(2) + '_' + st.droppedMags.length, x: mx, y: my, readByGuardId: null });
-      st.caption = 'Decoy magazine dropped. Guards spotting it stop to inspect.';
+      st.caption = 'Distraction decoy placed. Sneak behind the guard while he inspects it.';
       events.push({ type: 'place_mag', x: mx, y: my });
       return;
     }
-    st.caption = 'No decoy mags left. Run over gear to auto-pickup.';
+    st.caption = 'No decoys left. Sneak behind guards to break necks or grab gear on the run.';
   }
 
   function spawnBullet(st, fromX, fromY, yaw, owner) {
@@ -804,16 +991,29 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
 
   function triggerFire(state, events) {
     const st = state.stage, p = st.player;
+    if (p.draggingGuardId !== null) {
+      st.caption = 'Drop the body first before firing!';
+      return;
+    }
     if (p.fireCd > 0) return;
     if (!p.hasWeapon || p.ammo <= 0) {
-      st.caption = p.hasWeapon ? 'Sidearm empty! Grab an ammo pack or use stealth.' : 'Unarmed. Scavenge the sidearm in Stage 2 first.';
+      st.caption = p.hasWeapon ? 'Sidearm empty! Grab 9mm ammo or stay silent.' : 'Unarmed. Scavenge the sidearm in Stage 2 or Stage 3 first.';
       events.push({ type: 'dry_fire' });
       return;
     }
     p.ammo -= 1; p.fireCd = 0.28;
     let aim = p.face, bestD = 7.5;
+    // Aim assist toward Stage 3 Vault Breaker first if in front cone
+    if (st.breaker && !st.breaker.broken) {
+      const bx = st.breaker.x + 0.5, by = st.breaker.y + 0.5;
+      const bd = dist2D(p.x, p.y, bx, by);
+      const ba = Math.atan2(by - p.y, bx - p.x);
+      if (bd < 6.5 && Math.abs(wrapAngle(ba - p.face)) < 0.55 && hasClearLos(st, p.x, p.y, bx, by)) {
+        bestD = bd; aim = ba;
+      }
+    }
     for (const g of st.guards) {
-      if (g.mode === 'stunned') continue;
+      if (g.mode === 'stunned' || g.mode === 'dead') continue;
       const d = dist2D(p.x, p.y, g.x, g.y);
       const a = Math.atan2(g.y - p.y, g.x - p.x);
       if (d < bestD && Math.abs(wrapAngle(a - p.face)) < 0.35 && hasClearLos(st, p.x, p.y, g.x, g.y)) {
@@ -826,22 +1026,21 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
     if (st.sleeper && !st.sleeper.awake && dist2D(p.x, p.y, st.sleeper.x + 0.5, st.sleeper.y + 0.5) <= 8.5) {
       wakeSleeper(st, p.x, p.y, state, events, false);
     }
-    refreshFlow(st, p.x, p.y);
     for (const g of st.guards) {
-      if (g.mode === 'stunned' || g.mode === 'alert') continue;
+      if (g.mode === 'stunned' || g.mode === 'dead' || g.mode === 'alert') continue;
       if (dist2D(p.x, p.y, g.x, g.y) <= SHOT_NOISE_RADIUS) {
         g.mode = 'investigate'; g.mark = '?'; g.targetX = p.x; g.targetY = p.y; g.timer = 6.0;
         g.face = Math.atan2(p.y - g.y, p.x - g.x);
       }
     }
-    st.caption = `Sidearm fired (${p.ammo} rds left). Gunfire alerts nearby sentries.`;
+    st.caption = `Sidearm fired (${p.ammo} rds left). Gunfire alerts sentries!`;
   }
 
   function advanceStage(state, events) {
     const p = state.stage.player;
     const nextIdx = state.stageIndex + 1;
     const carry = {
-      hp: clamp(p.hp + 25, 40, 100),
+      hp: clamp(p.hp + 25, 45, 100),
       hasWrench: p.hasWrench, hasWeapon: p.hasWeapon,
       ammo: p.ammo, mags: Math.max(1, p.mags), intelCount: p.intelCount
     };
@@ -850,6 +1049,7 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
     state.stage = buildStageState(nextIdx, carry);
     state.alertPhase = 'CLEAR';
     state.alertTimer = 0;
+    state.hedgeSweepTimer = 0;
     state.spotted = false;
     events.push({ type: 'stage_clear', nextStage: nextIdx });
   }
@@ -865,6 +1065,7 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
     if (p.tapCd > 0) p.tapCd = Math.max(0, p.tapCd - FIXED_DT);
     if (p.fireCd > 0) p.fireCd = Math.max(0, p.fireCd - FIXED_DT);
     if (p.hurtTimer > 0) p.hurtTimer = Math.max(0, p.hurtTimer - FIXED_DT);
+    if (state.hedgeSweepTimer > 0) state.hedgeSweepTimer = Math.max(0, state.hedgeSweepTimer - FIXED_DT);
     if (st.pulse) { st.pulse.age += FIXED_DT; if (st.pulse.age >= st.pulse.maxAge) st.pulse = null; }
     st.flashes = st.flashes.filter(f => { f.age += FIXED_DT; return f.age < f.maxAge; });
     if (inp.crouchToggle) p.crouch = !p.crouch;
@@ -885,7 +1086,7 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
     if (p.moving) {
       const mag = Math.min(1, len);
       const nx = mx / len, ny = my / len;
-      let spd = (p.crouch ? PLAYER_SPEED_CROUCH : PLAYER_SPEED_STAND) * mag;
+      let spd = (p.draggingGuardId !== null ? PLAYER_SPEED_DRAG : (p.crouch ? PLAYER_SPEED_CROUCH : PLAYER_SPEED_STAND)) * mag;
       if (p.inHedge) spd *= HEDGE_DRAG;
       const sx = nx * spd * FIXED_DT, sy = ny * spd * FIXED_DT;
       if (canOccupy(st, p.x + sx, p.y, 0.26)) p.x += sx;
@@ -894,6 +1095,18 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
       p.walkPhase += FIXED_DT * (p.inHedge ? 5.5 : (p.crouch ? 7.5 : 12.5));
     }
     p.inHedge = tileAt(st, Math.floor(p.x), Math.floor(p.y)) === 2;
+
+    // Keep dragged body trailing behind player
+    if (p.draggingGuardId !== null) {
+      const dragged = st.guards.find(g => g.id === p.draggingGuardId);
+      if (dragged) {
+        const bx = p.x - Math.cos(p.face) * 0.52;
+        const by = p.y - Math.sin(p.face) * 0.52;
+        dragged.x = canOccupy(st, bx, by, 0.22) ? bx : p.x;
+        dragged.y = canOccupy(st, bx, by, 0.22) ? by : p.y;
+        dragged.face = p.face;
+      }
+    }
 
     autoPickup(state, events);
 
@@ -919,13 +1132,28 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
     if (inp.tap) triggerTap(state, events);
     if (inp.fire) triggerFire(state, events);
 
+    // Update bullets (including Stage 3 unavoidable Security Breaker)
     const nextBullets = [];
     for (const b of st.bullets) {
       b.x += b.vx * FIXED_DT;
       b.y += b.vy * FIXED_DT;
       b.life -= FIXED_DT;
       if (b.life <= 0) continue;
+
+      if (b.owner === 'player' && st.breaker && !st.breaker.broken) {
+        if (dist2D(b.x, b.y, st.breaker.x + 0.5, st.breaker.y + 0.5) <= 0.68) {
+          st.breaker.broken = true;
+          st.tiles[st.breaker.gateY][st.breaker.gateX] = 0;
+          st.flowCache = Object.create(null);
+          st.flashes.push({ x: st.breaker.x + 0.5, y: st.breaker.y + 0.5, age: 0, maxAge: 0.28 });
+          events.push({ type: 'breaker_blown' });
+          triggerAlert(state, p.x, p.y, events, false, 'VAULT BREAKER BLOWN! Gate open - grab File 2 and sprint to the west cover!');
+          continue;
+        }
+      }
+
       if (blocksBullet(tileAt(st, Math.floor(b.x), Math.floor(b.y)))) continue;
+
       if (b.owner === 'guard') {
         if (dist2D(b.x, b.y, p.x, p.y) <= 0.44) {
           p.hp = clamp(p.hp - GUARD_DAMAGE, 0, p.maxHp);
@@ -942,10 +1170,10 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
       } else if (b.owner === 'player') {
         let hitGuard = false;
         for (const g of st.guards) {
-          if (g.mode === 'stunned') continue;
+          if (g.mode === 'stunned' || g.mode === 'dead') continue;
           if (dist2D(b.x, b.y, g.x, g.y) <= 0.48) {
             g.mode = 'stunned'; g.timer = 11.0; g.mark = '';
-            st.caption = 'Guard neutralized!';
+            st.caption = 'Guard downed by gunfire!';
             events.push({ type: 'guard_down' });
             hitGuard = true;
             break;
@@ -961,8 +1189,11 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
       l.yaw = l.baseYaw + Math.sin(state.time * l.speed + l.id * 1.4) * l.sweep;
     }
 
+    const sweepingHedges = state.hedgeSweepTimer > 0;
     let anySpotted = false;
+
     for (const g of st.guards) {
+      if (g.mode === 'dead') continue;
       if (g.mode === 'stunned') {
         g.timer -= FIXED_DT;
         if (g.timer <= 0) { g.mode = 'patrol'; g.mark = ''; }
@@ -975,9 +1206,21 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
         if (g.timer <= 0) {
           if (g.activeMagId) st.droppedMags = st.droppedMags.filter(m => m.id !== g.activeMagId);
           g.activeMagId = null; g.mode = 'patrol'; g.mark = '';
-          st.caption = 'Guard tossed the magazine and resumed patrol.';
+          st.caption = 'Guard tossed the decoy and returned to patrol.';
         }
         continue;
+      }
+
+      // Check for unhidden dead bodies left in the open
+      for (const body of st.guards) {
+        if (body.mode !== 'dead' || body.bodyHidden || body.bodyFound) continue;
+        const dBody = dist2D(g.x, g.y, body.x, body.y);
+        const toBody = Math.atan2(body.y - g.y, body.x - g.x);
+        if (dBody <= 5.2 && Math.abs(wrapAngle(toBody - g.face)) <= 0.78 && hasClearLos(st, g.x, g.y, body.x, body.y)) {
+          body.bodyFound = true;
+          triggerAlert(state, body.x, body.y, events, true);
+          break;
+        }
       }
 
       if (g.mode !== 'alert') {
@@ -988,12 +1231,11 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
           const seesMag = dMag <= MAG_SIGHT_RANGE && Math.abs(wrapAngle(toMag - g.face)) <= 0.72 && hasClearLos(st, g.x, g.y, dm.x, dm.y);
           if (dMag <= 1.05) {
             g.mode = 'reading'; g.timer = MAG_READ_DURATION; g.face = toMag; g.activeMagId = dm.id; dm.readByGuardId = g.id; g.mark = '?';
-            st.caption = 'Guard distracted by magazine - move past quickly.';
+            st.caption = 'Guard distracted by decoy - sneak behind him to BREAK NECK!';
             events.push({ type: 'guard_reading', guardId: g.id });
             break;
           } else if (seesMag && g.mode !== 'investigate') {
-            g.mode = 'investigate'; g.mark = '?'; g.targetX = dm.x; g.targetY = dm.y; g.timer = 4.2; g.activeMagId = dm.id;
-            refreshFlow(st, dm.x, dm.y);
+            g.mode = 'investigate'; g.mark = '?'; g.targetX = dm.x; g.targetY = dm.y; g.timer = 4.5; g.activeMagId = dm.id;
           }
         }
         if (g.mode === 'reading') continue;
@@ -1001,18 +1243,19 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
 
       const dPlayer = dist2D(g.x, g.y, p.x, p.y);
       const toPlayer = Math.atan2(p.y - g.y, p.x - g.x);
-      const visRange = p.inHedge ? 1.15 : (p.crouch ? 3.8 : 5.6);
+      // During HIGH ALERT hedge sweep, hedges lose their stealth cloak!
+      const visRange = p.inHedge ? (sweepingHedges ? 4.2 : 1.05) : (p.crouch ? 3.8 : 5.6);
       const fov = g.mode === 'alert' ? 1.25 : 0.54;
       const seesPlayer = dPlayer <= visRange && Math.abs(wrapAngle(toPlayer - g.face)) <= fov && hasClearLos(st, g.x, g.y, p.x, p.y);
 
       if (seesPlayer) {
         anySpotted = true;
-        triggerAlert(state, p.x, p.y, events);
+        triggerAlert(state, p.x, p.y, events, false);
       }
 
       if (g.mode === 'alert') {
-        const directLos = seesPlayer || (dPlayer <= 6.8 && hasClearLos(st, g.x, g.y, p.x, p.y) && !p.inHedge);
-        if (directLos) {
+        const canShootNow = seesPlayer || (dPlayer <= 6.8 && hasClearLos(st, g.x, g.y, p.x, p.y) && (!p.inHedge || sweepingHedges));
+        if (canShootNow) {
           g.face = toPlayer;
           if (g.fireCd <= 0) {
             g.fireCd = GUARD_FIRE_CD;
@@ -1024,30 +1267,26 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
             moveToward(st, g, p.x, p.y, GUARD_SPEED_ALERT * 0.72, 0.25);
             g.walkPhase += FIXED_DT * 9.5;
           }
+        } else if (dist2D(g.x, g.y, state.lastKnownX, state.lastKnownY) > 0.55) {
+          routeToward(st, g, state.lastKnownX, state.lastKnownY, GUARD_SPEED_ALERT, 0.25);
+          g.walkPhase += FIXED_DT * 11.0;
         } else {
-          // Route around walls via BFS flow field so ALL guards converge on player
-          const stepGoal = nextFlowTarget(st, st.flowField, g.x, g.y, state.lastKnownX, state.lastKnownY);
-          if (dist2D(g.x, g.y, state.lastKnownX, state.lastKnownY) > 0.55) {
-            moveToward(st, g, stepGoal.x, stepGoal.y, GUARD_SPEED_ALERT, 0.25);
-            g.walkPhase += FIXED_DT * 11.0;
-          } else {
-            g.face = wrapAngle(g.face + FIXED_DT * 2.1);
-          }
+          g.face = wrapAngle(g.face + FIXED_DT * 2.1);
         }
       } else if (g.mode === 'investigate') {
         g.timer -= FIXED_DT;
         if (dist2D(g.x, g.y, g.targetX, g.targetY) > 0.35) {
-          const stepGoal = nextFlowTarget(st, st.flowField, g.x, g.y, g.targetX, g.targetY);
-          moveToward(st, g, stepGoal.x, stepGoal.y, GUARD_SPEED_INVESTIGATE, 0.25);
+          routeToward(st, g, g.targetX, g.targetY, GUARD_SPEED_INVESTIGATE, 0.25);
           g.walkPhase += FIXED_DT * 8.5;
         }
         if (g.timer <= 0) { g.mode = 'patrol'; g.mark = ''; }
       } else {
+        // BFS-backed patrol return so guards NEVER get stuck pacing behind walls near your bush
         const wp = g.waypoints[g.wpIndex];
-        if (dist2D(g.x, g.y, wp.x, wp.y) <= 0.32) {
+        if (dist2D(g.x, g.y, wp.x, wp.y) <= 0.34) {
           g.wpIndex = (g.wpIndex + 1) % g.waypoints.length;
         } else {
-          const moved = moveToward(st, g, wp.x, wp.y, GUARD_SPEED_PATROL, 0.25);
+          const moved = routeToward(st, g, wp.x, wp.y, GUARD_SPEED_PATROL, 0.25);
           if (!moved) g.wpIndex = (g.wpIndex + 1) % g.waypoints.length;
           g.walkPhase += FIXED_DT * 6.5;
         }
@@ -1055,13 +1294,13 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
     }
 
     for (const l of st.lights) {
-      if (p.inHedge) continue;
+      if (p.inHedge && !sweepingHedges) continue;
       const eff = p.crouch ? l.range * 0.8 : l.range;
       if (dist2D(l.x, l.y, p.x, p.y) <= eff) {
         const ang = Math.abs(wrapAngle(Math.atan2(p.y - l.y, p.x - l.x) - l.yaw));
         if (ang <= l.halfFov && hasClearLos(st, l.x, l.y, p.x, p.y)) {
           anySpotted = true;
-          triggerAlert(state, p.x, p.y, events);
+          triggerAlert(state, p.x, p.y, events, false);
         }
       }
     }
@@ -1069,26 +1308,31 @@ button.ready{background:#664612;border-color:#f6bc44;color:#fff7d6;box-shadow:0 
     state.spotted = anySpotted;
     if (state.alertPhase === 'ALERT') {
       if (anySpotted) {
-        state.alertTimer = 15.0;
+        state.alertTimer = 10.5;
       } else {
         state.alertTimer -= FIXED_DT;
-        if (state.alertTimer <= 6.5) {
+        if (state.alertTimer <= 4.5) {
           state.alertPhase = 'EVASION';
-          st.caption = 'EVASION - Squad sweeping last known coordinates. Stay out of sight.';
+          st.caption = sweepingHedges
+            ? 'EVASION (HEDGE SWEEP) - Keep moving, they are checking bushes!'
+            : 'EVASION - Stay out of sight until patrols stand down.';
         }
       }
     } else if (state.alertPhase === 'EVASION') {
       state.alertTimer -= FIXED_DT;
       if (state.alertTimer <= 0) {
         state.alertPhase = 'CAUTION';
-        state.alertTimer = 5.0;
+        state.alertTimer = 3.5;
         for (const g of st.guards) if (g.mode === 'alert') { g.mode = 'patrol'; g.mark = '?'; }
+        st.caption = 'CAUTION - Squad standing down and returning to patrol routes.';
       }
     } else if (state.alertPhase === 'CAUTION') {
       state.alertTimer -= FIXED_DT;
       if (state.alertTimer <= 0) {
         state.alertPhase = 'CLEAR';
+        state.hedgeSweepTimer = 0;
         for (const g of st.guards) if (g.mode === 'patrol') g.mark = '';
+        st.caption = 'All clear - patrols returned to normal posts.';
       }
     }
 
@@ -1280,16 +1524,17 @@ void main() {
         for (let x = 0; x < st.w; x++) {
           const px = ox + x * ts, py = oy + y * ts, t = st.tiles[y][x];
           if (px < -ts || px > w + ts || py < -ts || py > h + ts) continue;
-          ctx.fillStyle = t === 1 ? '#31444e' : (t === 2 ? '#1a3f28' : (t === 4 ? '#4d5444' : (t === 5 ? '#0d222e' : '#18242b')));
+          ctx.fillStyle = t === 1 ? '#31444e' : (t === 2 ? '#1a3f28' : (t === 4 ? '#4d5444' : (t === 5 ? '#0d222e' : (t === 7 ? '#7a2520' : '#18242b'))));
           ctx.fillRect(px, py, ts - 1, ts - 1);
         }
       }
       for (const b of st.bullets) { ctx.fillStyle = '#ffe066'; ctx.fillRect(ox + b.x * ts - 2, oy + b.y * ts - 2, 5, 5); }
       for (const g of st.guards) {
-        ctx.fillStyle = g.mode === 'alert' ? '#ff4c3b' : '#7b8c94';
+        if (g.mode === 'dead' && g.bodyHidden) continue;
+        ctx.fillStyle = g.mode === 'dead' ? '#58646e' : (g.mode === 'alert' ? '#ff4c3b' : '#7b8c94');
         ctx.beginPath(); ctx.arc(ox + g.x * ts, oy + g.y * ts, 8, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.fillStyle = '#6be8d4';
+      ctx.fillStyle = '#d8e4f0';
       ctx.beginPath(); ctx.arc(ox + p.x * ts, oy + p.y * ts, 8, 0, Math.PI * 2); ctx.fill();
     }
     return { resize, render, mode: '2D' };
@@ -1399,16 +1644,24 @@ void main() {
       drawBox(vp, 'hedge', cx, 0.12, cz, 0.48, 0.54, 0.48, 0.75, [0.9, 1.04, 0.92], true, 1.0);
     }
 
-    function drawSoldier(vp, x, z, face, crouch, walkPhase, isPlayer, mode, hasWeapon, mark, inHedge) {
+    function drawSoldier(vp, x, z, face, crouch, walkPhase, isPlayer, mode, hasWeapon, mark, inHedge, bodyHidden, timeNow) {
       const rotY = Math.PI * 0.5 - face;
       const fx = Math.cos(face), fz = Math.sin(face);
       const rx = -fz, rz = fx;
-      // Subtle tactical locator ring for player (bright green when hidden in hedge)
       if (isPlayer) {
-        const ringCol = inHedge ? [0.32, 1.0, 0.62] : [0.42, 0.9, 0.86];
+        const ringCol = inHedge ? [0.32, 1.0, 0.62] : [0.75, 0.86, 0.94];
         drawBox(vp, 'actor', x, 0.02, z, 0.68, 0.02, 0.68, 0, ringCol, false, 0.42);
-      } else {
+      } else if (mode !== 'dead' || !bodyHidden) {
         drawBox(vp, 'actor', x, 0.01, z, 0.56, 0.02, 0.56, 0, [0.02, 0.04, 0.06], false, 0.55);
+      }
+
+      if (mode === 'dead') {
+        if (bodyHidden) return;
+        const warn = 0.65 + 0.35 * Math.sin((timeNow || 0) * 6.0);
+        drawBox(vp, 'actor', x, 0.04, z, 0.86, 0.14, 0.34, rotY, [0.28, 0.32, 0.36], true, 1.0);
+        drawBox(vp, 'actor', x + fx * 0.32, 0.05, z + fz * 0.32, 0.22, 0.14, 0.22, rotY, [0.46, 0.42, 0.40], true, 1.0);
+        drawBox(vp, 'actor', x, 0.02, z, 0.98, 0.02, 0.52, rotY, [0.95 * warn, 0.32 * warn, 0.22], false, 0.45);
+        return;
       }
 
       if (mode === 'stunned') {
@@ -1420,8 +1673,8 @@ void main() {
       const legH = 0.44 * hs, torsoH = 0.48 * hs, headH = 0.24 * hs;
       const stride = Math.sin(walkPhase || 0) * (crouch ? 0.06 : 0.14);
 
-      const suit = isPlayer ? [0.22, 0.30, 0.36] : (mode === 'alert' ? [0.46, 0.42, 0.38] : [0.38, 0.43, 0.45]);
-      const vest = isPlayer ? [0.15, 0.22, 0.26] : [0.24, 0.28, 0.30];
+      const suit = isPlayer ? [0.22, 0.28, 0.34] : (mode === 'alert' ? [0.46, 0.42, 0.38] : [0.38, 0.43, 0.45]);
+      const vest = isPlayer ? [0.14, 0.18, 0.22] : [0.24, 0.28, 0.30];
       const boot = [0.12, 0.14, 0.16];
 
       drawBox(vp, 'actor', x + rx * 0.11 + fx * stride, 0, z + rz * 0.11 + fz * stride, 0.15, legH, 0.17, rotY, boot, true, 1.0);
@@ -1438,8 +1691,8 @@ void main() {
       const hy = legH + torsoH;
       if (isPlayer) {
         drawBox(vp, 'actor', x, hy, z, 0.23, headH, 0.23, rotY, [0.86, 0.70, 0.58], true, 1.0);
-        drawBox(vp, 'actor', x, hy + headH * 0.68, z, 0.25, headH * 0.42, 0.25, rotY, [0.22, 0.17, 0.13], true, 1.0);
-        drawBox(vp, 'actor', x, hy + headH * 0.52, z, 0.26, 0.06, 0.26, rotY, [0.35, 0.52, 0.56], true, 1.0);
+        drawBox(vp, 'actor', x, hy + headH * 0.68, z, 0.25, headH * 0.42, 0.25, rotY, [0.20, 0.16, 0.13], true, 1.0);
+        drawBox(vp, 'actor', x, hy + headH * 0.52, z, 0.26, 0.06, 0.26, rotY, [0.76, 0.82, 0.88], true, 1.0);
       } else {
         drawBox(vp, 'actor', x, hy, z, 0.24, headH, 0.24, rotY, [0.26, 0.30, 0.32], true, 1.0);
         const visCol = mode === 'alert' ? [1.0, 0.22, 0.16] : (mode === 'investigate' || mode === 'reading' ? [1.0, 0.78, 0.24] : [0.76, 0.24, 0.2]);
@@ -1486,7 +1739,6 @@ void main() {
       gl.uniform1f(uFogNear, 7.5);
       gl.uniform1f(uFogFar, 18.5);
 
-      // Clearer angled MGS1 tactical camera + foreground wall cutaway
       const aspect = viewW / Math.max(1, viewH);
       const camBack = aspect < 0.85 ? 4.3 : 3.8;
       const camHigh = aspect < 0.85 ? 5.4 : 4.6;
@@ -1509,7 +1761,6 @@ void main() {
           drawBox(vp, 'floor', cx, -0.2, cz, 1.0, 0.2, 1.0, 0, [0.90, 0.96, 1.0], false, 1.0);
 
           if (t === 1 || t === 4) {
-            // Smooth architectural cutaway for any wall/crate south of player or blocking camera corridor
             const blocksPlayer = cz > p.y + 0.08 && cz < eye[2] + 0.7 && Math.abs(cx - p.x) < 3.4;
             const blocksCam = cz > camZ + 0.08 && cz < eye[2] + 0.7 && Math.abs(cx - camX) < 3.1;
             const targetScale = (blocksPlayer || blocksCam) ? 0.18 : 1.0;
@@ -1531,6 +1782,8 @@ void main() {
             const open = S.sim && S.sim.isExitUnlocked ? S.sim.isExitUnlocked(st) : true;
             const c = open ? [0.28, 1.0, 0.72] : [0.95, 0.35, 0.25];
             drawBox(vp, 'terminal', cx, 0, cz, 0.92, 1.6, 0.3, 0, c, true, 1.0);
+          } else if (t === 7) {
+            drawBox(vp, 'rail', cx, 0, cz, 1.0, 1.95, 0.36, 0, [1.0, 0.28, 0.22], true, 1.0);
           }
         }
       }
@@ -1538,7 +1791,11 @@ void main() {
       const bob = 0.16 + 0.07 * Math.sin(state.time * 5.0);
       if (st.wrench && !st.wrench.taken) drawBox(vp, 'actor', st.wrench.x + 0.5, bob, st.wrench.y + 0.5, 0.44, 0.12, 0.16, state.time * 2.5, [0.38, 1.0, 0.88], true, 1.0);
       if (st.weaponCache && !st.weaponCache.taken) drawBox(vp, 'crate', st.weaponCache.x + 0.5, 0.08, st.weaponCache.y + 0.5, 0.52, 0.24, 0.32, state.time * 1.4, [1.0, 0.72, 0.25], true, 1.0);
-      if (st.sleeper && !st.sleeper.awake) drawSoldier(vp, st.sleeper.x + 0.5, st.sleeper.y + 0.5, 0.4, true, 0, false, 'stunned', false, '', false);
+      if (st.sleeper && !st.sleeper.awake) drawSoldier(vp, st.sleeper.x + 0.5, st.sleeper.y + 0.5, 0.4, true, 0, false, 'stunned', false, '', false, false, state.time);
+      if (st.breaker && !st.breaker.broken) {
+        const bp = 0.7 + 0.3 * Math.sin(state.time * 8.0);
+        drawBox(vp, 'terminal', st.breaker.x + 0.5, 0, st.breaker.y + 0.5, 0.55, 1.05, 0.55, 0, [1.0 * bp, 0.24, 0.18], true, 1.0);
+      }
       for (const pk of st.pickups) if (pk.active) drawBox(vp, 'actor', pk.x, bob, pk.y, 0.28, 0.08, 0.36, state.time * 2.0, [1.0, 0.86, 0.35], true, 1.0);
       for (const rat of st.rations) if (rat.active) drawBox(vp, 'crate', rat.x, bob, rat.y, 0.34, 0.22, 0.28, state.time * 1.8, [0.35, 1.0, 0.55], true, 1.0);
       for (const am of st.ammoPacks) if (am.active) drawBox(vp, 'crate', am.x, bob, am.y, 0.36, 0.20, 0.26, state.time * 1.8, [1.0, 0.75, 0.28], true, 1.0);
@@ -1553,7 +1810,7 @@ void main() {
 
       gl.depthMask(false);
       for (const g of st.guards) {
-        if (g.mode === 'reading' || g.mode === 'stunned') continue;
+        if (g.mode === 'reading' || g.mode === 'stunned' || g.mode === 'dead') continue;
         const col = g.mode === 'alert' ? [1.0, 0.2, 0.16] : (g.mode === 'investigate' ? [1.0, 0.62, 0.2] : [0.88, 0.26, 0.22]);
         drawCone(vp, g.x, g.y, g.face, p.crouch ? 3.8 : 5.6, 0.52, col, 0.38);
       }
@@ -1579,9 +1836,9 @@ void main() {
       gl.depthMask(true);
 
       for (const g of st.guards) {
-        drawSoldier(vp, g.x, g.y, g.face, g.mode === 'reading', g.walkPhase, false, g.mode, true, g.mark, false);
+        drawSoldier(vp, g.x, g.y, g.face, g.mode === 'reading', g.walkPhase, false, g.mode, true, g.mark, false, g.bodyHidden, state.time);
       }
-      drawSoldier(vp, p.x, p.y, p.face, p.crouch || p.inHedge, p.walkPhase, true, 'player', p.hasWeapon, '', p.inHedge);
+      drawSoldier(vp, p.x, p.y, p.face, p.crouch || p.inHedge, p.walkPhase, true, 'player', p.hasWeapon, '', p.inHedge, false, state.time);
     }
 
     return { resize, render, mode: glMode, getCutaway: (x, y) => (wallScale && wallScale[y] ? wallScale[y][x] : 1.0) };
@@ -1600,6 +1857,7 @@ void main() {
   function buildObjectivesHtml(state) {
     const idx = state.stageIndex || 0;
     const p = state.stage.player;
+    const breakerDone = Boolean((idx === 2 && state.stage.breaker && state.stage.breaker.broken) || idx > 2);
     const hubDone = Boolean((idx === 3 && state.stage.neuralHub && state.stage.neuralHub.linked) || state.won);
     const stages = [
       {
@@ -1607,7 +1865,7 @@ void main() {
         status: idx > 0 ? 'done' : 'active',
         items: [
           { text: 'Grab the wrench on the west dock (run over to pick up)', done: p.hasWrench || idx > 0 },
-          { text: 'Use dark hedges for stealth cover and tap metal to pull guards', done: idx > 0 },
+          { text: 'Distract guards with a Decoy, sneak behind to BREAK NECK, and drag bodies into hedges', done: idx > 0 },
           { text: 'Breach the NE Shore Bulkhead', done: idx > 0 }
         ]
       },
@@ -1624,7 +1882,8 @@ void main() {
         title: 'STAGE 3 : BUNKER RECORDS WING',
         status: idx > 2 ? 'done' : (idx === 2 ? 'active' : 'locked'),
         items: [
-          { text: 'Find Dossier 2 (Project ONYX Implant File) in the NW vault', done: p.intelCount >= 2 || idx > 2 },
+          { text: 'Shoot the red Vault Breaker to blow open the NW Blast Gate (triggers full squad chase)', done: breakerDone },
+          { text: 'Snatch Dossier 2 (Project ONYX File) fast and bolt down the west escape flank into cover', done: p.intelCount >= 2 || idx > 2 },
           { text: 'Board the NE Core Security Lift', done: idx > 2 }
         ]
       },
@@ -1679,11 +1938,12 @@ void main() {
     }
     if (flash) flash.style.opacity = p.hurtTimer > 0 ? String(Math.min(1, p.hurtTimer * 4)) : '0';
 
-    let badgeText = p.inHedge ? 'HIDDEN [HEDGE]' : 'INFILTRATION';
-    let badgeCls = p.inHedge ? 'hiddenCover' : '';
+    const sweeping = state.hedgeSweepTimer > 0;
+    let badgeText = p.draggingGuardId !== null ? 'DRAGGING BODY' : (p.inHedge ? (sweeping ? 'HEDGE SWEPT!' : 'HIDDEN [HEDGE]') : 'INFILTRATION');
+    let badgeCls = p.inHedge && !sweeping ? 'hiddenCover' : (sweeping ? 'alert' : '');
     let radCls = '';
     if (state.alertPhase === 'ALERT') {
-      badgeText = `ALERT ${state.alertTimer.toFixed(1)}`;
+      badgeText = `${sweeping ? 'SWEEP' : 'ALERT'} ${state.alertTimer.toFixed(1)}`;
       badgeCls = radCls = 'alert';
     } else if (state.alertPhase === 'EVASION') {
       badgeText = `EVASION ${state.alertTimer.toFixed(1)}`;
@@ -1704,14 +1964,14 @@ void main() {
     if (actBtn && S.sim && typeof S.sim.getNearbyPrompt === 'function') {
       const pr = S.sim.getNearbyPrompt(state);
       actBtn.textContent = pr.label;
-      actBtn.className = pr.ready ? 'ready' : 'prim';
+      actBtn.className = pr.style || (pr.ready ? 'ready' : 'prim');
     }
 
     if (radarCanvas && radarCanvas.getContext) {
       const rctx = radarCanvas.getContext('2d');
       if (!rctx) return;
       const rw = radarCanvas.width, rh = radarCanvas.height;
-      rctx.fillStyle = state.alertPhase === 'ALERT' ? '#240808' : '#041216';
+      rctx.fillStyle = state.alertPhase === 'ALERT' ? '#240808' : '#050b0e';
       rctx.fillRect(0, 0, rw, rh);
       if (state.alertPhase === 'ALERT') {
         rctx.fillStyle = 'rgba(255,68,54,0.85)';
@@ -1726,19 +1986,28 @@ void main() {
       for (let y = 0; y < st.h; y++) {
         for (let x = 0; x < st.w; x++) {
           const t = st.tiles[y][x];
-          if (t === 1 || t === 4) { rctx.fillStyle = '#244d56'; rctx.fillRect(x * sx, y * sy, Math.ceil(sx), Math.ceil(sy)); }
+          if (t === 1 || t === 4) { rctx.fillStyle = '#28404b'; rctx.fillRect(x * sx, y * sy, Math.ceil(sx), Math.ceil(sy)); }
           else if (t === 2) { rctx.fillStyle = '#1f593b'; rctx.fillRect(x * sx, y * sy, Math.ceil(sx), Math.ceil(sy)); }
           else if (t === 3) { rctx.fillStyle = '#5a8e94'; rctx.fillRect(x * sx, y * sy, Math.ceil(sx), Math.ceil(sy)); }
           else if (t === 6) { rctx.fillStyle = '#48f2b8'; rctx.fillRect(x * sx, y * sy, Math.ceil(sx), Math.ceil(sy)); }
+          else if (t === 7) { rctx.fillStyle = '#ff4c3b'; rctx.fillRect(x * sx, y * sy, Math.ceil(sx), Math.ceil(sy)); }
         }
       }
       if (st.wrench && !st.wrench.taken) { rctx.fillStyle = '#5ef2dc'; rctx.fillRect(st.wrench.x * sx, st.wrench.y * sy, 6, 6); }
       if (st.weaponCache && !st.weaponCache.taken) { rctx.fillStyle = '#f4a83d'; rctx.fillRect(st.weaponCache.x * sx, st.weaponCache.y * sy, 6, 6); }
+      if (st.breaker && !st.breaker.broken) { rctx.fillStyle = '#ff3b30'; rctx.fillRect(st.breaker.x * sx, st.breaker.y * sy, 7, 7); }
       for (const doc of st.dossiers) if (!doc.read) { rctx.fillStyle = '#5af58b'; rctx.fillRect(doc.x * sx, doc.y * sy, 6, 6); }
       if (st.neuralHub && !st.neuralHub.linked) { rctx.fillStyle = '#3cb4ff'; rctx.fillRect(st.neuralHub.x * sx, st.neuralHub.y * sy, 7, 7); }
       if (st.terminal) { rctx.fillStyle = '#ffbc42'; rctx.fillRect(st.terminal.x * sx, st.terminal.y * sy, 7, 7); }
       for (const g of st.guards) {
         if (g.mode === 'stunned') continue;
+        if (g.mode === 'dead') {
+          if (!g.bodyHidden) {
+            rctx.fillStyle = '#ff9f43';
+            rctx.fillRect(g.x * sx - 3, g.y * sy - 3, 6, 6);
+          }
+          continue;
+        }
         if (g.mode !== 'reading') {
           rctx.fillStyle = g.mode === 'investigate' ? 'rgba(255,165,60,.4)' : 'rgba(240,76,60,.36)';
           rctx.beginPath();
@@ -1749,7 +2018,7 @@ void main() {
         rctx.fillStyle = g.mode === 'reading' ? '#f6d25a' : '#ff5642';
         rctx.fillRect(g.x * sx - 3, g.y * sy - 3, 6, 6);
       }
-      rctx.fillStyle = '#d9fff8';
+      rctx.fillStyle = '#eef6fc';
       rctx.fillRect(p.x * sx - 3, p.y * sy - 3, 6, 6);
     }
   }
@@ -1995,6 +2264,9 @@ void main() {
           setTimeout(() => sfx(680, 0.18, 'sawtooth', 0.22, 1800), 100);
           setTimeout(() => sfx(980, 0.14, 'square', 0.2, 2800), 260);
         }
+        else if (ev.type === 'neck_break') { sfx(170, 0.06, 'sawtooth', 0.24, 900); setTimeout(() => sfx(82, 0.11, 'square', 0.22, 420), 45); }
+        else if (ev.type === 'body_hidden') sfx(420, 0.08, 'sine', 0.14, 1600);
+        else if (ev.type === 'breaker_blown') { sfx(95, 0.24, 'sawtooth', 0.28, 700); if (ctx) hatOrSnare(ctx.currentTime, true, 0.28); }
         else if (ev.type === 'needle_trigger') playNeedle();
       }
     }
