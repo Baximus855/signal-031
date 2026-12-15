@@ -1,46 +1,42 @@
-<body>
-<div id="shell">
-  <header>
-    <div id="brand">ONYX · V</div>
-    <div id="tools">
-      <button id="mute" type="button" aria-pressed="false">Sound off</button>
-      <button id="hand" type="button">Right hand</button>
-      <button id="restart" type="button">Restart</button>
-    </div>
-  </header>
-  <div id="view">
-    <canvas id="gl"></canvas>
-    <div id="hud">
-      <div id="susBox">
-        <div id="susTop">
-          <span id="susVal">0</span>
-          <span id="susLabel">CLEAR</span>
-          <span id="susDot"></span>
-        </div>
-        <div id="gearBar">WRENCH:NO · GUN:NO · MAG:1</div>
-      </div>
-      <div id="radarWrap"><canvas id="radar" width="68" height="68"></canvas></div>
-    </div>
-    <div id="caption">Out of the water. Slip through bush cover, find the wrench to tap metal, scavenge the weapon quietly.</div>
-    <div id="controls">
-      <div id="stick"><div id="knob"></div></div>
-      <div id="actions">
-        <button id="act" type="button">Use / Mag</button>
-        <button id="tap" type="button">Tap Metal</button>
-        <button id="fire" type="button">Fire</button>
-        <button id="crouch" type="button">Crouch</button>
-      </div>
-    </div>
-    <div id="title">
-      <div class="kicker">SIGNAL 031 / V</div>
-      <h1>THE OTHER SHORE</h1>
-      <p>Out of the water into the installation. Use cover, tap metal with a wrench, scavenge gear, and hold your fire.</p>
-      <button id="start" type="button">Start</button>
-    </div>
-    <div id="end" class="hidden">
-      <h1 id="endTitle">OVERRIDE</h1>
-      <p id="endText">Needle-Point.wav signal key engaged.</p>
-      <button id="again" type="button">Play again</button>
-    </div>
+<canvas id="gl"></canvas>
+<div id="topbar">
+  <div class="brand">ONYX · V <span id="modeTag">GL1</span></div>
+  <div class="btns">
+    <button id="mute" aria-pressed="false">Sound off</button>
+    <button id="hand">Right hand</button>
+    <button id="restart">Restart</button>
+  </div>
+</div>
+<div id="hud">
+  <div id="statusBox">
+    <div id="susRow"><span id="susDot"></span><span id="susVal">0</span><span id="susLabel">CLEAR</span></div>
+    <div id="gearBar">WRENCH:NO · GUN:NO · DOCS:0/2</div>
+  </div>
+  <div id="radarWrap"><canvas id="radar" width="248" height="156"></canvas></div>
+</div>
+<div id="caption">Slip through cover, grab the wrench, recover ONYX records, and run Needle-Point.wav at the terminal.</div>
+<div id="controls">
+  <div id="stick"><div id="knob"></div></div>
+  <div id="actions">
+    <button id="act" class="prim">USE</button>
+    <button id="tap">TAP METAL</button>
+    <button id="fire">FIRE</button>
+    <button id="crouch">CROUCH</button>
+  </div>
+</div>
+<div id="title" class="overlay">
+  <div class="card">
+    <div class="kicker">SIGNAL 031 / PART V</div>
+    <h1>THE OTHER SHORE</h1>
+    <p>Infiltrate the shore bunker. Grab the wrench to lure guards off metal rails, scavenge the sidearm by the sleeping sentry, recover Project ONYX files, and inject Needle-Point.wav at the neural relay.</p>
+    <button id="start" class="prim big">START MISSION</button>
+  </div>
+</div>
+<div id="end" class="overlay hidden">
+  <div class="card">
+    <div class="kicker" id="endKicker">TRANSMISSION</div>
+    <h1 id="endTitle">LINK COMPLETE</h1>
+    <p id="endText">Needle-Point.wav signal key engaged.</p>
+    <button id="again" class="prim big">DEPLOY AGAIN</button>
   </div>
 </div>

@@ -1,231 +1,157 @@
-(function () {
+(function (root) {
+  'use strict';
+  const S = root.S031 = root.S031 || {};
+  const { createState, restart, step, FIXED_DT } = S.sim;
+  const { createRenderer } = S.webgl;
+  const { updateHud } = S.hud;
+  const { createAudio } = S.audio;
+
   const canvas = document.getElementById('gl');
   const radar = document.getElementById('radar');
-  const renderer = typeof createRenderer === 'function' ? createRenderer(canvas) : null;
-  const audio = typeof createAudio === 'function' ? createAudio() : null;
+  const captionEl = document.getElementById('caption');
 
+  function showErr(msg) {
+    if (captionEl) captionEl.textContent = 'ERR: ' + msg;
+  }
+  root.addEventListener('error', (e) => showErr(e.message || 'runtime error'));
+
+  const renderer = createRenderer(canvas);
+  const audio = createAudio();
   let state = createState();
   let running = false;
-  let accumulator = 0;
-  let lastNow = 0;
   let leftHanded = false;
+  let accumulator = 0;
+  let lastNow = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
 
   const keys = Object.create(null);
-  const stickState = { active: false, pointerId: null, dx: 0, dy: 0 };
-  let actionQueued = false;
-  let tapQueued = false;
-  let fireQueued = false;
-  let crouchQueued = false;
+  const stick = { active: false, id: null, dx: 0, dy: 0 };
+  let actionQueued = false, tapQueued = false, fireQueued = false, crouchQueued = false;
 
-  function syncViewport() {
-    const view = document.getElementById('view');
-    const w = view ? view.clientWidth : window.innerWidth;
-    const h = view ? view.clientHeight : window.innerHeight;
-    if (renderer) renderer.resize(w, h);
+  function doResize() {
+    if (renderer) renderer.resize(root.innerWidth || 360, root.innerHeight || 640);
   }
+  doResize();
+  root.addEventListener('resize', doResize);
 
-  window.addEventListener('resize', syncViewport);
-  syncViewport();
-
-  function sampleInput() {
-    let moveX = stickState.active ? stickState.dx : 0;
-    let moveY = stickState.active ? stickState.dy : 0;
-
-    if (keys['ArrowLeft'] || keys['KeyA']) moveX -= 1;
-    if (keys['ArrowRight'] || keys['KeyD']) moveX += 1;
-    if (keys['ArrowUp'] || keys['KeyW']) moveY -= 1;
-    if (keys['ArrowDown'] || keys['KeyS']) moveY += 1;
-
-    const mag = Math.hypot(moveX, moveY);
-    if (mag > 1) {
-      moveX /= mag;
-      moveY /= mag;
-    }
-
-    const inp = {
-      left: moveX < -0.2,
-      right: moveX > 0.2,
-      up: moveY < -0.2,
-      down: moveY > 0.2,
-      moveX,
-      moveY,
-      action: actionQueued,
-      tap: tapQueued,
-      fire: fireQueued,
-      crouchToggle: crouchQueued
-    };
-
-    actionQueued = false;
-    tapQueued = false;
-    fireQueued = false;
-    crouchQueued = false;
-    return inp;
-  }
-
-  function showEndOverlay() {
+  function showEnd() {
     const endEl = document.getElementById('end');
     const titleEl = document.getElementById('endTitle');
     const textEl = document.getElementById('endText');
-    if (titleEl) titleEl.textContent = state.won ? 'OVERRIDE' : 'COMPROMISED';
-    if (textEl) {
-      textEl.textContent = state.needleTriggered
-        ? 'Part I audio signal key unlocked the neural network. Command authority transferred.'
-        : (state.stage.caption || (state.won ? 'Objective complete.' : 'Detected by installation security.'));
-    }
+    const kickEl = document.getElementById('endKicker');
+    if (kickEl) kickEl.textContent = state.won ? 'SIGNAL KEY ACTIVE' : 'SECURITY LOCKDOWN';
+    if (titleEl) titleEl.textContent = state.won ? 'NEURAL HUB OVERRIDDEN' : 'MISSION COMPROMISED';
+    if (textEl) textEl.textContent = state.stage.caption;
     if (endEl) endEl.classList.remove('hidden');
   }
 
-  function tick(now) {
-    requestAnimationFrame(tick);
-    if (!lastNow) lastNow = now;
-    const frameDt = Math.min(0.1, Math.max(0, (now - lastNow) / 1000));
-    lastNow = now;
-
-    if (running) {
-      accumulator += frameDt;
-      const inp = sampleInput();
-      while (accumulator >= FIXED_DT) {
-        step(state, inp);
-        inp.action = false;
-        inp.tap = false;
-        inp.fire = false;
-        inp.crouchToggle = false;
-        accumulator -= FIXED_DT;
-
-        if (audio && state.events && state.events.length) {
+  function frame(now) {
+    try {
+      const dt = Math.min(0.1, Math.max(0, (now - lastNow) / 1000));
+      lastNow = now;
+      if (running && !state.won && !state.lost) {
+        accumulator += dt;
+        while (accumulator >= FIXED_DT) {
+          step(state, {
+            left: keys.KeyA || keys.ArrowLeft,
+            right: keys.KeyD || keys.ArrowRight,
+            up: keys.KeyW || keys.ArrowUp,
+            down: keys.KeyS || keys.ArrowDown,
+            moveX: stick.dx, moveY: stick.dy,
+            action: actionQueued, tap: tapQueued, fire: fireQueued, crouchToggle: crouchQueued
+          });
+          actionQueued = tapQueued = fireQueued = crouchQueued = false;
           audio.handleEvents(state.events);
+          accumulator -= FIXED_DT;
+          if (state.won || state.lost) { running = false; showEnd(); break; }
         }
-        if (state.won || state.lost) {
-          running = false;
-          showEndOverlay();
-          break;
-        }
+      } else {
+        state.time += dt;
+        for (const l of state.stage.lights) l.yaw = l.baseYaw + Math.sin(state.time * l.speed) * l.sweep;
       }
+      if (renderer) renderer.render(state);
+      updateHud(state, radar, renderer ? renderer.mode : 'NONE');
+    } catch (err) {
+      showErr(err && err.message ? err.message : String(err));
     }
-
-    if (renderer) renderer.render(state);
-    updateHud(state, radar);
+    if (typeof root.requestAnimationFrame === 'function') root.requestAnimationFrame(frame);
   }
 
-  requestAnimationFrame(tick);
-
-  window.addEventListener('keydown', (e) => {
+  root.addEventListener('keydown', (e) => {
     keys[e.code] = true;
-    if (e.code === 'Space' || e.code === 'KeyE') {
-      actionQueued = true;
-      e.preventDefault();
-    } else if (e.code === 'KeyT' || e.code === 'KeyF') {
-      tapQueued = true;
-    } else if (e.code === 'KeyG' || e.code === 'ShiftLeft') {
-      fireQueued = true;
-    } else if (e.code === 'KeyC' || e.code === 'ControlLeft') {
-      crouchQueued = true;
-    }
+    if (e.code === 'KeyE' || e.code === 'Space') actionQueued = true;
+    else if (e.code === 'KeyT' || e.code === 'KeyF') tapQueued = true;
+    else if (e.code === 'KeyG') fireQueued = true;
+    else if (e.code === 'KeyC') crouchQueued = true;
   });
-
-  window.addEventListener('keyup', (e) => {
-    keys[e.code] = false;
-  });
+  root.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
   const stickEl = document.getElementById('stick');
   const knobEl = document.getElementById('knob');
-  const maxKnob = 28;
-
-  function updateStickFromClient(clientX, clientY) {
+  function updateStick(cx, cy) {
     if (!stickEl) return;
-    const rect = stickEl.getBoundingClientRect();
-    const cx = rect.left + rect.width * 0.5;
-    const cy = rect.top + rect.height * 0.5;
-    const r = Math.max(16, rect.width * 0.42);
-    let dx = (clientX - cx) / r;
-    let dy = (clientY - cy) / r;
+    const r = stickEl.getBoundingClientRect();
+    const ox = r.left + r.width * 0.5, oy = r.top + r.height * 0.5;
+    const rad = Math.max(18, r.width * 0.42);
+    let dx = (cx - ox) / rad, dy = (cy - oy) / rad;
     const len = Math.hypot(dx, dy);
-    if (len > 1) {
-      dx /= len;
-      dy /= len;
-    }
-    stickState.dx = dx;
-    stickState.dy = dy;
-    if (knobEl) {
-      knobEl.style.transform = `translate(${(dx * maxKnob).toFixed(1)}px, ${(dy * maxKnob).toFixed(1)}px)`;
-    }
+    if (len > 1) { dx /= len; dy /= len; }
+    stick.dx = dx; stick.dy = dy;
+    if (knobEl) knobEl.style.transform = `translate(${(dx * 28).toFixed(1)}px, ${(dy * 28).toFixed(1)}px)`;
   }
-
   function resetStick() {
-    stickState.active = false;
-    stickState.pointerId = null;
-    stickState.dx = 0;
-    stickState.dy = 0;
+    stick.active = false; stick.id = null; stick.dx = 0; stick.dy = 0;
     if (knobEl) knobEl.style.transform = 'translate(0px, 0px)';
   }
-
   if (stickEl) {
     stickEl.addEventListener('pointerdown', (e) => {
-      stickState.active = true;
-      stickState.pointerId = e.pointerId;
-      stickEl.setPointerCapture(e.pointerId);
-      updateStickFromClient(e.clientX, e.clientY);
+      stick.active = true; stick.id = e.pointerId;
+      if (stickEl.setPointerCapture) stickEl.setPointerCapture(e.pointerId);
+      updateStick(e.clientX, e.clientY);
     });
     stickEl.addEventListener('pointermove', (e) => {
-      if (stickState.active && e.pointerId === stickState.pointerId) {
-        updateStickFromClient(e.clientX, e.clientY);
-      }
+      if (stick.active && e.pointerId === stick.id) updateStick(e.clientX, e.clientY);
     });
-    stickEl.addEventListener('pointerup', (e) => {
-      if (e.pointerId === stickState.pointerId) resetStick();
-    });
+    stickEl.addEventListener('pointerup', (e) => { if (e.pointerId === stick.id) resetStick(); });
     stickEl.addEventListener('pointercancel', resetStick);
   }
 
-  const actBtn = document.getElementById('act');
-  const tapBtn = document.getElementById('tap');
-  const fireBtn = document.getElementById('fire');
-  const crouchBtn = document.getElementById('crouch');
-  const muteBtn = document.getElementById('mute');
-  const handBtn = document.getElementById('hand');
-  const restartBtn = document.getElementById('restart');
-  const startBtn = document.getElementById('start');
-  const againBtn = document.getElementById('again');
-
-  if (actBtn) actBtn.addEventListener('click', () => { actionQueued = true; });
-  if (tapBtn) tapBtn.addEventListener('click', () => { tapQueued = true; });
-  if (fireBtn) fireBtn.addEventListener('click', () => { fireQueued = true; });
-  if (crouchBtn) crouchBtn.addEventListener('click', () => { crouchQueued = true; });
-
-  if (muteBtn) {
-    muteBtn.addEventListener('click', () => {
-      if (!audio) return;
-      const nextMuted = !audio.isMuted();
-      audio.setMuted(nextMuted);
-      muteBtn.textContent = nextMuted ? 'Sound off' : 'Sound on';
-      muteBtn.setAttribute('aria-pressed', String(!nextMuted));
-    });
+  function bindClick(id, fn) {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('click', fn);
   }
-
-  if (handBtn) {
-    handBtn.addEventListener('click', () => {
-      leftHanded = !leftHanded;
-      const ctrl = document.getElementById('controls');
-      if (ctrl) ctrl.style.flexDirection = leftHanded ? 'row-reverse' : 'row';
-      handBtn.textContent = leftHanded ? 'Left hand' : 'Right hand';
-    });
-  }
+  bindClick('act', () => { actionQueued = true; });
+  bindClick('tap', () => { tapQueued = true; });
+  bindClick('fire', () => { fireQueued = true; });
+  bindClick('crouch', () => { crouchQueued = true; });
+  bindClick('mute', () => {
+    const next = !audio.isMuted();
+    audio.setMuted(next);
+    const b = document.getElementById('mute');
+    if (b) { b.textContent = next ? 'Sound off' : 'Sound on'; b.setAttribute('aria-pressed', String(!next)); }
+  });
+  bindClick('hand', () => {
+    leftHanded = !leftHanded;
+    const ctrl = document.getElementById('controls'), b = document.getElementById('hand');
+    if (ctrl) ctrl.style.flexDirection = leftHanded ? 'row-reverse' : 'row';
+    if (b) b.textContent = leftHanded ? 'Left hand' : 'Right hand';
+  });
 
   function startRun() {
     state = restart();
     accumulator = 0;
-    lastNow = performance.now();
+    lastNow = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
     running = true;
-    const titleEl = document.getElementById('title');
-    const endEl = document.getElementById('end');
-    if (titleEl) titleEl.classList.add('hidden');
-    if (endEl) endEl.classList.add('hidden');
-    updateHud(state, radar);
+    const t = document.getElementById('title'), e = document.getElementById('end');
+    if (t) t.classList.add('hidden');
+    if (e) e.classList.add('hidden');
+    updateHud(state, radar, renderer ? renderer.mode : 'NONE');
   }
+  bindClick('start', startRun);
+  bindClick('again', startRun);
+  bindClick('restart', startRun);
 
-  if (startBtn) startBtn.addEventListener('click', startRun);
-  if (againBtn) againBtn.addEventListener('click', startRun);
-  if (restartBtn) restartBtn.addEventListener('click', startRun);
-
-  updateHud(state, radar);
-})();
+  if (renderer) renderer.render(state);
+  updateHud(state, radar, renderer ? renderer.mode : 'NONE');
+  S.main = { getState: () => state, getRenderer: () => renderer, startRun, frame };
+  if (typeof root.requestAnimationFrame === 'function') root.requestAnimationFrame(frame);
+})(typeof globalThis !== 'undefined' ? globalThis : this);
