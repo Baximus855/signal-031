@@ -11,18 +11,76 @@
   const PLAYER_SPEED_CROUCH = 2.25;
   const HEDGE_DRAG = 0.52;
   const GUARD_SPEED_PATROL = 1.65;
-  const GUARD_SPEED_INVESTIGATE = 2.35;
-  const GUARD_SPEED_ALERT = 2.85;
-  const BULLET_SPEED = 14.5;
-  const GUARD_FIRE_CD = 0.85;
-  const GUARD_DAMAGE = 20;
+  const GUARD_SPEED_INVESTIGATE = 2.45;
+  const GUARD_SPEED_ALERT = 3.1;
+  const BULLET_SPEED = 15.2;
+  const GUARD_FIRE_CD = 0.68;
+  const GUARD_DAMAGE = 28;
   const AUTO_PICKUP_RANGE = 0.95;
   const USE_RANGE = 1.75;
   const MAG_READ_DURATION = 4.8;
   const MAG_SIGHT_RANGE = 4.6;
   const TAP_RADIUS = 6.5;
   const TAP_COOLDOWN = 0.8;
-  const SHOT_NOISE_RADIUS = 10.5;
+  const SHOT_NOISE_RADIUS = 11.0;
+
+  function buildFlowField(stage, goalTx, goalTy) {
+    const w = stage.w, h = stage.h;
+    const dist = new Int16Array(w * h);
+    dist.fill(-1);
+    const gx = clamp(goalTx | 0, 0, w - 1);
+    const gy = clamp(goalTy | 0, 0, h - 1);
+    if (isSolid(tileAt(stage, gx, gy))) return dist;
+    const q = new Int16Array(w * h);
+    let head = 0, tail = 0;
+    const startIdx = gy * w + gx;
+    dist[startIdx] = 0;
+    q[tail++] = startIdx;
+    const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+    while (head < tail) {
+      const idx = q[head++];
+      const cx = idx % w, cy = (idx / w) | 0;
+      const nd = dist[idx] + 1;
+      for (let i = 0; i < 4; i++) {
+        const nx = cx + dirs[i][0], ny = cy + dirs[i][1];
+        if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+        const ni = ny * w + nx;
+        if (dist[ni] !== -1) continue;
+        if (isSolid(tileAt(stage, nx, ny))) continue;
+        dist[ni] = nd;
+        q[tail++] = ni;
+      }
+    }
+    return dist;
+  }
+
+  function nextFlowTarget(stage, flow, x, y, fallbackX, fallbackY) {
+    if (!flow) return { x: fallbackX, y: fallbackY };
+    const w = stage.w, h = stage.h;
+    const tx = clamp(Math.floor(x), 0, w - 1);
+    const ty = clamp(Math.floor(y), 0, h - 1);
+    const curD = flow[ty * w + tx];
+    if (curD <= 0) return { x: fallbackX, y: fallbackY };
+    let bestD = curD, bestX = tx, bestY = ty;
+    const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+    for (let i = 0; i < 4; i++) {
+      const nx = tx + dirs[i][0], ny = ty + dirs[i][1];
+      if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+      const d = flow[ny * w + nx];
+      if (d >= 0 && d < bestD) { bestD = d; bestX = nx; bestY = ny; }
+    }
+    // Check clean diagonal shortcuts when both adjacent cardinals are open
+    const diags = [[1,1],[1,-1],[-1,1],[-1,-1]];
+    for (let i = 0; i < 4; i++) {
+      const dx = diags[i][0], dy = diags[i][1];
+      const nx = tx + dx, ny = ty + dy;
+      if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+      if (isSolid(tileAt(stage, tx + dx, ty)) || isSolid(tileAt(stage, tx, ty + dy))) continue;
+      const d = flow[ny * w + nx];
+      if (d >= 0 && d < bestD) { bestD = d; bestX = nx; bestY = ny; }
+    }
+    return { x: bestX + 0.5, y: bestY + 0.5 };
+  }
 
   function buildStageState(stageIndex, carry) {
     const st = getStage(stageIndex);
@@ -35,6 +93,7 @@
       pickups: st.mags.map((m, i) => ({ id: 'mag_' + i, x: m.x + 0.5, y: m.y + 0.5, active: true })),
       rations: st.rations, ammoPacks: st.ammoPacks,
       droppedMags: [], bullets: [], flashes: [], pulse: null,
+      flowField: null, flowGoalX: -1, flowGoalY: -1,
       guards: st.guards.map((g, idx) => {
         const wp0 = g.waypoints[0] || { x: g.x, y: g.y };
         return {
@@ -42,7 +101,7 @@
           waypoints: g.waypoints.map(p => ({ x: p.x + 0.5, y: p.y + 0.5 })),
           wpIndex: 0, mode: 'patrol',
           targetX: wp0.x + 0.5, targetY: wp0.y + 0.5,
-          timer: 0, fireCd: 0.35, walkPhase: idx * 1.7,
+          timer: 0, fireCd: 0.3, walkPhase: idx * 1.7,
           activeMagId: null, mark: ''
         };
       }),
@@ -93,6 +152,18 @@
     return true;
   }
 
+  function moveToward(stage, g, tx, ty, speed, radius) {
+    const dx = tx - g.x, dy = ty - g.y, d = Math.hypot(dx, dy);
+    if (d <= 0.04) return false;
+    const stepLen = Math.min(speed * FIXED_DT, d);
+    const gx = (dx / d) * stepLen, gy = (dy / d) * stepLen;
+    let moved = false;
+    if (canOccupy(stage, g.x + gx, g.y, radius)) { g.x += gx; moved = true; }
+    if (canOccupy(stage, g.x, g.y + gy, radius)) { g.y += gy; moved = true; }
+    g.face = Math.atan2(dy, dx);
+    return moved;
+  }
+
   function nearMetal(stage, px, py) {
     const gx = Math.floor(px), gy = Math.floor(py);
     for (let dy = -1; dy <= 1; dy++) {
@@ -125,16 +196,44 @@
     return { label: p.mags > 0 ? `DROP MAG (${p.mags})` : 'USE', ready: false };
   }
 
+  function refreshFlow(st, gx, gy) {
+    const tx = Math.floor(gx), ty = Math.floor(gy);
+    if (!st.flowField || st.flowGoalX !== tx || st.flowGoalY !== ty) {
+      st.flowField = buildFlowField(st, tx, ty);
+      st.flowGoalX = tx;
+      st.flowGoalY = ty;
+    }
+  }
+
+  function wakeSleeper(st, px, py, state, events, skipAlert) {
+    if (!st.sleeper || st.sleeper.awake) return;
+    st.sleeper.awake = true;
+    st.guards.push({
+      id: 99, x: st.sleeper.x + 0.5, y: st.sleeper.y + 0.5,
+      face: Math.atan2(py - (st.sleeper.y + 0.5), px - (st.sleeper.x + 0.5)),
+      waypoints: [{ x: st.sleeper.x + 0.5, y: st.sleeper.y + 0.5 }, { x: 14.5, y: 10.5 }],
+      wpIndex: 0, mode: 'alert', targetX: px, targetY: py,
+      timer: 0, fireCd: 0.4, walkPhase: 0, activeMagId: null, mark: '!'
+    });
+    if (!skipAlert) triggerAlert(state, px, py, events);
+  }
+
   function triggerAlert(state, gx, gy, events) {
+    const st = state.stage;
     const wasClear = state.alertPhase !== 'ALERT';
     state.alertPhase = 'ALERT';
-    state.alertTimer = 14.0;
+    state.alertTimer = 15.0;
     state.lastKnownX = gx;
     state.lastKnownY = gy;
-    for (const g of state.stage.guards) {
+    refreshFlow(st, gx, gy);
+
+    // Alarm wakes any sleeping sentry in the sector and mobilizes EVERY guard
+    if (st.sleeper && !st.sleeper.awake) wakeSleeper(st, gx, gy, state, events, true);
+
+    for (const g of st.guards) {
       if (g.mode === 'stunned') continue;
       if (g.mode === 'reading' && g.activeMagId) {
-        state.stage.droppedMags = state.stage.droppedMags.filter(m => m.id !== g.activeMagId);
+        st.droppedMags = st.droppedMags.filter(m => m.id !== g.activeMagId);
         g.activeMagId = null;
       }
       g.mode = 'alert';
@@ -142,7 +241,7 @@
       g.mark = '!';
     }
     if (wasClear) {
-      state.stage.caption = 'ALERT! Guards opened fire - take cover or vanish into hedges!';
+      st.caption = 'ALARM SOUNDED! Full squad converging - take cover or vanish into hedges!';
       events.push({ type: 'alert' });
     }
   }
@@ -156,7 +255,7 @@
     }
     if (st.weaponCache && !st.weaponCache.taken && dist2D(p.x, p.y, st.weaponCache.x + 0.5, st.weaponCache.y + 0.5) <= AUTO_PICKUP_RANGE) {
       st.weaponCache.taken = true; p.hasWeapon = true; p.ammo += 8;
-      st.caption = `Sidearm scavenged (+8 rds). Firing draws guards - use behind cover.`;
+      st.caption = 'Sidearm scavenged (+8 rds). Firing alerts the sector - shoot from cover.';
       events.push({ type: 'pickup_weapon' });
     }
     for (const doc of st.dossiers) {
@@ -203,17 +302,18 @@
     st.pulse = { x: p.x, y: p.y, radius: reach, age: 0, maxAge: 0.5 };
     events.push({ type: 'tap', rail: onMetal, x: p.x, y: p.y });
     let pulled = 0;
+    refreshFlow(st, p.x, p.y);
     for (const g of st.guards) {
       if (g.mode === 'reading' || g.mode === 'stunned' || g.mode === 'alert') continue;
       if (dist2D(p.x, p.y, g.x, g.y) <= reach) {
         g.mode = 'investigate'; g.mark = '?';
-        g.targetX = p.x; g.targetY = p.y; g.timer = 4.2;
+        g.targetX = p.x; g.targetY = p.y; g.timer = 4.6;
         g.face = Math.atan2(p.y - g.y, p.x - g.x);
         pulled++;
       }
     }
     st.caption = onMetal
-      ? (pulled > 0 ? 'Steel clang echoed - guard pulled to investigate.' : 'Clang echoed. No guard in earshot.')
+      ? (pulled > 0 ? 'Steel clang echoed - guard routing to investigate.' : 'Clang echoed. No guard in earshot.')
       : 'Tap beside a metal rail, wall, or crate for a louder clang.';
   }
 
@@ -265,9 +365,7 @@
       return;
     }
     p.ammo -= 1; p.fireCd = 0.28;
-    // Aim assist slightly toward nearest visible guard in front cone
-    let aim = p.face;
-    let bestD = 7.5;
+    let aim = p.face, bestD = 7.5;
     for (const g of st.guards) {
       if (g.mode === 'stunned') continue;
       const d = dist2D(p.x, p.y, g.x, g.y);
@@ -279,31 +377,18 @@
     spawnBullet(st, p.x, p.y, aim, 'player');
     st.pulse = { x: p.x, y: p.y, radius: SHOT_NOISE_RADIUS, age: 0, maxAge: 0.45 };
     events.push({ type: 'gunshot', owner: 'player', ammo: p.ammo });
-    if (st.sleeper && !st.sleeper.awake && dist2D(p.x, p.y, st.sleeper.x + 0.5, st.sleeper.y + 0.5) <= 8.0) {
-      wakeSleeper(st, p.x, p.y, state, events);
+    if (st.sleeper && !st.sleeper.awake && dist2D(p.x, p.y, st.sleeper.x + 0.5, st.sleeper.y + 0.5) <= 8.5) {
+      wakeSleeper(st, p.x, p.y, state, events, false);
     }
+    refreshFlow(st, p.x, p.y);
     for (const g of st.guards) {
       if (g.mode === 'stunned' || g.mode === 'alert') continue;
       if (dist2D(p.x, p.y, g.x, g.y) <= SHOT_NOISE_RADIUS) {
-        g.mode = 'investigate'; g.mark = '?'; g.targetX = p.x; g.targetY = p.y; g.timer = 5.5;
+        g.mode = 'investigate'; g.mark = '?'; g.targetX = p.x; g.targetY = p.y; g.timer = 6.0;
         g.face = Math.atan2(p.y - g.y, p.x - g.x);
       }
     }
     st.caption = `Sidearm fired (${p.ammo} rds left). Gunfire alerts nearby sentries.`;
-  }
-
-  function wakeSleeper(st, px, py, state, events) {
-    if (!st.sleeper || st.sleeper.awake) return;
-    st.sleeper.awake = true;
-    st.guards.push({
-      id: 99, x: st.sleeper.x + 0.5, y: st.sleeper.y + 0.5,
-      face: Math.atan2(py - (st.sleeper.y + 0.5), px - (st.sleeper.x + 0.5)),
-      waypoints: [{ x: st.sleeper.x + 0.5, y: st.sleeper.y + 0.5 }, { x: 14.5, y: 10.5 }],
-      wpIndex: 0, mode: 'alert', targetX: px, targetY: py,
-      timer: 0, fireCd: 0.45, walkPhase: 0, activeMagId: null, mark: '!'
-    });
-    triggerAlert(state, px, py, events);
-    st.caption = 'Footsteps woke the sleeping sentry - incoming fire!';
   }
 
   function advanceStage(state, events) {
@@ -338,8 +423,7 @@
     st.flashes = st.flashes.filter(f => { f.age += FIXED_DT; return f.age < f.maxAge; });
     if (inp.crouchToggle) p.crouch = !p.crouch;
 
-    const curTile = tileAt(st, Math.floor(p.x), Math.floor(p.y));
-    p.inHedge = curTile === 2;
+    p.inHedge = tileAt(st, Math.floor(p.x), Math.floor(p.y)) === 2;
 
     let mx = 0, my = 0;
     if (inp.left) mx -= 1;
@@ -348,7 +432,7 @@
     if (inp.down) my += 1;
     if (typeof inp.moveX === 'number' || typeof inp.moveY === 'number') {
       const ax = inp.moveX || 0, ay = inp.moveY || 0;
-      if (Math.hypot(ax, ay) > 0.12) { mx = ax; my = ay; }
+      if (Math.hypot(ax, ay) > 0.08) { mx = ax; my = ay; }
     }
     const len = Math.hypot(mx, my);
     p.moving = len > 0.01;
@@ -356,7 +440,6 @@
       const mag = Math.min(1, len);
       const nx = mx / len, ny = my / len;
       let spd = (p.crouch ? PLAYER_SPEED_CROUCH : PLAYER_SPEED_STAND) * mag;
-      // Only thick hedges apply movement drag; alert NEVER slows the player
       if (p.inHedge) spd *= HEDGE_DRAG;
       const sx = nx * spd * FIXED_DT, sy = ny * spd * FIXED_DT;
       if (canOccupy(st, p.x + sx, p.y, 0.26)) p.x += sx;
@@ -366,17 +449,15 @@
     }
     p.inHedge = tileAt(st, Math.floor(p.x), Math.floor(p.y)) === 2;
 
-    // Instant run-over item pickup
     autoPickup(state, events);
 
-    // Sleeping sentry wakes if player runs near him without crouching
     if (st.sleeper && !st.sleeper.awake && p.moving && !p.crouch && !p.inHedge) {
       if (dist2D(p.x, p.y, st.sleeper.x + 0.5, st.sleeper.y + 0.5) <= 2.75) {
-        wakeSleeper(st, p.x, p.y, state, events);
+        wakeSleeper(st, p.x, p.y, state, events, false);
+        st.caption = 'Footsteps woke the sleeping sentry - full squad converging!';
       }
     }
 
-    // Check stage exit bulkhead/lift
     if (st.exit && dist2D(p.x, p.y, st.exit.x + 0.5, st.exit.y + 0.5) <= 0.95) {
       if (isExitUnlocked(st)) {
         advanceStage(state, events);
@@ -392,7 +473,6 @@
     if (inp.tap) triggerTap(state, events);
     if (inp.fire) triggerFire(state, events);
 
-    // Update bullets (player shots and guard gunfire)
     const nextBullets = [];
     for (const b of st.bullets) {
       b.x += b.vx * FIXED_DT;
@@ -401,13 +481,13 @@
       if (b.life <= 0) continue;
       if (blocksBullet(tileAt(st, Math.floor(b.x), Math.floor(b.y)))) continue;
       if (b.owner === 'guard') {
-        if (dist2D(b.x, b.y, p.x, p.y) <= 0.42) {
+        if (dist2D(b.x, b.y, p.x, p.y) <= 0.44) {
           p.hp = clamp(p.hp - GUARD_DAMAGE, 0, p.maxHp);
-          p.hurtTimer = 0.25;
+          p.hurtTimer = 0.28;
           events.push({ type: 'player_hit', hp: p.hp });
           if (p.hp <= 0) {
             state.lost = true;
-            st.caption = 'KIA - Overwhelmed by guard gunfire.';
+            st.caption = 'KIA - Cut down by squad gunfire.';
             events.push({ type: 'caught' });
             return state;
           }
@@ -435,7 +515,6 @@
       l.yaw = l.baseYaw + Math.sin(state.time * l.speed + l.id * 1.4) * l.sweep;
     }
 
-    // Hedge hides player from sight unless guard is right on top of them
     let anySpotted = false;
     for (const g of st.guards) {
       if (g.mode === 'stunned') {
@@ -448,7 +527,6 @@
       if (g.mode === 'reading') {
         g.timer -= FIXED_DT;
         if (g.timer <= 0) {
-          // Consume magazine so guard does not loop infinitely
           if (g.activeMagId) st.droppedMags = st.droppedMags.filter(m => m.id !== g.activeMagId);
           g.activeMagId = null; g.mode = 'patrol'; g.mark = '';
           st.caption = 'Guard tossed the magazine and resumed patrol.';
@@ -469,6 +547,7 @@
             break;
           } else if (seesMag && g.mode !== 'investigate') {
             g.mode = 'investigate'; g.mark = '?'; g.targetX = dm.x; g.targetY = dm.y; g.timer = 4.2; g.activeMagId = dm.id;
+            refreshFlow(st, dm.x, dm.y);
           }
         }
         if (g.mode === 'reading') continue;
@@ -476,8 +555,8 @@
 
       const dPlayer = dist2D(g.x, g.y, p.x, p.y);
       const toPlayer = Math.atan2(p.y - g.y, p.x - g.x);
-      const visRange = p.inHedge ? 1.15 : (p.crouch ? 3.8 : 5.4);
-      const fov = g.mode === 'alert' ? 1.1 : 0.52;
+      const visRange = p.inHedge ? 1.15 : (p.crouch ? 3.8 : 5.6);
+      const fov = g.mode === 'alert' ? 1.25 : 0.54;
       const seesPlayer = dPlayer <= visRange && Math.abs(wrapAngle(toPlayer - g.face)) <= fov && hasClearLos(st, g.x, g.y, p.x, p.y);
 
       if (seesPlayer) {
@@ -486,56 +565,44 @@
       }
 
       if (g.mode === 'alert') {
-        g.targetX = state.lastKnownX; g.targetY = state.lastKnownY;
-        const dx = g.targetX - g.x, dy = g.targetY - g.y, d = Math.hypot(dx, dy);
-        if (seesPlayer && dPlayer <= 6.2) {
+        const directLos = seesPlayer || (dPlayer <= 6.8 && hasClearLos(st, g.x, g.y, p.x, p.y) && !p.inHedge);
+        if (directLos) {
           g.face = toPlayer;
           if (g.fireCd <= 0) {
             g.fireCd = GUARD_FIRE_CD;
-            const spread = (Math.sin(state.time * 19.3 + g.id * 4.1) * 0.08);
+            const spread = Math.sin(state.time * 19.3 + g.id * 4.1) * 0.06;
             spawnBullet(st, g.x, g.y, toPlayer + spread, 'guard');
             events.push({ type: 'gunshot', owner: 'guard' });
           }
-          // Keep tactical spacing instead of merging into player
-          if (dPlayer > 3.2) {
-            const sp = GUARD_SPEED_ALERT * 0.65 * FIXED_DT;
-            const gx = (dx / d) * sp, gy = (dy / d) * sp;
-            if (canOccupy(st, g.x + gx, g.y, 0.27)) g.x += gx;
-            if (canOccupy(st, g.x, g.y + gy, 0.27)) g.y += gy;
-            g.walkPhase += FIXED_DT * 9.0;
+          if (dPlayer > 2.9) {
+            moveToward(st, g, p.x, p.y, GUARD_SPEED_ALERT * 0.72, 0.25);
+            g.walkPhase += FIXED_DT * 9.5;
           }
-        } else if (d > 0.32) {
-          const sp = Math.min(GUARD_SPEED_ALERT * FIXED_DT, d);
-          const gx = (dx / d) * sp, gy = (dy / d) * sp;
-          if (canOccupy(st, g.x + gx, g.y, 0.27)) g.x += gx;
-          if (canOccupy(st, g.x, g.y + gy, 0.27)) g.y += gy;
-          g.face = Math.atan2(dy, dx);
-          g.walkPhase += FIXED_DT * 10.5;
         } else {
-          g.face = wrapAngle(g.face + FIXED_DT * 1.8);
+          // Route around walls via BFS flow field so ALL guards converge on player
+          const stepGoal = nextFlowTarget(st, st.flowField, g.x, g.y, state.lastKnownX, state.lastKnownY);
+          if (dist2D(g.x, g.y, state.lastKnownX, state.lastKnownY) > 0.55) {
+            moveToward(st, g, stepGoal.x, stepGoal.y, GUARD_SPEED_ALERT, 0.25);
+            g.walkPhase += FIXED_DT * 11.0;
+          } else {
+            g.face = wrapAngle(g.face + FIXED_DT * 2.1);
+          }
         }
       } else if (g.mode === 'investigate') {
         g.timer -= FIXED_DT;
-        const dx = g.targetX - g.x, dy = g.targetY - g.y, d = Math.hypot(dx, dy);
-        if (d > 0.28) {
-          const sp = Math.min(GUARD_SPEED_INVESTIGATE * FIXED_DT, d);
-          const gx = (dx / d) * sp, gy = (dy / d) * sp;
-          if (canOccupy(st, g.x + gx, g.y, 0.27)) g.x += gx;
-          if (canOccupy(st, g.x, g.y + gy, 0.27)) g.y += gy;
-          g.face = Math.atan2(dy, dx);
+        if (dist2D(g.x, g.y, g.targetX, g.targetY) > 0.35) {
+          const stepGoal = nextFlowTarget(st, st.flowField, g.x, g.y, g.targetX, g.targetY);
+          moveToward(st, g, stepGoal.x, stepGoal.y, GUARD_SPEED_INVESTIGATE, 0.25);
           g.walkPhase += FIXED_DT * 8.5;
         }
         if (g.timer <= 0) { g.mode = 'patrol'; g.mark = ''; }
       } else {
         const wp = g.waypoints[g.wpIndex];
-        const dx = wp.x - g.x, dy = wp.y - g.y, d = Math.hypot(dx, dy);
-        if (d <= 0.28) g.wpIndex = (g.wpIndex + 1) % g.waypoints.length;
-        else {
-          const sp = Math.min(GUARD_SPEED_PATROL * FIXED_DT, d);
-          const gx = (dx / d) * sp, gy = (dy / d) * sp;
-          if (canOccupy(st, g.x + gx, g.y, 0.27)) g.x += gx;
-          if (canOccupy(st, g.x, g.y + gy, 0.27)) g.y += gy;
-          g.face = Math.atan2(dy, dx);
+        if (dist2D(g.x, g.y, wp.x, wp.y) <= 0.32) {
+          g.wpIndex = (g.wpIndex + 1) % g.waypoints.length;
+        } else {
+          const moved = moveToward(st, g, wp.x, wp.y, GUARD_SPEED_PATROL, 0.25);
+          if (!moved) g.wpIndex = (g.wpIndex + 1) % g.waypoints.length;
           g.walkPhase += FIXED_DT * 6.5;
         }
       }
@@ -556,12 +623,12 @@
     state.spotted = anySpotted;
     if (state.alertPhase === 'ALERT') {
       if (anySpotted) {
-        state.alertTimer = 14.0;
+        state.alertTimer = 15.0;
       } else {
         state.alertTimer -= FIXED_DT;
         if (state.alertTimer <= 6.5) {
           state.alertPhase = 'EVASION';
-          st.caption = 'EVASION - Stay out of sight until patrols stand down.';
+          st.caption = 'EVASION - Squad sweeping last known coordinates. Stay out of sight.';
         }
       }
     } else if (state.alertPhase === 'EVASION') {
@@ -582,7 +649,7 @@
     return state;
   }
 
-  const api = { FIXED_DT, createState, restart, retryStage, step, getNearbyPrompt, isExitUnlocked };
+  const api = { FIXED_DT, GUARD_DAMAGE, createState, restart, retryStage, step, getNearbyPrompt, isExitUnlocked, buildFlowField };
   S.sim = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

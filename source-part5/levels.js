@@ -87,7 +87,8 @@
       exit: { x: 20, y: 1, req: 'wrench', label: 'SHORE BULKHEAD' },
       guards: [
         { x: 7, y: 7, face: 0, waypoints: [{ x: 7, y: 9 }, { x: 14, y: 9 }, { x: 14, y: 7 }, { x: 7, y: 7 }] },
-        { x: 12, y: 3, face: 0, waypoints: [{ x: 8, y: 3 }, { x: 19, y: 3 }, { x: 19, y: 1 }, { x: 19, y: 3 }] }
+        { x: 12, y: 3, face: 0, waypoints: [{ x: 8, y: 3 }, { x: 19, y: 3 }, { x: 19, y: 1 }, { x: 19, y: 3 }] },
+        { x: 4, y: 3, face: Math.PI * 0.5, waypoints: [{ x: 4, y: 3 }, { x: 4, y: 7 }, { x: 5, y: 7 }, { x: 5, y: 3 }] }
       ],
       lights: [
         { x: 11, y: 6, yaw: Math.PI * 0.5, sweep: 0.82, speed: 1.0, range: 5.2, halfFov: 0.4 }

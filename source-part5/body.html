@@ -1,9 +1,10 @@
 <canvas id="gl"></canvas>
 <div id="damageFlash"></div>
+<div id="touchPad"></div>
 <div id="topbar">
   <div class="brand">ONYX V <span id="stageTag">S1/4</span><span id="modeTag">GL1</span></div>
   <div class="btns">
-    <button id="mute" aria-pressed="false">Sound</button>
+    <button id="mute" aria-pressed="true">Music ON</button>
     <button id="hand">R-Hand</button>
     <button id="restart">Reset</button>
   </div>
@@ -16,9 +17,9 @@
   </div>
   <div id="radarWrap"><canvas id="radar" width="252" height="160"></canvas></div>
 </div>
-<div id="caption">Run over gear to grab it on the move. Hide inside thick hedges to break sightlines.</div>
+<div id="caption">Touch and drag anywhere on screen to move. Hide in dark hedges to break sightlines.</div>
+<div id="stick"><div id="knob"></div></div>
 <div id="controls">
-  <div id="stick"><div id="knob"></div></div>
   <div id="actions">
     <button id="act" class="prim">DROP MAG</button>
     <button id="tap">TAP METAL</button>
@@ -30,7 +31,8 @@
   <div class="card">
     <div class="kicker">SIGNAL 031 / PART V</div>
     <h1>THE OTHER SHORE</h1>
-    <p>Four-stage covert infiltration. Run over gear and files to pick them up without stopping. Push into dark hedges to hide from guards and spotlights. If spotted, break line of sight before gunfire drops your LIFE bar.</p>
+    <p>Four-stage covert infiltration. Touch and drag anywhere on the playfield to move. Run over gear to pick it up instantly. If spotted, the alarm calls the entire squad to converge under lethal fire.</p>
+    <div id="audioHint">Tap anywhere to engage briefing music.</div>
     <div id="braveNote">2D fallback active: lower Brave Shields on this site to unlock 3D WebGL.</div>
     <button id="start" class="prim big">START MISSION</button>
   </div>

@@ -3,7 +3,7 @@
   const S = root.S031 = root.S031 || {};
   const math = S.math || (typeof require === 'function' ? require('./math.js') : null);
   const {
-    clamp, lerp, dist2D,
+    clamp, lerp,
     mat4Identity, mat4Multiply, mat4Perspective, mat4LookAt,
     mat4Translate, mat4Scale, mat4RotY
   } = math;
@@ -56,7 +56,6 @@ void main() {
         const h = ((x * 73856093) ^ (y * 19349663) ^ ((x + y) * 83492791)) & 255;
         const grit = (h % 18) - 9;
         let r = 160, g = 168, b = 172, a = 255;
-
         if (kind === 'floor') {
           const seam = (x === 0 || y === 0 || x === 32 || y === 32) ? -22 : 0;
           const damp = ((x > 8 && x < 24 && y > 10 && y < 26) ? -10 : 0);
@@ -125,27 +124,20 @@ void main() {
     return tex;
   }
 
-  // Baked vertical ambient occlusion on side walls (darker at base, brighter near top)
   function buildBoxGeometry() {
     const v = [];
     function quad(p0, p1, p2, p3, topSh, botSh) {
       const uvs = [[0,1],[1,1],[1,0],[0,0]], pts = [p0,p1,p2,p3];
-      const shs = [botSh, botSh, topSh, topSh];
-      const idx = [0,1,2,0,2,3];
+      const shs = [botSh, botSh, topSh, topSh], idx = [0,1,2,0,2,3];
       for (let k = 0; k < 6; k++) {
         const pt = pts[idx[k]], uv = uvs[idx[k]], sh = shs[idx[k]];
         v.push(pt[0], pt[1], pt[2], uv[0], uv[1], sh * 0.92, sh * 0.98, sh * 1.04);
       }
     }
-    // Top cap (uniform cool steel light)
     quad([-0.5,1,0.5],[0.5,1,0.5],[0.5,1,-0.5],[-0.5,1,-0.5], 0.92, 0.92);
-    // South face (camera-facing)
     quad([-0.5,0,0.5],[0.5,0,0.5],[0.5,1,0.5],[-0.5,1,0.5], 1.06, 0.56);
-    // North face
     quad([0.5,0,-0.5],[-0.5,0,-0.5],[-0.5,1,-0.5],[0.5,1,-0.5], 0.72, 0.42);
-    // East face
     quad([0.5,0,0.5],[0.5,0,-0.5],[0.5,1,-0.5],[0.5,1,0.5], 0.86, 0.48);
-    // West face
     quad([-0.5,0,-0.5],[-0.5,0,0.5],[-0.5,1,0.5],[-0.5,1,-0.5], 0.78, 0.44);
     return new Float32Array(v);
   }
@@ -262,6 +254,11 @@ void main() {
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
     let viewW = 360, viewH = 640, camX = 10.5, camZ = 12.5, lastStage = -1;
+    let wallScale = null;
+
+    function resetCutaway(st) {
+      wallScale = Array.from({ length: st.h }, () => new Float32Array(st.w).fill(1.0));
+    }
 
     function resize(cssW, cssH) {
       const scale = 0.68;
@@ -294,16 +291,22 @@ void main() {
     }
 
     function drawHedgeCluster(vp, cx, cz) {
-      drawBox(vp, 'hedge', cx - 0.16, 0.0, cz + 0.12, 0.58, 0.72, 0.56, 0.25, [0.82, 0.96, 0.84], true, 1.0);
-      drawBox(vp, 'hedge', cx + 0.18, 0.0, cz - 0.10, 0.54, 0.84, 0.54, -0.35, [0.74, 0.88, 0.76], true, 1.0);
-      drawBox(vp, 'hedge', cx, 0.14, cz, 0.52, 0.62, 0.52, 0.75, [0.9, 1.04, 0.92], true, 1.0);
+      drawBox(vp, 'hedge', cx - 0.16, 0.0, cz + 0.12, 0.56, 0.64, 0.54, 0.25, [0.82, 0.96, 0.84], true, 1.0);
+      drawBox(vp, 'hedge', cx + 0.18, 0.0, cz - 0.10, 0.52, 0.74, 0.52, -0.35, [0.74, 0.88, 0.76], true, 1.0);
+      drawBox(vp, 'hedge', cx, 0.12, cz, 0.48, 0.54, 0.48, 0.75, [0.9, 1.04, 0.92], true, 1.0);
     }
 
-    function drawSoldier(vp, x, z, face, crouch, walkPhase, isPlayer, mode, hasWeapon, mark) {
+    function drawSoldier(vp, x, z, face, crouch, walkPhase, isPlayer, mode, hasWeapon, mark, inHedge) {
       const rotY = Math.PI * 0.5 - face;
       const fx = Math.cos(face), fz = Math.sin(face);
       const rx = -fz, rz = fx;
-      drawBox(vp, 'actor', x, 0.01, z, 0.56, 0.02, 0.56, 0, [0.02, 0.04, 0.06], false, 0.55);
+      // Subtle tactical locator ring for player (bright green when hidden in hedge)
+      if (isPlayer) {
+        const ringCol = inHedge ? [0.32, 1.0, 0.62] : [0.42, 0.9, 0.86];
+        drawBox(vp, 'actor', x, 0.02, z, 0.68, 0.02, 0.68, 0, ringCol, false, 0.42);
+      } else {
+        drawBox(vp, 'actor', x, 0.01, z, 0.56, 0.02, 0.56, 0, [0.02, 0.04, 0.06], false, 0.55);
+      }
 
       if (mode === 'stunned') {
         drawBox(vp, 'actor', x, 0.04, z, 0.82, 0.18, 0.34, rotY, [0.34, 0.39, 0.42], true, 1.0);
@@ -314,37 +317,31 @@ void main() {
       const legH = 0.44 * hs, torsoH = 0.48 * hs, headH = 0.24 * hs;
       const stride = Math.sin(walkPhase || 0) * (crouch ? 0.06 : 0.14);
 
-      const suit = isPlayer ? [0.22, 0.28, 0.34] : (mode === 'alert' ? [0.44, 0.42, 0.38] : [0.38, 0.43, 0.45]);
-      const vest = isPlayer ? [0.15, 0.20, 0.24] : [0.24, 0.28, 0.30];
+      const suit = isPlayer ? [0.22, 0.30, 0.36] : (mode === 'alert' ? [0.46, 0.42, 0.38] : [0.38, 0.43, 0.45]);
+      const vest = isPlayer ? [0.15, 0.22, 0.26] : [0.24, 0.28, 0.30];
       const boot = [0.12, 0.14, 0.16];
 
-      // Legs + boots
       drawBox(vp, 'actor', x + rx * 0.11 + fx * stride, 0, z + rz * 0.11 + fz * stride, 0.15, legH, 0.17, rotY, boot, true, 1.0);
       drawBox(vp, 'actor', x - rx * 0.11 - fx * stride, 0, z - rz * 0.11 - fz * stride, 0.15, legH, 0.17, rotY, boot, true, 1.0);
-      // Torso + chest tactical rig + shoulder pads
       drawBox(vp, 'actor', x, legH, z, 0.42, torsoH, 0.24, rotY, suit, true, 1.0);
       drawBox(vp, 'actor', x, legH + torsoH * 0.15, z, 0.46, torsoH * 0.65, 0.28, rotY, vest, true, 1.0);
-      // Arms
       const armY = legH + torsoH * 0.35;
       drawBox(vp, 'actor', x + rx * 0.27 - fx * stride * 0.5, armY, z + rz * 0.27 - fz * stride * 0.5, 0.12, torsoH * 0.62, 0.13, rotY, suit, true, 1.0);
       drawBox(vp, 'actor', x - rx * 0.27 + fx * 0.12, armY + 0.04, z - rz * 0.27 + fz * 0.12, 0.12, torsoH * 0.56, 0.15, rotY, suit, true, 1.0);
-      // Weapon in hand
       if (!isPlayer || hasWeapon) {
         const gunLen = isPlayer ? 0.28 : 0.48;
         drawBox(vp, 'actor', x - rx * 0.18 + fx * 0.28, legH + torsoH * 0.52, z - rz * 0.18 + fz * 0.28, 0.08, 0.08, gunLen, rotY, [0.16, 0.18, 0.20], true, 1.0);
       }
-      // Head + hair/bandana (player) or winter balaclava + goggles (guard)
       const hy = legH + torsoH;
       if (isPlayer) {
-        drawBox(vp, 'actor', x, hy, z, 0.23, headH, 0.23, rotY, [0.84, 0.68, 0.56], true, 1.0);
+        drawBox(vp, 'actor', x, hy, z, 0.23, headH, 0.23, rotY, [0.86, 0.70, 0.58], true, 1.0);
         drawBox(vp, 'actor', x, hy + headH * 0.68, z, 0.25, headH * 0.42, 0.25, rotY, [0.22, 0.17, 0.13], true, 1.0);
-        drawBox(vp, 'actor', x, hy + headH * 0.52, z, 0.26, 0.06, 0.26, rotY, [0.32, 0.44, 0.48], true, 1.0);
+        drawBox(vp, 'actor', x, hy + headH * 0.52, z, 0.26, 0.06, 0.26, rotY, [0.35, 0.52, 0.56], true, 1.0);
       } else {
         drawBox(vp, 'actor', x, hy, z, 0.24, headH, 0.24, rotY, [0.26, 0.30, 0.32], true, 1.0);
         const visCol = mode === 'alert' ? [1.0, 0.22, 0.16] : (mode === 'investigate' || mode === 'reading' ? [1.0, 0.78, 0.24] : [0.76, 0.24, 0.2]);
         drawBox(vp, 'actor', x + fx * 0.11, hy + headH * 0.45, z + fz * 0.11, 0.21, 0.07, 0.08, rotY, visCol, true, 1.0);
       }
-      // Classic MGS1 floating ! or ? marker
       if (mark === '!' || mark === '?') {
         const mc = mark === '!' ? [1.0, 0.22, 0.18] : [1.0, 0.82, 0.24];
         const my = hy + headH + 0.26;
@@ -371,11 +368,11 @@ void main() {
 
     function render(state) {
       const st = state.stage, p = st.player;
-      if (lastStage !== st.index) { camX = p.x; camZ = p.y; lastStage = st.index; }
-      const leadX = p.x + Math.cos(p.face) * 0.7;
-      const leadZ = p.y + Math.sin(p.face) * 0.55;
-      camX = lerp(camX, leadX, 0.14);
-      camZ = lerp(camZ, leadZ, 0.14);
+      if (lastStage !== st.index || !wallScale) { camX = p.x; camZ = p.y; lastStage = st.index; resetCutaway(st); }
+      const leadX = p.x + Math.cos(p.face) * 0.55;
+      const leadZ = p.y + Math.sin(p.face) * 0.45;
+      camX = lerp(camX, leadX, 0.15);
+      camZ = lerp(camZ, leadZ, 0.15);
 
       const fogR = st.outdoor ? 0.038 : 0.025;
       const fogG = st.outdoor ? 0.068 : 0.045;
@@ -383,16 +380,16 @@ void main() {
       gl.clearColor(fogR, fogG, fogB, 1.0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.uniform3f(uFogColor, fogR, fogG, fogB);
-      gl.uniform1f(uFogNear, 6.2);
-      gl.uniform1f(uFogFar, 16.5);
+      gl.uniform1f(uFogNear, 7.5);
+      gl.uniform1f(uFogFar, 18.5);
 
-      // Lower, closer MGS1 Shadow Moses 3D tactical camera
+      // Clearer angled MGS1 tactical camera + foreground wall cutaway
       const aspect = viewW / Math.max(1, viewH);
-      const camBack = aspect < 0.85 ? 4.8 : 4.1;
-      const camHigh = aspect < 0.85 ? 4.4 : 3.7;
+      const camBack = aspect < 0.85 ? 4.3 : 3.8;
+      const camHigh = aspect < 0.85 ? 5.4 : 4.6;
       const eye = [camX, camHigh, camZ + camBack];
-      const target = [camX, 0.65, camZ - 1.15];
-      const vp = mat4Multiply(mat4Perspective(0.80, aspect, 0.2, 30.0), mat4LookAt(eye, target, [0, 1, 0]));
+      const target = [camX, 0.42, camZ - 0.65];
+      const vp = mat4Multiply(mat4Perspective(0.82, aspect, 0.2, 32.0), mat4LookAt(eye, target, [0, 1, 0]));
 
       bind(boxBuf);
       const minX = Math.max(0, Math.floor(camX - 9)), maxX = Math.min(st.w - 1, Math.ceil(camX + 9));
@@ -406,15 +403,27 @@ void main() {
             drawBox(vp, 'water', cx, waveY, cz, 1.0, 0.2, 1.0, 0, [0.85, 0.96, 1.05], false, 1.0);
             continue;
           }
-          drawBox(vp, 'floor', cx, -0.2, cz, 1.0, 0.2, 1.0, 0, [0.88, 0.94, 0.98], false, 1.0);
-          if (t === 1) {
-            drawBox(vp, 'wall', cx, 0, cz, 1.0, 2.25, 1.0, 0, [0.86, 0.92, 0.98], true, 1.0);
+          drawBox(vp, 'floor', cx, -0.2, cz, 1.0, 0.2, 1.0, 0, [0.90, 0.96, 1.0], false, 1.0);
+
+          if (t === 1 || t === 4) {
+            // Smooth architectural cutaway for any wall/crate south of player or blocking camera corridor
+            const blocksPlayer = cz > p.y + 0.08 && cz < eye[2] + 0.7 && Math.abs(cx - p.x) < 3.4;
+            const blocksCam = cz > camZ + 0.08 && cz < eye[2] + 0.7 && Math.abs(cx - camX) < 3.1;
+            const targetScale = (blocksPlayer || blocksCam) ? 0.18 : 1.0;
+            wallScale[y][x] = lerp(wallScale[y][x], targetScale, 0.26);
+            const sc = wallScale[y][x];
+            if (t === 1) {
+              const tint = sc < 0.7 ? [0.58, 0.72, 0.82] : [0.86, 0.92, 0.98];
+              drawBox(vp, 'wall', cx, 0, cz, 1.0, 2.15 * sc, 1.0, 0, tint, true, 1.0);
+            } else {
+              const crateSc = Math.max(0.32, sc);
+              const tint = sc < 0.7 ? [0.68, 0.76, 0.68] : [0.92, 0.96, 0.88];
+              drawBox(vp, 'crate', cx, 0, cz, 0.92, 1.18 * crateSc, 0.92, 0, tint, true, 1.0);
+            }
           } else if (t === 2) {
             drawHedgeCluster(vp, cx, cz);
           } else if (t === 3) {
-            drawBox(vp, 'rail', cx, 0, cz, 0.96, 0.66, 0.14, 0, [0.85, 0.94, 0.98], true, 1.0);
-          } else if (t === 4) {
-            drawBox(vp, 'crate', cx, 0, cz, 0.92, 1.18, 0.92, 0, [0.92, 0.96, 0.88], true, 1.0);
+            drawBox(vp, 'rail', cx, 0, cz, 0.96, 0.62, 0.14, 0, [0.85, 0.94, 0.98], true, 1.0);
           } else if (t === 6) {
             const open = S.sim && S.sim.isExitUnlocked ? S.sim.isExitUnlocked(st) : true;
             const c = open ? [0.28, 1.0, 0.72] : [0.95, 0.35, 0.25];
@@ -426,7 +435,7 @@ void main() {
       const bob = 0.16 + 0.07 * Math.sin(state.time * 5.0);
       if (st.wrench && !st.wrench.taken) drawBox(vp, 'actor', st.wrench.x + 0.5, bob, st.wrench.y + 0.5, 0.44, 0.12, 0.16, state.time * 2.5, [0.38, 1.0, 0.88], true, 1.0);
       if (st.weaponCache && !st.weaponCache.taken) drawBox(vp, 'crate', st.weaponCache.x + 0.5, 0.08, st.weaponCache.y + 0.5, 0.52, 0.24, 0.32, state.time * 1.4, [1.0, 0.72, 0.25], true, 1.0);
-      if (st.sleeper && !st.sleeper.awake) drawSoldier(vp, st.sleeper.x + 0.5, st.sleeper.y + 0.5, 0.4, true, 0, false, 'stunned', false, '');
+      if (st.sleeper && !st.sleeper.awake) drawSoldier(vp, st.sleeper.x + 0.5, st.sleeper.y + 0.5, 0.4, true, 0, false, 'stunned', false, '', false);
       for (const pk of st.pickups) if (pk.active) drawBox(vp, 'actor', pk.x, bob, pk.y, 0.28, 0.08, 0.36, state.time * 2.0, [1.0, 0.86, 0.35], true, 1.0);
       for (const rat of st.rations) if (rat.active) drawBox(vp, 'crate', rat.x, bob, rat.y, 0.34, 0.22, 0.28, state.time * 1.8, [0.35, 1.0, 0.55], true, 1.0);
       for (const am of st.ammoPacks) if (am.active) drawBox(vp, 'crate', am.x, bob, am.y, 0.36, 0.20, 0.26, state.time * 1.8, [1.0, 0.75, 0.28], true, 1.0);
@@ -439,21 +448,18 @@ void main() {
         drawBox(vp, 'terminal', st.terminal.x + 0.5, 0, st.terminal.y + 0.5, 0.86, 1.65, 0.86, 0, unlocked ? [1.0 * pulse, 0.68 * pulse, 0.2] : [0.75, 0.24, 0.24], true, 1.0);
       }
 
-      // Transparent cones, pulses, gunfire flashes, tracers, and cold snow streaks
       gl.depthMask(false);
       for (const g of st.guards) {
         if (g.mode === 'reading' || g.mode === 'stunned') continue;
         const col = g.mode === 'alert' ? [1.0, 0.2, 0.16] : (g.mode === 'investigate' ? [1.0, 0.62, 0.2] : [0.88, 0.26, 0.22]);
-        drawCone(vp, g.x, g.y, g.face, p.crouch ? 3.8 : 5.4, 0.5, col, 0.38);
+        drawCone(vp, g.x, g.y, g.face, p.crouch ? 3.8 : 5.6, 0.52, col, 0.38);
       }
       for (const l of st.lights) drawCone(vp, l.x, l.y, l.yaw, p.crouch ? l.range * 0.8 : l.range, l.halfFov, [0.95, 0.92, 0.68], 0.36);
       if (st.pulse) {
         const r = Math.max(0.4, (st.pulse.age / st.pulse.maxAge) * st.pulse.radius * 0.7);
         drawBox(vp, 'cone', st.pulse.x, 0.06, st.pulse.y, r, 0.04, r, 0, [0.45, 1.0, 0.92], false, 0.32 * (1 - st.pulse.age / st.pulse.maxAge));
       }
-      for (const fl of st.flashes) {
-        drawBox(vp, 'actor', fl.x, 0.72, fl.y, 0.36, 0.36, 0.36, state.time * 20, [1.0, 0.88, 0.35], false, 0.85);
-      }
+      for (const fl of st.flashes) drawBox(vp, 'actor', fl.x, 0.72, fl.y, 0.36, 0.36, 0.36, state.time * 20, [1.0, 0.88, 0.35], false, 0.85);
       for (const b of st.bullets) {
         const ang = Math.PI * 0.5 - Math.atan2(b.vy, b.vx);
         const col = b.owner === 'guard' ? [1.0, 0.52, 0.22] : [0.5, 1.0, 0.92];
@@ -470,12 +476,12 @@ void main() {
       gl.depthMask(true);
 
       for (const g of st.guards) {
-        drawSoldier(vp, g.x, g.y, g.face, g.mode === 'reading', g.walkPhase, false, g.mode, true, g.mark);
+        drawSoldier(vp, g.x, g.y, g.face, g.mode === 'reading', g.walkPhase, false, g.mode, true, g.mark, false);
       }
-      drawSoldier(vp, p.x, p.y, p.face, p.crouch || p.inHedge, p.walkPhase, true, 'player', p.hasWeapon, '');
+      drawSoldier(vp, p.x, p.y, p.face, p.crouch || p.inHedge, p.walkPhase, true, 'player', p.hasWeapon, '', p.inHedge);
     }
 
-    return { resize, render, mode: glMode };
+    return { resize, render, mode: glMode, getCutaway: (x, y) => (wallScale && wallScale[y] ? wallScale[y][x] : 1.0) };
   }
 
   const api = { createRenderer };

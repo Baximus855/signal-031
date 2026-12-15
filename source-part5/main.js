@@ -14,13 +14,39 @@
 
   const renderer = createRenderer(canvas);
   const audio = createAudio();
+  audio.setTrack('TITLE');
+
   let state = createState(0);
   let running = false, leftHanded = false, accumulator = 0;
   let lastNow = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
 
   const keys = Object.create(null);
-  const stick = { active: false, id: null, dx: 0, dy: 0 };
+  const stick = { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
   let actionQueued = false, tapQueued = false, fireQueued = false, crouchQueued = false;
+
+  function unlockAudio() {
+    if (audio && !audio.isMuted()) {
+      audio.unlock();
+      const hint = document.getElementById('audioHint');
+      if (hint) hint.textContent = 'Briefing audio active.';
+    }
+  }
+  root.addEventListener('pointerdown', unlockAudio);
+  root.addEventListener('touchstart', unlockAudio);
+  root.addEventListener('keydown', unlockAudio);
+
+  function syncTrack() {
+    if (!audio) return;
+    if (!running) {
+      audio.setTrack('TITLE');
+    } else if (state.alertPhase === 'ALERT') {
+      audio.setTrack('ALERT');
+    } else if (state.alertPhase === 'EVASION') {
+      audio.setTrack('EVASION');
+    } else {
+      audio.setTrack('STEALTH');
+    }
+  }
 
   function doResize() { if (renderer) renderer.resize(root.innerWidth || 360, root.innerHeight || 640); }
   doResize();
@@ -37,6 +63,7 @@
     if (textEl) textEl.textContent = state.stage.caption;
     if (againEl) againEl.textContent = state.won ? 'PLAY AGAIN' : 'RETRY STAGE';
     if (endEl) endEl.classList.remove('hidden');
+    syncTrack();
   }
 
   function frame(now) {
@@ -54,6 +81,7 @@
           });
           actionQueued = tapQueued = fireQueued = crouchQueued = false;
           audio.handleEvents(state.events);
+          syncTrack();
           accumulator -= FIXED_DT;
           if (state.won || state.lost) { running = false; showEnd(); break; }
         }
@@ -78,63 +106,113 @@
   });
   root.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
-  const stickEl = document.getElementById('stick'), knobEl = document.getElementById('knob');
-  function updateStick(cx, cy) {
+  // Full-screen floating virtual joystick on #touchPad
+  const touchPad = document.getElementById('touchPad');
+  const stickEl = document.getElementById('stick');
+  const knobEl = document.getElementById('knob');
+  const MAX_R = 54;
+  const FOLLOW_R = 68;
+
+  function placeStick(cx, cy) {
     if (!stickEl) return;
-    const r = stickEl.getBoundingClientRect();
-    const ox = r.left + r.width * 0.5, oy = r.top + r.height * 0.5;
-    const rad = Math.max(18, r.width * 0.42);
-    let dx = (cx - ox) / rad, dy = (cy - oy) / rad;
-    const len = Math.hypot(dx, dy);
-    if (len > 1) { dx /= len; dy /= len; }
-    stick.dx = dx; stick.dy = dy;
-    if (knobEl) knobEl.style.transform = `translate(${(dx * 28).toFixed(1)}px, ${(dy * 28).toFixed(1)}px)`;
+    stickEl.style.left = (cx - 66) + 'px';
+    stickEl.style.top = (cy - 66) + 'px';
+    stickEl.style.right = 'auto';
+    stickEl.style.bottom = 'auto';
   }
-  function resetStick() {
-    stick.active = false; stick.id = null; stick.dx = 0; stick.dy = 0;
+
+  function dockStick() {
+    if (!stickEl) return;
+    stickEl.style.left = '';
+    stickEl.style.top = '';
+    stickEl.style.right = '';
+    stickEl.style.bottom = '';
+    stickEl.classList.remove('active');
     if (knobEl) knobEl.style.transform = 'translate(0px, 0px)';
   }
-  if (stickEl) {
-    stickEl.addEventListener('pointerdown', (e) => {
-      stick.active = true; stick.id = e.pointerId;
-      if (stickEl.setPointerCapture) stickEl.setPointerCapture(e.pointerId);
-      updateStick(e.clientX, e.clientY);
+
+  function updateFloatingStick(cx, cy) {
+    let dx = cx - stick.ox, dy = cy - stick.oy;
+    let dist = Math.hypot(dx, dy);
+    if (dist > FOLLOW_R) {
+      const pull = dist - FOLLOW_R;
+      stick.ox += (dx / dist) * pull;
+      stick.oy += (dy / dist) * pull;
+      placeStick(stick.ox, stick.oy);
+      dx = cx - stick.ox; dy = cy - stick.oy;
+      dist = Math.hypot(dx, dy);
+    }
+    if (dist < 5) {
+      stick.dx = 0; stick.dy = 0;
+      if (knobEl) knobEl.style.transform = 'translate(0px, 0px)';
+      return;
+    }
+    const norm = Math.min(1, (dist - 5) / (MAX_R - 5));
+    stick.dx = (dx / dist) * norm;
+    stick.dy = (dy / dist) * norm;
+    if (knobEl) knobEl.style.transform = `translate(${(stick.dx * MAX_R).toFixed(1)}px, ${(stick.dy * MAX_R).toFixed(1)}px)`;
+  }
+
+  function resetStick() {
+    stick.active = false; stick.id = null; stick.dx = 0; stick.dy = 0;
+    dockStick();
+  }
+
+  if (touchPad) {
+    touchPad.addEventListener('pointerdown', (e) => {
+      if (stick.active) return;
+      unlockAudio();
+      stick.active = true;
+      stick.id = e.pointerId;
+      stick.ox = e.clientX;
+      stick.oy = e.clientY;
+      if (touchPad.setPointerCapture) { try { touchPad.setPointerCapture(e.pointerId); } catch (_) {} }
+      if (stickEl) { stickEl.classList.add('active'); placeStick(stick.ox, stick.oy); }
+      updateFloatingStick(e.clientX, e.clientY);
     });
-    stickEl.addEventListener('pointermove', (e) => { if (stick.active && e.pointerId === stick.id) updateStick(e.clientX, e.clientY); });
-    stickEl.addEventListener('pointerup', (e) => { if (e.pointerId === stick.id) resetStick(); });
-    stickEl.addEventListener('pointercancel', resetStick);
+    touchPad.addEventListener('pointermove', (e) => {
+      if (stick.active && e.pointerId === stick.id) updateFloatingStick(e.clientX, e.clientY);
+    });
+    touchPad.addEventListener('pointerup', (e) => { if (e.pointerId === stick.id) resetStick(); });
+    touchPad.addEventListener('pointercancel', resetStick);
   }
 
   function bindClick(id, fn) { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); }
-  bindClick('act', () => { actionQueued = true; });
-  bindClick('tap', () => { tapQueued = true; });
-  bindClick('fire', () => { fireQueued = true; });
-  bindClick('crouch', () => { crouchQueued = true; });
+  bindClick('act', () => { unlockAudio(); actionQueued = true; });
+  bindClick('tap', () => { unlockAudio(); tapQueued = true; });
+  bindClick('fire', () => { unlockAudio(); fireQueued = true; });
+  bindClick('crouch', () => { unlockAudio(); crouchQueued = true; });
   bindClick('mute', () => {
-    const next = !audio.isMuted(); audio.setMuted(next);
+    const next = !audio.isMuted();
+    audio.setMuted(next);
     const b = document.getElementById('mute');
-    if (b) { b.textContent = next ? 'Sound' : 'SFX ON'; b.setAttribute('aria-pressed', String(!next)); }
+    if (b) { b.textContent = next ? 'Muted' : 'Music ON'; b.setAttribute('aria-pressed', String(!next)); }
   });
   bindClick('hand', () => {
     leftHanded = !leftHanded;
     const ctrl = document.getElementById('controls'), b = document.getElementById('hand');
-    if (ctrl) ctrl.style.flexDirection = leftHanded ? 'row-reverse' : 'row';
+    if (ctrl) ctrl.classList.toggle('leftHand', leftHanded);
+    if (stickEl) stickEl.classList.toggle('leftHand', leftHanded);
     if (b) b.textContent = leftHanded ? 'L-Hand' : 'R-Hand';
   });
 
   function startFresh() {
+    unlockAudio();
     state = restart(); accumulator = 0;
     lastNow = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
     running = true;
+    syncTrack();
     const t = document.getElementById('title'), e = document.getElementById('end');
     if (t) t.classList.add('hidden'); if (e) e.classList.add('hidden');
     updateHud(state, radar, renderer ? renderer.mode : 'NONE');
   }
   function handleAgain() {
+    unlockAudio();
     state = state.won ? restart() : retryStage(state);
     accumulator = 0;
     lastNow = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
     running = true;
+    syncTrack();
     const e = document.getElementById('end'); if (e) e.classList.add('hidden');
     updateHud(state, radar, renderer ? renderer.mode : 'NONE');
   }
@@ -145,6 +223,6 @@
 
   if (renderer) renderer.render(state);
   updateHud(state, radar, renderer ? renderer.mode : 'NONE');
-  S.main = { getState: () => state, getRenderer: () => renderer, startFresh, frame };
+  S.main = { getState: () => state, getRenderer: () => renderer, getAudio: () => audio, startFresh, frame };
   if (typeof root.requestAnimationFrame === 'function') root.requestAnimationFrame(frame);
 })(typeof globalThis !== 'undefined' ? globalThis : this);

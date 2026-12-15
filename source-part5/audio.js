@@ -2,58 +2,224 @@
   'use strict';
   const S = root.S031 = root.S031 || {};
 
+  function midiHz(n) { return 440 * Math.pow(2, (n - 69) / 12); }
+
   function createAudio() {
-    let ctx = null, muted = true, humGain = null, needleAudio = null;
+    let ctx = null, master = null, musicBus = null, sfxBus = null, noiseBuf = null;
+    let muted = false, unlocked = false, track = 'TITLE';
+    let stepIdx = 0, nextTime = 0, timerId = null, needleAudio = null;
+
+    const TRACKS = {
+      TITLE: {
+        bpm: 86,
+        bass: [38,0,0,0, 38,0,41,0, 34,0,0,0, 34,0,36,0, 36,0,0,0, 36,0,38,0, 33,0,0,0, 33,0,40,0],
+        lead: [62,0,0,65, 0,0,69,0, 62,0,0,0, 64,0,65,0, 60,0,0,64, 0,0,67,0, 61,0,0,0, 64,0,69,0],
+        pad:  [[50,53,57], [46,50,53], [48,52,55], [45,49,52]],
+        hat:  [1,0,0,0, 0,0,1,0, 1,0,0,0, 0,0,1,0]
+      },
+      STEALTH: {
+        bpm: 108,
+        bass: [40,0,40,0, 43,0,42,0, 40,0,35,0, 38,0,36,0, 40,0,40,0, 43,0,45,0, 42,0,40,0, 38,0,35,0],
+        lead: [64,0,0,0, 67,0,0,0, 66,0,0,0, 62,0,0,0, 64,0,0,0, 71,0,0,0, 69,0,67,0, 66,0,0,0],
+        pad:  [[52,55,59], [52,55,59], [48,52,55], [47,50,54]],
+        hat:  [0,0,1,0, 0,0,1,0, 0,0,1,1, 0,0,1,0]
+      },
+      EVASION: {
+        bpm: 122,
+        bass: [40,0,40,40, 0,40,43,0, 40,0,40,40, 0,38,36,0, 40,0,40,40, 0,40,43,0, 42,0,40,0, 38,0,35,0],
+        lead: [0,0,64,0, 0,0,67,0, 0,0,66,0, 0,0,62,0, 0,0,64,0, 0,0,71,0, 0,0,69,0, 66,0,0,0],
+        pad:  [[52,55,59], [50,53,57], [48,52,55], [47,51,54]],
+        hat:  [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,1]
+      },
+      ALERT: {
+        bpm: 144,
+        bass: [40,40,52,40, 43,40,47,40, 40,40,52,40, 45,43,42,38, 40,40,52,40, 43,40,47,40, 48,48,47,47, 45,43,42,38],
+        lead: [64,0,67,0, 71,0,69,67, 64,0,0,62, 64,0,67,0, 72,0,71,0, 69,0,67,66, 64,0,67,0, 71,0,74,0],
+        pad:  [[52,55,59], [52,55,59], [48,52,55], [47,50,54]],
+        hat:  [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1]
+      }
+    };
+
     function ensure() {
       if (ctx) return ctx;
       const AC = root.AudioContext || root.webkitAudioContext;
       if (!AC) return null;
       ctx = new AC();
-      const osc = ctx.createOscillator(), flt = ctx.createBiquadFilter();
-      humGain = ctx.createGain();
-      osc.type = 'sawtooth'; osc.frequency.value = 48;
-      flt.type = 'lowpass'; flt.frequency.value = 125;
-      humGain.gain.value = muted ? 0 : 0.022;
-      osc.connect(flt); flt.connect(humGain); humGain.connect(ctx.destination);
-      osc.start();
+      master = ctx.createGain();
+      musicBus = ctx.createGain();
+      sfxBus = ctx.createGain();
+      master.gain.value = muted ? 0 : 0.85;
+      musicBus.gain.value = 0.42;
+      sfxBus.gain.value = 0.72;
+      musicBus.connect(master);
+      sfxBus.connect(master);
+      master.connect(ctx.destination);
+      const len = Math.floor(ctx.sampleRate * 0.25);
+      noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const ch = noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
       return ctx;
     }
-    function beep(freq, dur, type, vol) {
-      if (muted) return;
-      const c = ensure(); if (!c) return;
-      if (c.state === 'suspended') c.resume().catch(() => {});
-      const now = c.currentTime, o = c.createOscillator(), g = c.createGain();
-      o.type = type || 'triangle'; o.frequency.setValueAtTime(freq, now);
-      g.gain.setValueAtTime(vol || 0.05, now);
-      g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
-      o.connect(g); g.connect(c.destination); o.start(now); o.stop(now + dur + 0.01);
+
+    function tone(bus, freq, t, dur, type, vol, cutoff) {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + Math.min(0.015, dur * 0.2));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      if (cutoff) {
+        const f = ctx.createBiquadFilter();
+        f.type = 'lowpass';
+        f.frequency.setValueAtTime(cutoff, t);
+        o.connect(f); f.connect(g);
+      } else {
+        o.connect(g);
+      }
+      g.connect(bus);
+      o.start(t);
+      o.stop(t + dur + 0.02);
     }
+
+    function kick(t, vol) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(128, t);
+      o.frequency.exponentialRampToValueAtTime(38, t + 0.11);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+      o.connect(g); g.connect(musicBus);
+      o.start(t); o.stop(t + 0.15);
+    }
+
+    function hatOrSnare(t, isSnare, vol) {
+      if (!noiseBuf) return;
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuf;
+      const f = ctx.createBiquadFilter();
+      f.type = isSnare ? 'bandpass' : 'highpass';
+      f.frequency.setValueAtTime(isSnare ? 1400 : 5200, t);
+      const g = ctx.createGain();
+      const dur = isSnare ? 0.12 : 0.035;
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(f); f.connect(g); g.connect(musicBus);
+      src.start(t); src.stop(t + dur + 0.01);
+    }
+
+    function scheduleStep(s, t, stepDur) {
+      const tr = TRACKS[track] || TRACKS.STEALTH;
+      const bNote = tr.bass[s % tr.bass.length];
+      if (bNote) {
+        tone(musicBus, midiHz(bNote), t, stepDur * (track === 'TITLE' ? 2.4 : 0.92),
+          track === 'ALERT' ? 'sawtooth' : 'triangle',
+          track === 'ALERT' ? 0.24 : 0.22,
+          track === 'ALERT' ? 720 : 340);
+      }
+      const lNote = tr.lead[s % tr.lead.length];
+      if (lNote) {
+        const lDur = track === 'TITLE' ? stepDur * 2.6 : (track === 'ALERT' ? stepDur * 0.95 : stepDur * 1.5);
+        tone(musicBus, midiHz(lNote), t, lDur,
+          track === 'ALERT' ? 'sawtooth' : 'sine',
+          track === 'ALERT' ? 0.13 : 0.11,
+          track === 'ALERT' ? 1800 : 1200);
+      }
+      if (s % 8 === 0) {
+        const chord = tr.pad[((s / 8) | 0) % tr.pad.length];
+        for (let i = 0; i < chord.length; i++) {
+          tone(musicBus, midiHz(chord[i]), t, stepDur * 7.8, 'sawtooth', track === 'TITLE' ? 0.055 : 0.035, 580);
+        }
+      }
+      if (tr.hat[s % tr.hat.length]) hatOrSnare(t, false, track === 'ALERT' ? 0.07 : 0.038);
+      if (track === 'ALERT') {
+        if (s % 4 === 0) kick(t, 0.3);
+        if (s % 8 === 4) hatOrSnare(t, true, 0.16);
+      } else if (track === 'EVASION' && s % 8 === 0) {
+        kick(t, 0.2);
+      } else if (track === 'TITLE' && s % 16 === 0) {
+        kick(t, 0.16);
+      }
+    }
+
+    function pump() {
+      if (!ctx || muted || ctx.state !== 'running') return;
+      const tr = TRACKS[track] || TRACKS.STEALTH;
+      const stepDur = 60 / tr.bpm / 4;
+      if (nextTime < ctx.currentTime) nextTime = ctx.currentTime + 0.04;
+      while (nextTime < ctx.currentTime + 0.14) {
+        scheduleStep(stepIdx++, nextTime, stepDur);
+        nextTime += stepDur;
+      }
+    }
+
+    function startLoop() {
+      if (timerId !== null || typeof root.setInterval !== 'function') return;
+      timerId = root.setInterval(pump, 45);
+    }
+
+    function unlock() {
+      const c = ensure();
+      if (!c) return false;
+      unlocked = true;
+      if (c.state === 'suspended' && typeof c.resume === 'function') {
+        c.resume().then(() => { nextTime = c.currentTime + 0.03; pump(); }).catch(() => {});
+      } else {
+        nextTime = c.currentTime + 0.03;
+        pump();
+      }
+      startLoop();
+      return true;
+    }
+
+    function setTrack(nextTrack) {
+      if (!TRACKS[nextTrack] || nextTrack === track) return;
+      track = nextTrack;
+      stepIdx = 0;
+      if (ctx) nextTime = ctx.currentTime + 0.04;
+    }
+
     function setMuted(next) {
       muted = Boolean(next);
-      if (!muted) { const c = ensure(); if (c && c.state === 'suspended') c.resume().catch(() => {}); }
-      if (humGain && ctx) humGain.gain.setTargetAtTime(muted ? 0 : 0.022, ctx.currentTime, 0.05);
+      if (!muted) unlock();
+      if (master && ctx) master.gain.setTargetAtTime(muted ? 0 : 0.85, ctx.currentTime, 0.04);
       if (needleAudio && muted) needleAudio.pause();
       return muted;
     }
+
+    function sfx(freq, dur, type, vol, cutoff) {
+      if (muted) return;
+      const c = ensure(); if (!c) return;
+      if (c.state === 'suspended') c.resume().catch(() => {});
+      tone(sfxBus, freq, c.currentTime, dur, type || 'triangle', vol || 0.16, cutoff || 2400);
+    }
+
     function playNeedle() {
       if (muted || typeof Audio !== 'function') return;
+      if (musicBus && ctx) musicBus.gain.setTargetAtTime(0.12, ctx.currentTime, 0.1);
       if (!needleAudio) { needleAudio = new Audio('./Needle-Point.wav'); needleAudio.preload = 'auto'; }
       needleAudio.currentTime = 0;
-      needleAudio.play().catch(() => { beep(660, 0.14, 'square', 0.06); });
+      needleAudio.play().catch(() => { sfx(660, 0.18, 'square', 0.16); });
     }
+
     function handleEvents(events) {
       if (!Array.isArray(events) || muted) return;
       for (const ev of events) {
-        if (ev.type === 'tap') beep(ev.rail ? 620 : 280, 0.08, 'triangle', 0.06);
-        else if (ev.type === 'pickup_wrench' || ev.type === 'pickup_weapon' || ev.type === 'pickup_mag' || ev.type === 'pickup_ration') beep(680, 0.07, 'sine', 0.055);
-        else if (ev.type === 'read_dossier' || ev.type === 'neural_hub' || ev.type === 'stage_clear') { beep(520, 0.08, 'sine', 0.055); setTimeout(() => beep(780, 0.11, 'sine', 0.055), 85); }
-        else if (ev.type === 'gunshot') beep(ev.owner === 'guard' ? 115 : 145, 0.14, 'sawtooth', 0.075);
-        else if (ev.type === 'player_hit') beep(90, 0.16, 'square', 0.08);
-        else if (ev.type === 'alert') { beep(920, 0.09, 'square', 0.075); setTimeout(() => beep(640, 0.16, 'sawtooth', 0.075), 95); }
+        if (ev.type === 'tap') sfx(ev.rail ? 640 : 290, 0.09, 'triangle', 0.18, 2200);
+        else if (ev.type === 'pickup_wrench' || ev.type === 'pickup_weapon' || ev.type === 'pickup_mag' || ev.type === 'pickup_ration') sfx(720, 0.08, 'sine', 0.16, 2600);
+        else if (ev.type === 'read_dossier' || ev.type === 'neural_hub' || ev.type === 'stage_clear') { sfx(520, 0.09, 'sine', 0.18); setTimeout(() => sfx(780, 0.13, 'sine', 0.18), 90); }
+        else if (ev.type === 'gunshot') { sfx(ev.owner === 'guard' ? 115 : 155, 0.13, 'sawtooth', 0.22, 950); if (ctx) hatOrSnare(ctx.currentTime, true, 0.22); }
+        else if (ev.type === 'player_hit') sfx(88, 0.18, 'square', 0.24, 600);
+        else if (ev.type === 'alert') {
+          sfx(980, 0.11, 'square', 0.24, 2800);
+          setTimeout(() => sfx(680, 0.18, 'sawtooth', 0.22, 1800), 100);
+          setTimeout(() => sfx(980, 0.14, 'square', 0.2, 2800), 260);
+        }
         else if (ev.type === 'needle_trigger') playNeedle();
       }
     }
-    return { setMuted, isMuted: () => muted, handleEvents };
+
+    return { unlock, setTrack, getTrack: () => track, setMuted, isMuted: () => muted, isUnlocked: () => unlocked, handleEvents };
   }
 
   const api = { createAudio };
