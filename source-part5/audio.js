@@ -7,7 +7,7 @@
   function createAudio() {
     let ctx = null, master = null, musicBus = null, sfxBus = null, noiseBuf = null;
     let muted = false, unlocked = false, track = 'TITLE';
-    let stepIdx = 0, nextTime = 0, timerId = null, needleAudio = null;
+    let stepIdx = 0, nextTime = 0, timerId = null, needleAudio = null, sideBAudio = null;
 
     const TRACKS = {
       TITLE: {
@@ -202,6 +202,7 @@
       if (!muted) unlock();
       if (master && ctx) master.gain.setTargetAtTime(muted ? 0 : 0.9, ctx.currentTime, 0.04);
       if (needleAudio && muted) needleAudio.pause();
+      if (sideBAudio && muted) sideBAudio.pause();
       return muted;
     }
 
@@ -212,12 +213,37 @@
       tone(sfxBus, freq, c.currentTime, dur, type || 'triangle', vol || 0.16, cutoff || 2400);
     }
 
+    function stopFinaleAudio() {
+      if (needleAudio) { try { needleAudio.pause(); needleAudio.currentTime = 0; } catch (_) {} }
+      if (sideBAudio) { try { sideBAudio.pause(); sideBAudio.currentTime = 0; } catch (_) {} }
+      if (musicBus && ctx) {
+        musicBus.gain.cancelScheduledValues(ctx.currentTime);
+        musicBus.gain.setTargetAtTime(0.56, ctx.currentTime, 0.05);
+      }
+    }
+
     function playNeedle() {
+      if (sideBAudio) { try { sideBAudio.pause(); sideBAudio.currentTime = 0; } catch (_) {} }
       if (muted || typeof Audio !== 'function') return;
-      if (musicBus && ctx) musicBus.gain.setTargetAtTime(0.12, ctx.currentTime, 0.1);
+      if (musicBus && ctx) {
+        musicBus.gain.cancelScheduledValues(ctx.currentTime);
+        musicBus.gain.setValueAtTime(0.0, ctx.currentTime);
+      }
       if (!needleAudio) { needleAudio = new Audio('./Needle-Point.wav'); needleAudio.preload = 'auto'; }
       needleAudio.currentTime = 0;
       needleAudio.play().catch(() => { sfx(660, 0.18, 'square', 0.16); });
+    }
+
+    function playSideB() {
+      if (needleAudio) { try { needleAudio.pause(); needleAudio.currentTime = 0; } catch (_) {} }
+      if (muted || typeof Audio !== 'function') return;
+      if (musicBus && ctx) {
+        musicBus.gain.cancelScheduledValues(ctx.currentTime);
+        musicBus.gain.setValueAtTime(0.0, ctx.currentTime);
+      }
+      if (!sideBAudio) { sideBAudio = new Audio('./Side-B.wav'); sideBAudio.preload = 'auto'; sideBAudio.loop = true; }
+      sideBAudio.currentTime = 0;
+      sideBAudio.play().catch(() => { sfx(440, 0.22, 'sine', 0.14); });
     }
 
     function handleEvents(events) {
@@ -242,7 +268,7 @@
       }
     }
 
-    return { unlock, setTrack, getTrack: () => track, setMuted, isMuted: () => muted, isUnlocked: () => unlocked, handleEvents };
+    return { unlock, setTrack, getTrack: () => track, setMuted, isMuted: () => muted, isUnlocked: () => unlocked, handleEvents, playSideB, stopFinaleAudio };
   }
 
   const api = { createAudio };

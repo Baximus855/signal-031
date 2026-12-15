@@ -117,6 +117,13 @@
       <button id="diffReal" class="diffBtn real" type="button">REALISTIC MODE</button>
     </div>
     <div id="diffDesc">Recon rules: 18 DMG hits, full Soliton radar, +50 rations.</div>
+    <div class="sectorRow">
+      <span class="sectorLbl">SECTOR</span>
+      <button id="sec0" class="secBtn active" type="button">S1</button>
+      <button id="sec1" class="secBtn" type="button">S2</button>
+      <button id="sec2" class="secBtn" type="button">S3</button>
+      <button id="sec3" class="secBtn" type="button">S4</button>
+    </div>
     <div id="audioHint">Tap screen or Objectives tab to engage briefing music.</div>
     <div id="braveNote">2D fallback active: lower Brave Shields on this site to unlock 3D WebGL.</div>
     <button id="start" class="big">START MISSION</button>
@@ -135,6 +142,26 @@
     <div class="kicker" id="endKicker">TRANSMISSION</div>
     <h1 id="endTitle">LINK COMPLETE</h1>
     <p id="endText">Needle-Point.wav signal key engaged.</p>
-    <button id="again" class="big">RETRY STAGE</button>
+    <div id="choiceWrap" class="choiceRow hidden">
+      <button id="choiceSever" class="choiceBtn sever" type="button">SEVER THE NETWORK<span>Burn the ONYX implant relay. Free every linked operative.</span></button>
+      <button id="choiceSeize" class="choiceBtn seize" type="button">SEIZE COMMAND<span>Assume director override. Keep the signal under Vesper's hand.</span></button>
+    </div>
+    <div id="finaleWrap" class="finaleScroll hidden">
+      <div id="finaleEpilogue" class="finaleEpi"></div>
+      <div class="finaleCredits">
+        <div class="creditHead">SIGNAL 031 // PARTS I - V</div>
+        <div class="creditTitle">ONYX DIGITAL INTELLIGENCE</div>
+        <div class="creditSub">THE OTHER SHORE · CHAPTER V COMPLETE</div>
+        <div class="creditMotto">"Adjacent to truth is not true."<br>"Truth has no flag nor favour, only a standard. And it's heavy."</div>
+      </div>
+      <div class="stingerBox">
+        <div class="stingerFreq">CODEC 031.99 // UNKNOWN CARRIER</div>
+        <div id="stingerMsg" class="stingerMsg"></div>
+      </div>
+    </div>
+    <div id="endActions" class="endBtns">
+      <button id="toTitle" class="sec" type="button">SECTORS</button>
+      <button id="again" class="big" type="button">RETRY STAGE</button>
+    </div>
   </div>
 </div>

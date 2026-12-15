@@ -85,3 +85,26 @@ button.lethal{background:linear-gradient(180deg,#7a1c18,#420d0b);border-color:#f
 
 #actions button.peekBtn{grid-column:1 / -1;padding:7px 6px;font-size:10px;letter-spacing:.12em;background:linear-gradient(180deg,#1a2630,#0e151b);border-color:#88b8c8;color:#dceff5}
 #actions button.peekBtn.active{background:linear-gradient(180deg,#523c12,#2b1f08);border-color:#f6c14b;color:#fff7d6;box-shadow:0 0 12px rgba(246,193,75,.55)}
+
+.sectorRow{display:flex;align-items:center;gap:5px;margin-bottom:7px;flex-shrink:0}
+.sectorLbl{font-size:9.5px;font-weight:700;letter-spacing:.1em;color:#8c98a6;margin-right:2px}
+.secBtn{flex:1;padding:5px 4px;font-size:10px;font-weight:700;letter-spacing:.08em;background:#0d1015;border:1px solid #3c4652;color:#8c98a6}
+.secBtn.active{background:linear-gradient(180deg,#2c343f,#181d24);border-color:#dce6f0;color:#ffffff}
+.choiceRow{display:flex;flex-direction:column;gap:8px;margin:8px 0 6px}
+.choiceBtn{width:100%;padding:10px 10px;text-align:left;border-radius:4px;font-size:12px;font-weight:800;letter-spacing:.08em;display:flex;flex-direction:column;gap:3px}
+.choiceBtn span{font-size:10px;font-weight:400;letter-spacing:.02em;color:#cfd8e2}
+.choiceBtn.sever{background:linear-gradient(180deg,#1b3330,#0e1d1c);border:1px solid #72e0cc;color:#f0fffc}
+.choiceBtn.seize{background:linear-gradient(180deg,#4a1c19,#240c0a);border:1px solid #ff6b5e;color:#ffeceb}
+.finaleScroll{max-height:54vh;overflow-y:auto;text-align:left;margin:6px 0 10px;padding-right:2px}
+.finaleEpi{font-size:11.5px;line-height:1.48;color:#dce4ec;background:rgba(16,20,26,.9);border-left:2px solid #cfd9e3;padding:8px 9px;margin-bottom:9px}
+.finaleCredits{background:rgba(8,10,14,.92);border:1px solid #3a4450;border-radius:3px;padding:9px;text-align:center;margin-bottom:9px}
+.creditHead{font-size:10px;letter-spacing:.2em;color:#8ea0b2;margin-bottom:4px;font-weight:700}
+.creditTitle{font-size:14px;letter-spacing:.14em;color:#f2f6fa;font-weight:800;margin-bottom:4px}
+.creditSub{font-size:10px;color:#aebbc8;margin-bottom:6px}
+.creditMotto{font-size:10px;font-style:italic;color:#dce5ee;line-height:1.4}
+.stingerBox{background:linear-gradient(180deg,#160d0e,#0a0607);border:1px solid #ff5e52;border-left:3px solid #ff5e52;border-radius:3px;padding:8px 9px}
+.stingerFreq{font-size:9.5px;font-weight:700;letter-spacing:.16em;color:#ff7b70;margin-bottom:3px}
+.stingerMsg{font-size:11px;line-height:1.42;color:#ffeceb}
+.endBtns{display:flex;gap:7px;flex-shrink:0}
+.endBtns .sec{flex:1;padding:11px 8px;font-size:11px;font-weight:700;letter-spacing:.08em}
+.endBtns .big{flex:1.4;width:auto}

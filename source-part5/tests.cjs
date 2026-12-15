@@ -68,9 +68,9 @@ const mockGl = {
 };
 const mock2d = { fillRect: () => {}, beginPath: () => {}, moveTo: () => {}, arc: () => {}, closePath: () => {}, fill: () => {}, fillText: () => {} };
 const els = {};
-const ids = ['gl','radar','stageTag','diffTag','modeTag','mute','hand','restart','objBtn','hpFill','hpVal','alertBadge','gearBar','radarWrap','codecBar','codecFreq','codecText','caption','controls','touchPad','stick','knob','act','tap','fire','crouch','peek','title','tabBrief','tabObj','paneBrief','paneObj','titleObjList','diffEasy','diffReal','diffDesc','objModal','liveObjList','closeObj','start','end','endKicker','endTitle','endText','again','damageFlash','braveNote','audioHint'];
+const ids = ['gl','radar','stageTag','diffTag','modeTag','mute','hand','restart','objBtn','hpFill','hpVal','alertBadge','gearBar','radarWrap','codecBar','codecFreq','codecText','caption','controls','touchPad','stick','knob','act','tap','fire','crouch','peek','title','tabBrief','tabObj','paneBrief','paneObj','titleObjList','diffEasy','diffReal','diffDesc','sec0','sec1','sec2','sec3','choiceWrap','choiceSever','choiceSeize','finaleWrap','finaleEpilogue','stingerMsg','endActions','toTitle','objModal','liveObjList','closeObj','start','end','endKicker','endTitle','endText','again','damageFlash','braveNote','audioHint'];
 for (const id of ids) {
-  const initHidden = id === 'end' || id === 'objModal' || id === 'codecBar';
+  const initHidden = ['end','objModal','codecBar','choiceWrap','finaleWrap'].includes(id);
   const initActive = id === 'tabBrief' || id === 'paneBrief' || id === 'diffEasy';
   const classes = new Set([...(initHidden ? ['hidden'] : []), ...(initActive ? ['active'] : [])]);
   const listeners = {};
@@ -143,5 +143,24 @@ for (let k = 1; k <= 8; k++) ctx.S031.main.frame(1100 + k * 40);
 assert.ok(ctx.S031.main.getRenderer().getCam().high > camBefore + 0.8, 'Holding PEEK must zoom camera out');
 els.peek.fire('pointerup', { pointerId: 9 });
 console.log('PEEK TESTS PASSED');
+
+
+// Sector S4 jump -> win -> Choice -> Side-B finale -> Play Again
+els.sec3.click();
+els.start.click();
+const sFin = ctx.S031.main.getState();
+assert.strictEqual(sFin.stageIndex, 3, 'Sector S4 jump must start on Stage 4');
+sFin.stage.neuralHub.linked = true;
+sFin.stage.guards[2].x = 5.5; sFin.stage.guards[2].y = 5.5;
+sFin.stage.player.x = sFin.stage.terminal.x + 0.5;
+sFin.stage.player.y = sFin.stage.terminal.y + 0.5;
+els.act.fire('pointerdown', { preventDefault: () => {}, stopPropagation: () => {} });
+ctx.S031.main.frame(1600);
+assert.strictEqual(sFin.won, true);
+assert.strictEqual(els.choiceWrap.classList.contains('hidden'), false, 'Choice screen must appear on win');
+els.choiceSever.click();
+assert.strictEqual(els.finaleWrap.classList.contains('hidden'), false, 'Finale credits + stinger must appear');
+assert.ok(els.stingerMsg.textContent.includes('Part VI'));
+console.log('FINALE + SECTOR TESTS PASSED');
 
 console.log('ALL TESTS PASSED - Vesper Codec, Easy/Realistic, Dual-Thumb Toss Decoy, Retry Camera Snap, GL1 drawCalls:', drawCalls);

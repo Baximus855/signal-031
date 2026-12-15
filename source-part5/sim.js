@@ -179,8 +179,12 @@
     };
   }
 
-  function restart(diffId) {
-    return createState(0, { hp: 100, hasWrench: false, hasWeapon: false, ammo: 0, mags: 1, intelCount: 0 }, diffId);
+  function restart(diffId, stageIdx) {
+    const idx = clamp(stageIdx | 0, 0, 3);
+    const carry = idx === 0
+      ? { hp: 100, hasWrench: false, hasWeapon: false, ammo: 0, mags: 1, intelCount: 0 }
+      : { hp: 100, hasWrench: true, hasWeapon: idx > 1, ammo: idx > 1 ? 8 : 0, mags: 2, intelCount: Math.max(0, Math.min(idx - 1, 2)) };
+    return createState(idx, carry, diffId);
   }
   function retryStage(state) {
     const diffId = state ? state.difficulty : 'easy';

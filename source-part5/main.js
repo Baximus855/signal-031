@@ -17,7 +17,8 @@
   audio.setTrack('TITLE');
 
   let difficulty = 'easy';
-  let state = createState(0, null, difficulty);
+  let startStage = 0;
+  let state = restart(difficulty, startStage);
   let running = false, paused = false, leftHanded = false, accumulator = 0;
   let lastNow = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
 
@@ -62,12 +63,60 @@
     const textEl = document.getElementById('endText');
     const kickEl = document.getElementById('endKicker');
     const againEl = document.getElementById('again');
-    if (kickEl) kickEl.textContent = state.won ? 'SIGNAL KEY ACTIVE' : 'CODEC 031.00 // SIGNAL LOST';
-    if (titleEl) titleEl.textContent = state.won ? 'NEURAL HUB OVERRIDDEN' : 'VESPER? VESPER!';
-    if (textEl) textEl.textContent = state.stage.caption;
-    if (againEl) againEl.textContent = state.won ? 'PLAY AGAIN' : 'RETRY STAGE';
+    const choiceWrap = document.getElementById('choiceWrap');
+    const finaleWrap = document.getElementById('finaleWrap');
+    const endActions = document.getElementById('endActions');
+
+    if (state.won) {
+      if (kickEl) kickEl.textContent = 'SIGNAL KEY ENGAGED // NEEDLE-POINT.WAV';
+      if (titleEl) titleEl.textContent = 'THE OTHER SHORE';
+      if (textEl) textEl.textContent = 'Vesper, the ONYX neural relay is unlocked under your fingers. Issue the final directive.';
+      if (choiceWrap) choiceWrap.classList.remove('hidden');
+      if (finaleWrap) finaleWrap.classList.add('hidden');
+      if (endActions) endActions.classList.add('hidden');
+    } else {
+      if (kickEl) kickEl.textContent = 'CODEC 031.00 // SIGNAL LOST';
+      if (titleEl) titleEl.textContent = 'VESPER? VESPER!';
+      if (textEl) textEl.textContent = state.stage.caption;
+      if (againEl) againEl.textContent = 'RETRY STAGE';
+      if (choiceWrap) choiceWrap.classList.add('hidden');
+      if (finaleWrap) finaleWrap.classList.add('hidden');
+      if (endActions) endActions.classList.remove('hidden');
+      syncTrack();
+    }
     if (endEl) endEl.classList.remove('hidden');
-    syncTrack();
+  }
+
+  function resolveFinale(choice) {
+    unlockAudio();
+    if (audio && audio.playSideB) audio.playSideB();
+    const kickEl = document.getElementById('endKicker');
+    const titleEl = document.getElementById('endTitle');
+    const textEl = document.getElementById('endText');
+    const choiceWrap = document.getElementById('choiceWrap');
+    const finaleWrap = document.getElementById('finaleWrap');
+    const epiEl = document.getElementById('finaleEpilogue');
+    const stingerEl = document.getElementById('stingerMsg');
+    const endActions = document.getElementById('endActions');
+    const againEl = document.getElementById('again');
+
+    if (choice === 'sever') {
+      if (kickEl) kickEl.textContent = 'DIRECTIVE // NETWORK SEVERED';
+      if (titleEl) titleEl.textContent = 'SILENCE ON THE SHORE';
+      if (textEl) textEl.textContent = 'Needle-Point.wav burned through every ONYX relay node.';
+      if (epiEl) epiEl.textContent = 'Vesper slams the breaker across the neural bus. Across the breakwater, every red optic flickers out. The operatives wake up to their own minds for the first time in years, and the shore falls dark.';
+      if (stingerEl) stingerEl.textContent = '"Vesper... you burned the local relay, not the source. Needle-Point was never an off switch. Signal 031 is already broadcasting on a deeper band. Part VI begins in the dark."';
+    } else {
+      if (kickEl) kickEl.textContent = 'DIRECTIVE // COMMAND SEIZED';
+      if (titleEl) titleEl.textContent = 'THE NEW STANDARD';
+      if (textEl) textEl.textContent = 'ONYX command authority transferred to Vesper.';
+      if (epiEl) epiEl.textContent = 'Vesper locks the override into the core. Patrol rifles drop in unison across all four sectors. The network lives, the truth stays buried or weaponized by a single hand, and the weight of the standard shifts onto Vesper.';
+      if (stingerEl) stingerEl.textContent = '"Careful, Vesper. Holding the frequency does not mean you own who listens on the other end. An unrecognized carrier just answered on 031.99. Part VI is inbound."';
+    }
+    if (choiceWrap) choiceWrap.classList.add('hidden');
+    if (finaleWrap) finaleWrap.classList.remove('hidden');
+    if (endActions) endActions.classList.remove('hidden');
+    if (againEl) againEl.textContent = 'PLAY AGAIN';
   }
 
   function frame(now) {
@@ -190,13 +239,35 @@
         : 'Recon rules: 18 DMG hits, full Soliton radar, +50 rations.';
     }
     if (!running) {
-      state = createState(0, null, difficulty);
+      state = restart(difficulty, startStage);
+      renderObjectives(state);
       updateHud(state, radar, renderer ? renderer.mode : 'NONE');
     }
     unlockAudio();
   }
   bindClick('diffEasy', () => setDifficulty('easy'));
   bindClick('diffReal', () => setDifficulty('realistic'));
+
+  function setStartStage(idx) {
+    startStage = Math.max(0, Math.min(3, idx | 0));
+    for (let i = 0; i < 4; i++) {
+      const b = document.getElementById('sec' + i);
+      if (b) b.classList.toggle('active', i === startStage);
+    }
+    if (!running) {
+      state = restart(difficulty, startStage);
+      renderObjectives(state);
+      if (renderer) renderer.render(state);
+      updateHud(state, radar, renderer ? renderer.mode : 'NONE');
+    }
+    unlockAudio();
+  }
+  bindClick('sec0', () => setStartStage(0));
+  bindClick('sec1', () => setStartStage(1));
+  bindClick('sec2', () => setStartStage(2));
+  bindClick('sec3', () => setStartStage(3));
+  bindClick('choiceSever', () => resolveFinale('sever'));
+  bindClick('choiceSeize', () => resolveFinale('seize'));
 
   function setTitleTab(which) {
     const tb = document.getElementById('tabBrief'), to = document.getElementById('tabObj');
@@ -272,7 +343,8 @@
     unlockAudio();
     peekHeld = false;
     resetStick();
-    state = restart(difficulty); accumulator = 0; paused = false;
+    if (audio && audio.stopFinaleAudio) audio.stopFinaleAudio();
+    state = restart(difficulty, startStage); accumulator = 0; paused = false;
     lastNow = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
     running = true;
     syncTrack();
@@ -286,7 +358,8 @@
     unlockAudio();
     peekHeld = false;
     resetStick();
-    state = state.won ? restart(difficulty) : retryStage(state);
+    if (audio && audio.stopFinaleAudio) audio.stopFinaleAudio();
+    state = state.won ? restart(difficulty, 0) : retryStage(state);
     accumulator = 0; paused = false;
     lastNow = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
     running = true;
@@ -299,6 +372,21 @@
 
   bindClick('start', startFresh);
   bindClick('again', handleAgain);
+  function goTitle() {
+    unlockAudio();
+    if (audio && audio.stopFinaleAudio) audio.stopFinaleAudio();
+    peekHeld = false;
+    resetStick();
+    running = false; paused = false;
+    state = restart(difficulty, startStage);
+    syncTrack();
+    renderObjectives(state);
+    const t = document.getElementById('title'), e = document.getElementById('end'), m = document.getElementById('objModal');
+    if (t) t.classList.remove('hidden'); if (e) e.classList.add('hidden'); if (m) m.classList.add('hidden');
+    if (renderer) renderer.render(state);
+    updateHud(state, radar, renderer ? renderer.mode : 'NONE');
+  }
+  bindClick('toTitle', goTitle);
   bindClick('restart', startFresh);
 
   renderObjectives(state);

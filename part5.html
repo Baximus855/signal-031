@@ -95,6 +95,29 @@ button.lethal{background:linear-gradient(180deg,#7a1c18,#420d0b);border-color:#f
 
 #actions button.peekBtn{grid-column:1 / -1;padding:7px 6px;font-size:10px;letter-spacing:.12em;background:linear-gradient(180deg,#1a2630,#0e151b);border-color:#88b8c8;color:#dceff5}
 #actions button.peekBtn.active{background:linear-gradient(180deg,#523c12,#2b1f08);border-color:#f6c14b;color:#fff7d6;box-shadow:0 0 12px rgba(246,193,75,.55)}
+
+.sectorRow{display:flex;align-items:center;gap:5px;margin-bottom:7px;flex-shrink:0}
+.sectorLbl{font-size:9.5px;font-weight:700;letter-spacing:.1em;color:#8c98a6;margin-right:2px}
+.secBtn{flex:1;padding:5px 4px;font-size:10px;font-weight:700;letter-spacing:.08em;background:#0d1015;border:1px solid #3c4652;color:#8c98a6}
+.secBtn.active{background:linear-gradient(180deg,#2c343f,#181d24);border-color:#dce6f0;color:#ffffff}
+.choiceRow{display:flex;flex-direction:column;gap:8px;margin:8px 0 6px}
+.choiceBtn{width:100%;padding:10px 10px;text-align:left;border-radius:4px;font-size:12px;font-weight:800;letter-spacing:.08em;display:flex;flex-direction:column;gap:3px}
+.choiceBtn span{font-size:10px;font-weight:400;letter-spacing:.02em;color:#cfd8e2}
+.choiceBtn.sever{background:linear-gradient(180deg,#1b3330,#0e1d1c);border:1px solid #72e0cc;color:#f0fffc}
+.choiceBtn.seize{background:linear-gradient(180deg,#4a1c19,#240c0a);border:1px solid #ff6b5e;color:#ffeceb}
+.finaleScroll{max-height:54vh;overflow-y:auto;text-align:left;margin:6px 0 10px;padding-right:2px}
+.finaleEpi{font-size:11.5px;line-height:1.48;color:#dce4ec;background:rgba(16,20,26,.9);border-left:2px solid #cfd9e3;padding:8px 9px;margin-bottom:9px}
+.finaleCredits{background:rgba(8,10,14,.92);border:1px solid #3a4450;border-radius:3px;padding:9px;text-align:center;margin-bottom:9px}
+.creditHead{font-size:10px;letter-spacing:.2em;color:#8ea0b2;margin-bottom:4px;font-weight:700}
+.creditTitle{font-size:14px;letter-spacing:.14em;color:#f2f6fa;font-weight:800;margin-bottom:4px}
+.creditSub{font-size:10px;color:#aebbc8;margin-bottom:6px}
+.creditMotto{font-size:10px;font-style:italic;color:#dce5ee;line-height:1.4}
+.stingerBox{background:linear-gradient(180deg,#160d0e,#0a0607);border:1px solid #ff5e52;border-left:3px solid #ff5e52;border-radius:3px;padding:8px 9px}
+.stingerFreq{font-size:9.5px;font-weight:700;letter-spacing:.16em;color:#ff7b70;margin-bottom:3px}
+.stingerMsg{font-size:11px;line-height:1.42;color:#ffeceb}
+.endBtns{display:flex;gap:7px;flex-shrink:0}
+.endBtns .sec{flex:1;padding:11px 8px;font-size:11px;font-weight:700;letter-spacing:.08em}
+.endBtns .big{flex:1.4;width:auto}
 </style>
 </head>
 <body>
@@ -217,6 +240,13 @@ button.lethal{background:linear-gradient(180deg,#7a1c18,#420d0b);border-color:#f
       <button id="diffReal" class="diffBtn real" type="button">REALISTIC MODE</button>
     </div>
     <div id="diffDesc">Recon rules: 18 DMG hits, full Soliton radar, +50 rations.</div>
+    <div class="sectorRow">
+      <span class="sectorLbl">SECTOR</span>
+      <button id="sec0" class="secBtn active" type="button">S1</button>
+      <button id="sec1" class="secBtn" type="button">S2</button>
+      <button id="sec2" class="secBtn" type="button">S3</button>
+      <button id="sec3" class="secBtn" type="button">S4</button>
+    </div>
     <div id="audioHint">Tap screen or Objectives tab to engage briefing music.</div>
     <div id="braveNote">2D fallback active: lower Brave Shields on this site to unlock 3D WebGL.</div>
     <button id="start" class="big">START MISSION</button>
@@ -235,7 +265,27 @@ button.lethal{background:linear-gradient(180deg,#7a1c18,#420d0b);border-color:#f
     <div class="kicker" id="endKicker">TRANSMISSION</div>
     <h1 id="endTitle">LINK COMPLETE</h1>
     <p id="endText">Needle-Point.wav signal key engaged.</p>
-    <button id="again" class="big">RETRY STAGE</button>
+    <div id="choiceWrap" class="choiceRow hidden">
+      <button id="choiceSever" class="choiceBtn sever" type="button">SEVER THE NETWORK<span>Burn the ONYX implant relay. Free every linked operative.</span></button>
+      <button id="choiceSeize" class="choiceBtn seize" type="button">SEIZE COMMAND<span>Assume director override. Keep the signal under Vesper's hand.</span></button>
+    </div>
+    <div id="finaleWrap" class="finaleScroll hidden">
+      <div id="finaleEpilogue" class="finaleEpi"></div>
+      <div class="finaleCredits">
+        <div class="creditHead">SIGNAL 031 // PARTS I - V</div>
+        <div class="creditTitle">ONYX DIGITAL INTELLIGENCE</div>
+        <div class="creditSub">THE OTHER SHORE · CHAPTER V COMPLETE</div>
+        <div class="creditMotto">"Adjacent to truth is not true."<br>"Truth has no flag nor favour, only a standard. And it's heavy."</div>
+      </div>
+      <div class="stingerBox">
+        <div class="stingerFreq">CODEC 031.99 // UNKNOWN CARRIER</div>
+        <div id="stingerMsg" class="stingerMsg"></div>
+      </div>
+    </div>
+    <div id="endActions" class="endBtns">
+      <button id="toTitle" class="sec" type="button">SECTORS</button>
+      <button id="again" class="big" type="button">RETRY STAGE</button>
+    </div>
   </div>
 </div>
 <script>
@@ -728,8 +778,12 @@ button.lethal{background:linear-gradient(180deg,#7a1c18,#420d0b);border-color:#f
     };
   }
 
-  function restart(diffId) {
-    return createState(0, { hp: 100, hasWrench: false, hasWeapon: false, ammo: 0, mags: 1, intelCount: 0 }, diffId);
+  function restart(diffId, stageIdx) {
+    const idx = clamp(stageIdx | 0, 0, 3);
+    const carry = idx === 0
+      ? { hp: 100, hasWrench: false, hasWeapon: false, ammo: 0, mags: 1, intelCount: 0 }
+      : { hp: 100, hasWrench: true, hasWeapon: idx > 1, ammo: idx > 1 ? 8 : 0, mags: 2, intelCount: Math.max(0, Math.min(idx - 1, 2)) };
+    return createState(idx, carry, diffId);
   }
   function retryStage(state) {
     const diffId = state ? state.difficulty : 'easy';
@@ -2179,7 +2233,7 @@ void main() {
   function createAudio() {
     let ctx = null, master = null, musicBus = null, sfxBus = null, noiseBuf = null;
     let muted = false, unlocked = false, track = 'TITLE';
-    let stepIdx = 0, nextTime = 0, timerId = null, needleAudio = null;
+    let stepIdx = 0, nextTime = 0, timerId = null, needleAudio = null, sideBAudio = null;
 
     const TRACKS = {
       TITLE: {
@@ -2374,6 +2428,7 @@ void main() {
       if (!muted) unlock();
       if (master && ctx) master.gain.setTargetAtTime(muted ? 0 : 0.9, ctx.currentTime, 0.04);
       if (needleAudio && muted) needleAudio.pause();
+      if (sideBAudio && muted) sideBAudio.pause();
       return muted;
     }
 
@@ -2384,12 +2439,37 @@ void main() {
       tone(sfxBus, freq, c.currentTime, dur, type || 'triangle', vol || 0.16, cutoff || 2400);
     }
 
+    function stopFinaleAudio() {
+      if (needleAudio) { try { needleAudio.pause(); needleAudio.currentTime = 0; } catch (_) {} }
+      if (sideBAudio) { try { sideBAudio.pause(); sideBAudio.currentTime = 0; } catch (_) {} }
+      if (musicBus && ctx) {
+        musicBus.gain.cancelScheduledValues(ctx.currentTime);
+        musicBus.gain.setTargetAtTime(0.56, ctx.currentTime, 0.05);
+      }
+    }
+
     function playNeedle() {
+      if (sideBAudio) { try { sideBAudio.pause(); sideBAudio.currentTime = 0; } catch (_) {} }
       if (muted || typeof Audio !== 'function') return;
-      if (musicBus && ctx) musicBus.gain.setTargetAtTime(0.12, ctx.currentTime, 0.1);
+      if (musicBus && ctx) {
+        musicBus.gain.cancelScheduledValues(ctx.currentTime);
+        musicBus.gain.setValueAtTime(0.0, ctx.currentTime);
+      }
       if (!needleAudio) { needleAudio = new Audio('./Needle-Point.wav'); needleAudio.preload = 'auto'; }
       needleAudio.currentTime = 0;
       needleAudio.play().catch(() => { sfx(660, 0.18, 'square', 0.16); });
+    }
+
+    function playSideB() {
+      if (needleAudio) { try { needleAudio.pause(); needleAudio.currentTime = 0; } catch (_) {} }
+      if (muted || typeof Audio !== 'function') return;
+      if (musicBus && ctx) {
+        musicBus.gain.cancelScheduledValues(ctx.currentTime);
+        musicBus.gain.setValueAtTime(0.0, ctx.currentTime);
+      }
+      if (!sideBAudio) { sideBAudio = new Audio('./Side-B.wav'); sideBAudio.preload = 'auto'; sideBAudio.loop = true; }
+      sideBAudio.currentTime = 0;
+      sideBAudio.play().catch(() => { sfx(440, 0.22, 'sine', 0.14); });
     }
 
     function handleEvents(events) {
@@ -2414,7 +2494,7 @@ void main() {
       }
     }
 
-    return { unlock, setTrack, getTrack: () => track, setMuted, isMuted: () => muted, isUnlocked: () => unlocked, handleEvents };
+    return { unlock, setTrack, getTrack: () => track, setMuted, isMuted: () => muted, isUnlocked: () => unlocked, handleEvents, playSideB, stopFinaleAudio };
   }
 
   const api = { createAudio };
@@ -2442,7 +2522,8 @@ void main() {
   audio.setTrack('TITLE');
 
   let difficulty = 'easy';
-  let state = createState(0, null, difficulty);
+  let startStage = 0;
+  let state = restart(difficulty, startStage);
   let running = false, paused = false, leftHanded = false, accumulator = 0;
   let lastNow = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
 
@@ -2487,12 +2568,60 @@ void main() {
     const textEl = document.getElementById('endText');
     const kickEl = document.getElementById('endKicker');
     const againEl = document.getElementById('again');
-    if (kickEl) kickEl.textContent = state.won ? 'SIGNAL KEY ACTIVE' : 'CODEC 031.00 // SIGNAL LOST';
-    if (titleEl) titleEl.textContent = state.won ? 'NEURAL HUB OVERRIDDEN' : 'VESPER? VESPER!';
-    if (textEl) textEl.textContent = state.stage.caption;
-    if (againEl) againEl.textContent = state.won ? 'PLAY AGAIN' : 'RETRY STAGE';
+    const choiceWrap = document.getElementById('choiceWrap');
+    const finaleWrap = document.getElementById('finaleWrap');
+    const endActions = document.getElementById('endActions');
+
+    if (state.won) {
+      if (kickEl) kickEl.textContent = 'SIGNAL KEY ENGAGED // NEEDLE-POINT.WAV';
+      if (titleEl) titleEl.textContent = 'THE OTHER SHORE';
+      if (textEl) textEl.textContent = 'Vesper, the ONYX neural relay is unlocked under your fingers. Issue the final directive.';
+      if (choiceWrap) choiceWrap.classList.remove('hidden');
+      if (finaleWrap) finaleWrap.classList.add('hidden');
+      if (endActions) endActions.classList.add('hidden');
+    } else {
+      if (kickEl) kickEl.textContent = 'CODEC 031.00 // SIGNAL LOST';
+      if (titleEl) titleEl.textContent = 'VESPER? VESPER!';
+      if (textEl) textEl.textContent = state.stage.caption;
+      if (againEl) againEl.textContent = 'RETRY STAGE';
+      if (choiceWrap) choiceWrap.classList.add('hidden');
+      if (finaleWrap) finaleWrap.classList.add('hidden');
+      if (endActions) endActions.classList.remove('hidden');
+      syncTrack();
+    }
     if (endEl) endEl.classList.remove('hidden');
-    syncTrack();
+  }
+
+  function resolveFinale(choice) {
+    unlockAudio();
+    if (audio && audio.playSideB) audio.playSideB();
+    const kickEl = document.getElementById('endKicker');
+    const titleEl = document.getElementById('endTitle');
+    const textEl = document.getElementById('endText');
+    const choiceWrap = document.getElementById('choiceWrap');
+    const finaleWrap = document.getElementById('finaleWrap');
+    const epiEl = document.getElementById('finaleEpilogue');
+    const stingerEl = document.getElementById('stingerMsg');
+    const endActions = document.getElementById('endActions');
+    const againEl = document.getElementById('again');
+
+    if (choice === 'sever') {
+      if (kickEl) kickEl.textContent = 'DIRECTIVE // NETWORK SEVERED';
+      if (titleEl) titleEl.textContent = 'SILENCE ON THE SHORE';
+      if (textEl) textEl.textContent = 'Needle-Point.wav burned through every ONYX relay node.';
+      if (epiEl) epiEl.textContent = 'Vesper slams the breaker across the neural bus. Across the breakwater, every red optic flickers out. The operatives wake up to their own minds for the first time in years, and the shore falls dark.';
+      if (stingerEl) stingerEl.textContent = '"Vesper... you burned the local relay, not the source. Needle-Point was never an off switch. Signal 031 is already broadcasting on a deeper band. Part VI begins in the dark."';
+    } else {
+      if (kickEl) kickEl.textContent = 'DIRECTIVE // COMMAND SEIZED';
+      if (titleEl) titleEl.textContent = 'THE NEW STANDARD';
+      if (textEl) textEl.textContent = 'ONYX command authority transferred to Vesper.';
+      if (epiEl) epiEl.textContent = 'Vesper locks the override into the core. Patrol rifles drop in unison across all four sectors. The network lives, the truth stays buried or weaponized by a single hand, and the weight of the standard shifts onto Vesper.';
+      if (stingerEl) stingerEl.textContent = '"Careful, Vesper. Holding the frequency does not mean you own who listens on the other end. An unrecognized carrier just answered on 031.99. Part VI is inbound."';
+    }
+    if (choiceWrap) choiceWrap.classList.add('hidden');
+    if (finaleWrap) finaleWrap.classList.remove('hidden');
+    if (endActions) endActions.classList.remove('hidden');
+    if (againEl) againEl.textContent = 'PLAY AGAIN';
   }
 
   function frame(now) {
@@ -2615,13 +2744,35 @@ void main() {
         : 'Recon rules: 18 DMG hits, full Soliton radar, +50 rations.';
     }
     if (!running) {
-      state = createState(0, null, difficulty);
+      state = restart(difficulty, startStage);
+      renderObjectives(state);
       updateHud(state, radar, renderer ? renderer.mode : 'NONE');
     }
     unlockAudio();
   }
   bindClick('diffEasy', () => setDifficulty('easy'));
   bindClick('diffReal', () => setDifficulty('realistic'));
+
+  function setStartStage(idx) {
+    startStage = Math.max(0, Math.min(3, idx | 0));
+    for (let i = 0; i < 4; i++) {
+      const b = document.getElementById('sec' + i);
+      if (b) b.classList.toggle('active', i === startStage);
+    }
+    if (!running) {
+      state = restart(difficulty, startStage);
+      renderObjectives(state);
+      if (renderer) renderer.render(state);
+      updateHud(state, radar, renderer ? renderer.mode : 'NONE');
+    }
+    unlockAudio();
+  }
+  bindClick('sec0', () => setStartStage(0));
+  bindClick('sec1', () => setStartStage(1));
+  bindClick('sec2', () => setStartStage(2));
+  bindClick('sec3', () => setStartStage(3));
+  bindClick('choiceSever', () => resolveFinale('sever'));
+  bindClick('choiceSeize', () => resolveFinale('seize'));
 
   function setTitleTab(which) {
     const tb = document.getElementById('tabBrief'), to = document.getElementById('tabObj');
@@ -2697,7 +2848,8 @@ void main() {
     unlockAudio();
     peekHeld = false;
     resetStick();
-    state = restart(difficulty); accumulator = 0; paused = false;
+    if (audio && audio.stopFinaleAudio) audio.stopFinaleAudio();
+    state = restart(difficulty, startStage); accumulator = 0; paused = false;
     lastNow = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
     running = true;
     syncTrack();
@@ -2711,7 +2863,8 @@ void main() {
     unlockAudio();
     peekHeld = false;
     resetStick();
-    state = state.won ? restart(difficulty) : retryStage(state);
+    if (audio && audio.stopFinaleAudio) audio.stopFinaleAudio();
+    state = state.won ? restart(difficulty, 0) : retryStage(state);
     accumulator = 0; paused = false;
     lastNow = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
     running = true;
@@ -2724,6 +2877,21 @@ void main() {
 
   bindClick('start', startFresh);
   bindClick('again', handleAgain);
+  function goTitle() {
+    unlockAudio();
+    if (audio && audio.stopFinaleAudio) audio.stopFinaleAudio();
+    peekHeld = false;
+    resetStick();
+    running = false; paused = false;
+    state = restart(difficulty, startStage);
+    syncTrack();
+    renderObjectives(state);
+    const t = document.getElementById('title'), e = document.getElementById('end'), m = document.getElementById('objModal');
+    if (t) t.classList.remove('hidden'); if (e) e.classList.add('hidden'); if (m) m.classList.add('hidden');
+    if (renderer) renderer.render(state);
+    updateHud(state, radar, renderer ? renderer.mode : 'NONE');
+  }
+  bindClick('toTitle', goTitle);
   bindClick('restart', startFresh);
 
   renderObjectives(state);
