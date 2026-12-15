@@ -32,11 +32,11 @@
         hat:  [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,1]
       },
       ALERT: {
-        bpm: 144,
-        bass: [40,40,52,40, 43,40,47,40, 40,40,52,40, 45,43,42,38, 40,40,52,40, 43,40,47,40, 48,48,47,47, 45,43,42,38],
-        lead: [64,0,67,0, 71,0,69,67, 64,0,0,62, 64,0,67,0, 72,0,71,0, 69,0,67,66, 64,0,67,0, 71,0,74,0],
-        pad:  [[52,55,59], [52,55,59], [48,52,55], [47,50,54]],
-        hat:  [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1]
+        bpm: 136,
+        bass: [36,0,36,36, 39,0,36,41, 36,0,36,36, 43,0,41,39, 36,0,36,36, 39,0,36,41, 44,0,43,0, 41,39,38,34],
+        lead: [52,0,0,55, 0,0,59,0, 57,0,55,0, 52,0,0,0, 55,0,0,59, 0,0,60,0, 59,0,57,0, 55,0,54,0],
+        pad:  [[48,51,55], [48,51,55], [44,48,51], [43,46,50]],
+        hat:  [1,0,1,0, 1,0,1,1, 1,0,1,0, 1,0,1,1]
       }
     };
 
@@ -119,11 +119,11 @@
       }
       const lNote = tr.lead[s % tr.lead.length];
       if (lNote) {
-        const lDur = track === 'TITLE' ? stepDur * 1.9 : (track === 'ALERT' ? stepDur * 0.95 : stepDur * 1.5);
+        const lDur = track === 'TITLE' ? stepDur * 1.9 : (track === 'ALERT' ? stepDur * 1.25 : stepDur * 1.5);
         tone(musicBus, midiHz(lNote), t, lDur,
-          track === 'TITLE' ? 'triangle' : (track === 'ALERT' ? 'sawtooth' : 'sine'),
-          track === 'TITLE' ? 0.20 : (track === 'ALERT' ? 0.14 : 0.13),
-          track === 'TITLE' ? 2200 : (track === 'ALERT' ? 1900 : 1300));
+          track === 'TITLE' ? 'triangle' : (track === 'ALERT' ? 'triangle' : 'sine'),
+          track === 'TITLE' ? 0.20 : (track === 'ALERT' ? 0.10 : 0.13),
+          track === 'TITLE' ? 2200 : (track === 'ALERT' ? 980 : 1300));
       }
       if (s % 8 === 0) {
         const chord = tr.pad[((s / 8) | 0) % tr.pad.length];
@@ -226,7 +226,7 @@
         if (ev.type === 'tap') sfx(ev.rail ? 640 : 290, 0.09, 'triangle', 0.18, 2200);
         else if (ev.type === 'pickup_wrench' || ev.type === 'pickup_weapon' || ev.type === 'pickup_mag' || ev.type === 'pickup_ration') sfx(720, 0.08, 'sine', 0.16, 2600);
         else if (ev.type === 'read_dossier' || ev.type === 'neural_hub' || ev.type === 'stage_clear') { sfx(520, 0.09, 'sine', 0.18); setTimeout(() => sfx(780, 0.13, 'sine', 0.18), 90); }
-        else if (ev.type === 'gunshot') { sfx(ev.owner === 'guard' ? 115 : 155, 0.13, 'sawtooth', 0.22, 950); if (ctx) hatOrSnare(ctx.currentTime, true, 0.22); }
+        else if (ev.type === 'gunshot') { if (musicBus && ctx) { musicBus.gain.cancelScheduledValues(ctx.currentTime); musicBus.gain.setValueAtTime(0.22, ctx.currentTime); musicBus.gain.linearRampToValueAtTime(0.56, ctx.currentTime + 0.18); } sfx(ev.owner === 'guard' ? 108 : 148, 0.15, 'sawtooth', 0.28, 1100); if (ctx) hatOrSnare(ctx.currentTime, true, 0.28); }
         else if (ev.type === 'player_hit') sfx(88, 0.18, 'square', 0.24, 600);
         else if (ev.type === 'alert') {
           sfx(980, 0.11, 'square', 0.24, 2800);
