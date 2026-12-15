@@ -2,6 +2,61 @@
   'use strict';
   const S = root.S031 = root.S031 || {};
 
+  function buildObjectivesHtml(state) {
+    const idx = state.stageIndex || 0;
+    const p = state.stage.player;
+    const hubDone = Boolean((idx === 3 && state.stage.neuralHub && state.stage.neuralHub.linked) || state.won);
+    const stages = [
+      {
+        title: 'STAGE 1 : SHORE BREAKWATER',
+        status: idx > 0 ? 'done' : 'active',
+        items: [
+          { text: 'Grab the wrench on the west dock (run over to pick up)', done: p.hasWrench || idx > 0 },
+          { text: 'Use dark hedges for stealth cover and tap metal to pull guards', done: idx > 0 },
+          { text: 'Breach the NE Shore Bulkhead', done: idx > 0 }
+        ]
+      },
+      {
+        title: 'STAGE 2 : OUTER SECURITY YARD',
+        status: idx > 1 ? 'done' : (idx === 1 ? 'active' : 'locked'),
+        items: [
+          { text: 'Crouch past the SE sleeping sentry to scavenge the sidearm', done: p.hasWeapon || idx > 1 },
+          { text: 'Find Dossier 1 (Border Pacification Directive) in the NW guardhouse', done: p.intelCount >= 1 || idx > 1 },
+          { text: 'Exit through the NE Inner Blast Door', done: idx > 1 }
+        ]
+      },
+      {
+        title: 'STAGE 3 : BUNKER RECORDS WING',
+        status: idx > 2 ? 'done' : (idx === 2 ? 'active' : 'locked'),
+        items: [
+          { text: 'Find Dossier 2 (Project ONYX Implant File) in the NW vault', done: p.intelCount >= 2 || idx > 2 },
+          { text: 'Board the NE Core Security Lift', done: idx > 2 }
+        ]
+      },
+      {
+        title: 'STAGE 4 : NEURAL HUB & RELAY CORE',
+        status: state.won ? 'done' : (idx === 3 ? 'active' : 'locked'),
+        items: [
+          { text: 'Link the East Neural Hub to drop the firewall', done: hubDone },
+          { text: 'Run Needle-Point.wav at the North Relay Terminal', done: Boolean(state.won) }
+        ]
+      }
+    ];
+    return stages.map(s => {
+      const tag = s.status === 'done' ? 'DONE' : (s.status === 'active' ? 'ACTIVE' : 'NEXT');
+      const lis = s.items.map(it => `<li class="${it.done ? 'done' : ''}">${it.text}</li>`).join('');
+      return `<div class="objStage ${s.status}"><div class="objHead"><span>${s.title}</span><span class="objTag ${s.status}">${tag}</span></div><ul class="objItems">${lis}</ul></div>`;
+    }).join('');
+  }
+
+  function renderObjectives(state) {
+    const html = buildObjectivesHtml(state);
+    const titleList = document.getElementById('titleObjList');
+    const liveList = document.getElementById('liveObjList');
+    if (titleList) titleList.innerHTML = html;
+    if (liveList) liveList.innerHTML = html;
+  }
+
   function updateHud(state, radarCanvas, modeLabel) {
     const stageTag = document.getElementById('stageTag');
     const modeTag = document.getElementById('modeTag');
@@ -64,7 +119,6 @@
       rctx.fillStyle = state.alertPhase === 'ALERT' ? '#240808' : '#041216';
       rctx.fillRect(0, 0, rw, rh);
       if (state.alertPhase === 'ALERT') {
-        // Soliton radar jammed during full ALERT (classic MGS1)
         rctx.fillStyle = 'rgba(255,68,54,0.85)';
         rctx.fillRect(14, rh * 0.36, rw - 28, 36);
         rctx.fillStyle = '#0c0404';
@@ -105,7 +159,7 @@
     }
   }
 
-  const api = { updateHud };
+  const api = { updateHud, renderObjectives, buildObjectivesHtml };
   S.hud = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

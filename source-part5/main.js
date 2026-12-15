@@ -3,7 +3,7 @@
   const S = root.S031 = root.S031 || {};
   const { createState, restart, retryStage, step, FIXED_DT } = S.sim;
   const { createRenderer } = S.webgl;
-  const { updateHud } = S.hud;
+  const { updateHud, renderObjectives } = S.hud;
   const { createAudio } = S.audio;
 
   const canvas = document.getElementById('gl');
@@ -17,35 +17,38 @@
   audio.setTrack('TITLE');
 
   let state = createState(0);
-  let running = false, leftHanded = false, accumulator = 0;
+  let running = false, paused = false, leftHanded = false, accumulator = 0;
   let lastNow = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
 
   const keys = Object.create(null);
   const stick = { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
   let actionQueued = false, tapQueued = false, fireQueued = false, crouchQueued = false;
 
-  function unlockAudio() {
-    if (audio && !audio.isMuted()) {
-      audio.unlock();
-      const hint = document.getElementById('audioHint');
-      if (hint) hint.textContent = 'Briefing audio active.';
-    }
+  function setAudioHint(runningNow) {
+    const hint = document.getElementById('audioHint');
+    if (!hint) return;
+    if (audio.isMuted()) hint.textContent = 'Music muted. Tap BGM button to enable.';
+    else if (runningNow) hint.textContent = 'Briefing music playing.';
+    else hint.textContent = 'Tap screen or Objectives tab to start briefing music.';
   }
-  root.addEventListener('pointerdown', unlockAudio);
-  root.addEventListener('touchstart', unlockAudio);
-  root.addEventListener('keydown', unlockAudio);
+
+  function unlockAudio() {
+    if (!audio || audio.isMuted()) return;
+    const active = audio.unlock(() => setAudioHint(true));
+    if (active) setAudioHint(true);
+  }
+  root.addEventListener('click', unlockAudio, true);
+  root.addEventListener('touchend', unlockAudio, true);
+  root.addEventListener('pointerup', unlockAudio, true);
+  root.addEventListener('keydown', unlockAudio, true);
+  unlockAudio();
 
   function syncTrack() {
     if (!audio) return;
-    if (!running) {
-      audio.setTrack('TITLE');
-    } else if (state.alertPhase === 'ALERT') {
-      audio.setTrack('ALERT');
-    } else if (state.alertPhase === 'EVASION') {
-      audio.setTrack('EVASION');
-    } else {
-      audio.setTrack('STEALTH');
-    }
+    if (!running) audio.setTrack('TITLE');
+    else if (state.alertPhase === 'ALERT') audio.setTrack('ALERT');
+    else if (state.alertPhase === 'EVASION') audio.setTrack('EVASION');
+    else audio.setTrack('STEALTH');
   }
 
   function doResize() { if (renderer) renderer.resize(root.innerWidth || 360, root.innerHeight || 640); }
@@ -70,7 +73,7 @@
     try {
       const dt = Math.min(0.1, Math.max(0, (now - lastNow) / 1000));
       lastNow = now;
-      if (running && !state.won && !state.lost) {
+      if (running && !paused && !state.won && !state.lost) {
         accumulator += dt;
         while (accumulator >= FIXED_DT) {
           step(state, {
@@ -85,7 +88,7 @@
           accumulator -= FIXED_DT;
           if (state.won || state.lost) { running = false; showEnd(); break; }
         }
-      } else {
+      } else if (!paused) {
         state.time += dt;
         for (const l of state.stage.lights) l.yaw = l.baseYaw + Math.sin(state.time * l.speed) * l.sweep;
       }
@@ -106,12 +109,10 @@
   });
   root.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
-  // Full-screen floating virtual joystick on #touchPad
   const touchPad = document.getElementById('touchPad');
   const stickEl = document.getElementById('stick');
   const knobEl = document.getElementById('knob');
-  const MAX_R = 54;
-  const FOLLOW_R = 68;
+  const MAX_R = 54, FOLLOW_R = 68;
 
   function placeStick(cx, cy) {
     if (!stickEl) return;
@@ -120,27 +121,21 @@
     stickEl.style.right = 'auto';
     stickEl.style.bottom = 'auto';
   }
-
   function dockStick() {
     if (!stickEl) return;
-    stickEl.style.left = '';
-    stickEl.style.top = '';
-    stickEl.style.right = '';
-    stickEl.style.bottom = '';
+    stickEl.style.left = ''; stickEl.style.top = '';
+    stickEl.style.right = ''; stickEl.style.bottom = '';
     stickEl.classList.remove('active');
     if (knobEl) knobEl.style.transform = 'translate(0px, 0px)';
   }
-
   function updateFloatingStick(cx, cy) {
     let dx = cx - stick.ox, dy = cy - stick.oy;
     let dist = Math.hypot(dx, dy);
     if (dist > FOLLOW_R) {
       const pull = dist - FOLLOW_R;
-      stick.ox += (dx / dist) * pull;
-      stick.oy += (dy / dist) * pull;
+      stick.ox += (dx / dist) * pull; stick.oy += (dy / dist) * pull;
       placeStick(stick.ox, stick.oy);
-      dx = cx - stick.ox; dy = cy - stick.oy;
-      dist = Math.hypot(dx, dy);
+      dx = cx - stick.ox; dy = cy - stick.oy; dist = Math.hypot(dx, dy);
     }
     if (dist < 5) {
       stick.dx = 0; stick.dy = 0;
@@ -148,24 +143,16 @@
       return;
     }
     const norm = Math.min(1, (dist - 5) / (MAX_R - 5));
-    stick.dx = (dx / dist) * norm;
-    stick.dy = (dy / dist) * norm;
+    stick.dx = (dx / dist) * norm; stick.dy = (dy / dist) * norm;
     if (knobEl) knobEl.style.transform = `translate(${(stick.dx * MAX_R).toFixed(1)}px, ${(stick.dy * MAX_R).toFixed(1)}px)`;
   }
-
-  function resetStick() {
-    stick.active = false; stick.id = null; stick.dx = 0; stick.dy = 0;
-    dockStick();
-  }
+  function resetStick() { stick.active = false; stick.id = null; stick.dx = 0; stick.dy = 0; dockStick(); }
 
   if (touchPad) {
     touchPad.addEventListener('pointerdown', (e) => {
-      if (stick.active) return;
+      if (stick.active || paused) return;
       unlockAudio();
-      stick.active = true;
-      stick.id = e.pointerId;
-      stick.ox = e.clientX;
-      stick.oy = e.clientY;
+      stick.active = true; stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY;
       if (touchPad.setPointerCapture) { try { touchPad.setPointerCapture(e.pointerId); } catch (_) {} }
       if (stickEl) { stickEl.classList.add('active'); placeStick(stick.ox, stick.oy); }
       updateFloatingStick(e.clientX, e.clientY);
@@ -178,6 +165,41 @@
   }
 
   function bindClick(id, fn) { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); }
+
+  function setTitleTab(which) {
+    const tb = document.getElementById('tabBrief'), to = document.getElementById('tabObj');
+    const pb = document.getElementById('paneBrief'), po = document.getElementById('paneObj');
+    const isObj = which === 'obj';
+    if (tb) tb.classList.toggle('active', !isObj);
+    if (to) to.classList.toggle('active', isObj);
+    if (pb) pb.classList.toggle('active', !isObj);
+    if (po) po.classList.toggle('active', isObj);
+    if (isObj) renderObjectives(state);
+    unlockAudio();
+  }
+  bindClick('tabBrief', () => setTitleTab('brief'));
+  bindClick('tabObj', () => setTitleTab('obj'));
+
+  bindClick('objBtn', () => {
+    unlockAudio();
+    const titleEl = document.getElementById('title');
+    if (titleEl && !titleEl.classList.contains('hidden')) {
+      setTitleTab('obj');
+      return;
+    }
+    paused = true;
+    resetStick();
+    renderObjectives(state);
+    const m = document.getElementById('objModal');
+    if (m) m.classList.remove('hidden');
+  });
+  bindClick('closeObj', () => {
+    paused = false;
+    lastNow = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
+    const m = document.getElementById('objModal');
+    if (m) m.classList.add('hidden');
+  });
+
   bindClick('act', () => { unlockAudio(); actionQueued = true; });
   bindClick('tap', () => { unlockAudio(); tapQueued = true; });
   bindClick('fire', () => { unlockAudio(); fireQueued = true; });
@@ -186,7 +208,8 @@
     const next = !audio.isMuted();
     audio.setMuted(next);
     const b = document.getElementById('mute');
-    if (b) { b.textContent = next ? 'Muted' : 'Music ON'; b.setAttribute('aria-pressed', String(!next)); }
+    if (b) { b.textContent = next ? 'Muted' : 'BGM ON'; b.setAttribute('aria-pressed', String(!next)); }
+    setAudioHint(!next && audio.isUnlocked());
   });
   bindClick('hand', () => {
     leftHanded = !leftHanded;
@@ -198,21 +221,23 @@
 
   function startFresh() {
     unlockAudio();
-    state = restart(); accumulator = 0;
+    state = restart(); accumulator = 0; paused = false;
     lastNow = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
     running = true;
     syncTrack();
-    const t = document.getElementById('title'), e = document.getElementById('end');
-    if (t) t.classList.add('hidden'); if (e) e.classList.add('hidden');
+    renderObjectives(state);
+    const t = document.getElementById('title'), e = document.getElementById('end'), m = document.getElementById('objModal');
+    if (t) t.classList.add('hidden'); if (e) e.classList.add('hidden'); if (m) m.classList.add('hidden');
     updateHud(state, radar, renderer ? renderer.mode : 'NONE');
   }
   function handleAgain() {
     unlockAudio();
     state = state.won ? restart() : retryStage(state);
-    accumulator = 0;
+    accumulator = 0; paused = false;
     lastNow = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
     running = true;
     syncTrack();
+    renderObjectives(state);
     const e = document.getElementById('end'); if (e) e.classList.add('hidden');
     updateHud(state, radar, renderer ? renderer.mode : 'NONE');
   }
@@ -221,8 +246,9 @@
   bindClick('again', handleAgain);
   bindClick('restart', startFresh);
 
+  renderObjectives(state);
   if (renderer) renderer.render(state);
   updateHud(state, radar, renderer ? renderer.mode : 'NONE');
-  S.main = { getState: () => state, getRenderer: () => renderer, getAudio: () => audio, startFresh, frame };
+  S.main = { getState: () => state, getRenderer: () => renderer, getAudio: () => audio, isPaused: () => paused, startFresh, frame };
   if (typeof root.requestAnimationFrame === 'function') root.requestAnimationFrame(frame);
 })(typeof globalThis !== 'undefined' ? globalThis : this);

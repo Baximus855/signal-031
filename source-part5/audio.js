@@ -11,11 +11,11 @@
 
     const TRACKS = {
       TITLE: {
-        bpm: 86,
-        bass: [38,0,0,0, 38,0,41,0, 34,0,0,0, 34,0,36,0, 36,0,0,0, 36,0,38,0, 33,0,0,0, 33,0,40,0],
-        lead: [62,0,0,65, 0,0,69,0, 62,0,0,0, 64,0,65,0, 60,0,0,64, 0,0,67,0, 61,0,0,0, 64,0,69,0],
-        pad:  [[50,53,57], [46,50,53], [48,52,55], [45,49,52]],
-        hat:  [1,0,0,0, 0,0,1,0, 1,0,0,0, 0,0,1,0]
+        bpm: 92,
+        bass: [45,0,57,0, 45,0,48,0, 41,0,53,0, 41,0,43,0, 43,0,55,0, 43,0,45,0, 40,0,52,0, 40,0,47,0],
+        lead: [69,0,72,0, 76,0,74,0, 72,0,69,0, 67,0,69,0, 65,0,69,0, 72,0,71,0, 69,0,64,0, 67,0,71,0],
+        pad:  [[57,60,64], [53,57,60], [55,59,62], [52,56,59]],
+        hat:  [1,0,0,0, 1,0,1,0, 1,0,0,0, 1,0,1,0]
       },
       STEALTH: {
         bpm: 108,
@@ -48,8 +48,8 @@
       master = ctx.createGain();
       musicBus = ctx.createGain();
       sfxBus = ctx.createGain();
-      master.gain.value = muted ? 0 : 0.85;
-      musicBus.gain.value = 0.42;
+      master.gain.value = muted ? 0 : 0.9;
+      musicBus.gain.value = 0.56;
       sfxBus.gain.value = 0.72;
       musicBus.connect(master);
       sfxBus.connect(master);
@@ -85,8 +85,8 @@
     function kick(t, vol) {
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'sine';
-      o.frequency.setValueAtTime(128, t);
-      o.frequency.exponentialRampToValueAtTime(38, t + 0.11);
+      o.frequency.setValueAtTime(132, t);
+      o.frequency.exponentialRampToValueAtTime(42, t + 0.11);
       g.gain.setValueAtTime(vol, t);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
       o.connect(g); g.connect(musicBus);
@@ -112,33 +112,35 @@
       const tr = TRACKS[track] || TRACKS.STEALTH;
       const bNote = tr.bass[s % tr.bass.length];
       if (bNote) {
-        tone(musicBus, midiHz(bNote), t, stepDur * (track === 'TITLE' ? 2.4 : 0.92),
+        tone(musicBus, midiHz(bNote), t, stepDur * (track === 'TITLE' ? 1.6 : 0.92),
           track === 'ALERT' ? 'sawtooth' : 'triangle',
-          track === 'ALERT' ? 0.24 : 0.22,
-          track === 'ALERT' ? 720 : 340);
+          track === 'TITLE' ? 0.28 : (track === 'ALERT' ? 0.24 : 0.22),
+          track === 'TITLE' ? 920 : (track === 'ALERT' ? 760 : 420));
       }
       const lNote = tr.lead[s % tr.lead.length];
       if (lNote) {
-        const lDur = track === 'TITLE' ? stepDur * 2.6 : (track === 'ALERT' ? stepDur * 0.95 : stepDur * 1.5);
+        const lDur = track === 'TITLE' ? stepDur * 1.9 : (track === 'ALERT' ? stepDur * 0.95 : stepDur * 1.5);
         tone(musicBus, midiHz(lNote), t, lDur,
-          track === 'ALERT' ? 'sawtooth' : 'sine',
-          track === 'ALERT' ? 0.13 : 0.11,
-          track === 'ALERT' ? 1800 : 1200);
+          track === 'TITLE' ? 'triangle' : (track === 'ALERT' ? 'sawtooth' : 'sine'),
+          track === 'TITLE' ? 0.20 : (track === 'ALERT' ? 0.14 : 0.13),
+          track === 'TITLE' ? 2200 : (track === 'ALERT' ? 1900 : 1300));
       }
       if (s % 8 === 0) {
         const chord = tr.pad[((s / 8) | 0) % tr.pad.length];
         for (let i = 0; i < chord.length; i++) {
-          tone(musicBus, midiHz(chord[i]), t, stepDur * 7.8, 'sawtooth', track === 'TITLE' ? 0.055 : 0.035, 580);
+          tone(musicBus, midiHz(chord[i]), t, stepDur * 7.6, 'sawtooth', track === 'TITLE' ? 0.075 : 0.04, 880);
         }
       }
-      if (tr.hat[s % tr.hat.length]) hatOrSnare(t, false, track === 'ALERT' ? 0.07 : 0.038);
+      if (track === 'TITLE' && s % 16 === 0) {
+        tone(musicBus, 1320, t, 0.22, 'sine', 0.08, 2800);
+        kick(t, 0.24);
+      }
+      if (tr.hat[s % tr.hat.length]) hatOrSnare(t, false, track === 'ALERT' ? 0.075 : 0.045);
       if (track === 'ALERT') {
         if (s % 4 === 0) kick(t, 0.3);
         if (s % 8 === 4) hatOrSnare(t, true, 0.16);
       } else if (track === 'EVASION' && s % 8 === 0) {
         kick(t, 0.2);
-      } else if (track === 'TITLE' && s % 16 === 0) {
-        kick(t, 0.16);
       }
     }
 
@@ -146,8 +148,8 @@
       if (!ctx || muted || ctx.state !== 'running') return;
       const tr = TRACKS[track] || TRACKS.STEALTH;
       const stepDur = 60 / tr.bpm / 4;
-      if (nextTime < ctx.currentTime) nextTime = ctx.currentTime + 0.04;
-      while (nextTime < ctx.currentTime + 0.14) {
+      if (nextTime < ctx.currentTime) nextTime = ctx.currentTime + 0.015;
+      while (nextTime < ctx.currentTime + 0.18) {
         scheduleStep(stepIdx++, nextTime, stepDur);
         nextTime += stepDur;
       }
@@ -155,34 +157,50 @@
 
     function startLoop() {
       if (timerId !== null || typeof root.setInterval !== 'function') return;
-      timerId = root.setInterval(pump, 45);
+      timerId = root.setInterval(pump, 40);
     }
 
-    function unlock() {
+    function primePlayback(onRunning) {
+      if (!ctx || ctx.state !== 'running') return false;
+      unlocked = true;
+      nextTime = ctx.currentTime + 0.01;
+      pump();
+      startLoop();
+      if (typeof onRunning === 'function') onRunning(true);
+      return true;
+    }
+
+    function unlock(onRunning) {
       const c = ensure();
       if (!c) return false;
-      unlocked = true;
-      if (c.state === 'suspended' && typeof c.resume === 'function') {
-        c.resume().then(() => { nextTime = c.currentTime + 0.03; pump(); }).catch(() => {});
-      } else {
-        nextTime = c.currentTime + 0.03;
-        pump();
+      if (c.state === 'running') return primePlayback(onRunning);
+      try {
+        const silent = c.createBuffer(1, 1, c.sampleRate);
+        const src = c.createBufferSource();
+        src.buffer = silent;
+        src.connect(c.destination);
+        src.start(0);
+      } catch (_) {}
+      if (typeof c.resume === 'function') {
+        const p = c.resume();
+        if (p && typeof p.then === 'function') {
+          p.then(() => { primePlayback(onRunning); }).catch(() => {});
+        }
       }
-      startLoop();
-      return true;
+      return primePlayback(onRunning);
     }
 
     function setTrack(nextTrack) {
       if (!TRACKS[nextTrack] || nextTrack === track) return;
       track = nextTrack;
       stepIdx = 0;
-      if (ctx) nextTime = ctx.currentTime + 0.04;
+      if (ctx) nextTime = ctx.currentTime + 0.02;
     }
 
     function setMuted(next) {
       muted = Boolean(next);
       if (!muted) unlock();
-      if (master && ctx) master.gain.setTargetAtTime(muted ? 0 : 0.85, ctx.currentTime, 0.04);
+      if (master && ctx) master.gain.setTargetAtTime(muted ? 0 : 0.9, ctx.currentTime, 0.04);
       if (needleAudio && muted) needleAudio.pause();
       return muted;
     }

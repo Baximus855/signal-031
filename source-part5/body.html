@@ -4,7 +4,8 @@
 <div id="topbar">
   <div class="brand">ONYX V <span id="stageTag">S1/4</span><span id="modeTag">GL1</span></div>
   <div class="btns">
-    <button id="mute" aria-pressed="true">Music ON</button>
+    <button id="objBtn">Obj</button>
+    <button id="mute" aria-pressed="true">BGM ON</button>
     <button id="hand">R-Hand</button>
     <button id="restart">Reset</button>
   </div>
@@ -31,10 +32,28 @@
   <div class="card">
     <div class="kicker">SIGNAL 031 / PART V</div>
     <h1>THE OTHER SHORE</h1>
-    <p>Four-stage covert infiltration. Touch and drag anywhere on the playfield to move. Run over gear to pick it up instantly. If spotted, the alarm calls the entire squad to converge under lethal fire.</p>
-    <div id="audioHint">Tap anywhere to engage briefing music.</div>
+    <div class="tabBar">
+      <button id="tabBrief" class="tabBtn active" type="button">BRIEFING</button>
+      <button id="tabObj" class="tabBtn" type="button">OBJECTIVES</button>
+    </div>
+    <div id="paneBrief" class="tabPane active">
+      <p>Four-stage covert infiltration. Touch and drag anywhere on the playfield to move. Run over gear and files to grab them on the move. Push into dark hedges to hide.</p>
+      <p>If spotted, the alarm calls the entire squad to converge under lethal fire.</p>
+    </div>
+    <div id="paneObj" class="tabPane">
+      <div id="titleObjList" class="objList"></div>
+    </div>
+    <div id="audioHint">Tap screen or Objectives tab to start briefing music.</div>
     <div id="braveNote">2D fallback active: lower Brave Shields on this site to unlock 3D WebGL.</div>
     <button id="start" class="prim big">START MISSION</button>
+  </div>
+</div>
+<div id="objModal" class="overlay hidden">
+  <div class="card">
+    <div class="kicker">MISSION DOSSIER</div>
+    <h1>OBJECTIVES</h1>
+    <div id="liveObjList" class="objList"></div>
+    <button id="closeObj" class="prim big">RESUME MISSION</button>
   </div>
 </div>
 <div id="end" class="overlay hidden">
