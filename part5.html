@@ -887,27 +887,43 @@ void main() {
   function createRenderer(canvas) {
     if (!canvas || typeof canvas.getContext !== 'function') return null;
     const opts = { antialias: false, alpha: false, depth: true };
-    const gl =
-      canvas.getContext('webgl', opts) ||
-      canvas.getContext('webgl') ||
-      canvas.getContext('experimental-webgl', opts) ||
-      canvas.getContext('experimental-webgl');
+    let gl = null;
+    let glMode = 'GL1';
+    const tries = [
+      ['webgl', opts, 'GL1'],
+      ['webgl2', opts, 'GL2'],
+      ['webgl', null, 'GL1'],
+      ['webgl2', null, 'GL2'],
+      ['experimental-webgl', opts, 'GL1']
+    ];
+    for (let i = 0; i < tries.length; i++) {
+      try { gl = tries[i][1] ? canvas.getContext(tries[i][0], tries[i][1]) : canvas.getContext(tries[i][0]); } catch (e) { gl = null; }
+      if (gl) { glMode = tries[i][2]; break; }
+    }
     if (!gl) return create2dFallback(canvas, 'NO_GL');
 
+    let glErr = '';
     function compile(type, src) {
       const sh = gl.createShader(type);
       if (!sh) return null;
       gl.shaderSource(sh, src); gl.compileShader(sh);
-      return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null;
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        glErr = (gl.getShaderInfoLog && gl.getShaderInfoLog(sh)) || 'err';
+        return null;
+      }
+      return sh;
     }
     const vs = compile(gl.VERTEX_SHADER, VS_SRC);
-    if (!vs) return create2dFallback(canvas, 'VS');
+    if (!vs) return create2dFallback(canvas, 'VS:' + glErr.slice(0, 24));
     const fs = compile(gl.FRAGMENT_SHADER, FS_SRC);
-    if (!fs) return create2dFallback(canvas, 'FS');
+    if (!fs) return create2dFallback(canvas, 'FS:' + glErr.slice(0, 24));
     const prog = gl.createProgram();
     if (!prog) return create2dFallback(canvas, 'PROG');
     gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return create2dFallback(canvas, 'LINK');
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      glErr = (gl.getProgramInfoLog && gl.getProgramInfoLog(prog)) || 'err';
+      return create2dFallback(canvas, 'LINK:' + glErr.slice(0, 24));
+    }
     gl.useProgram(prog);
 
     const aPos = gl.getAttribLocation(prog, 'aPos');
@@ -1079,7 +1095,7 @@ void main() {
       drawActor(vp, p.x, p.y, p.face, p.crouch, p.walkPhase, [0.34, 0.54, 0.64], [0.98, 0.76, 0.32], false);
     }
 
-    return { resize, render, mode: 'GL1' };
+    return { resize, render, mode: glMode };
   }
 
   const api = { createRenderer };
