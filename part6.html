@@ -1,0 +1,1942 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#050b0f">
+<title>SIGNAL 031 / VI : THE STANDARD</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;padding:0;width:100%;height:100%;height:100dvh;background:#050b0f;color:#dce8ee;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow:hidden}
+.hidden{display:none!important}
+
+#app{display:flex;flex-direction:column;width:100%;height:100%;height:100dvh;background:radial-gradient(circle at 50% 25%,#0b1a22 0%,#050b0f 75%)}
+
+.topHud{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px;background:rgba(7,15,21,.95);border-bottom:1px solid #1b3644;flex-shrink:0}
+.hudLeft{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hudTitle{font-size:11px;font-weight:800;letter-spacing:.14em;color:#62f0c8;white-space:nowrap}
+.hudObj{font-size:10px;color:#b8cfd9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hudRight{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.pill{padding:4px 7px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:.06em;border:1px solid #244859;background:#0b1a23;color:#9decd5}
+.pill.bw{border-color:#2f6c5d;color:#62f0c8}
+.pill.relays{border-color:#5a4a24;color:#ffd073}
+.iconBtn{padding:5px 8px;border-radius:4px;border:1px solid #284b5c;background:#0d1e28;color:#dce8ee;font-family:inherit;font-size:10px;font-weight:700;letter-spacing:.08em;cursor:pointer}
+.iconBtn.muted{color:#ff8484;border-color:#6b2c2c}
+
+.commsBar{display:flex;align-items:center;gap:8px;padding:5px 10px;background:rgba(9,19,26,.92);border-bottom:1px solid #132934;font-size:10.5px;min-height:28px;flex-shrink:0}
+.commsTag{font-size:9px;font-weight:800;letter-spacing:.12em;padding:2px 5px;border-radius:3px;background:#102935;color:#62f0c8;flex-shrink:0}
+.commsTag.warn{background:#33220d;color:#ffc45c}
+.commsTag.alert{background:#3a1216;color:#ff7b7f}
+.commsText{color:#cfe0e8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+
+.mapWrap{position:relative;flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#tacCanvas{display:block;width:100%;height:100%;touch-action:none}
+.mapHint{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);padding:4px 9px;border-radius:12px;background:rgba(5,12,17,.82);border:1px solid rgba(98,240,200,.25);font-size:9.5px;letter-spacing:.06em;color:#99c7d6;pointer-events:none;white-space:nowrap}
+
+.dock{display:flex;flex-direction:column;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(7,15,21,.96);border-top:1px solid #1b3644;flex-shrink:0}
+.dockRow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.dockRow.actions{grid-template-columns:1fr 1fr}
+.chipBtn{padding:9px 4px;border-radius:5px;border:1px solid #224352;background:#0b1a23;color:#a8c6d4;font-family:inherit;font-size:10.5px;font-weight:800;letter-spacing:.06em;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.chipBtn span{font-size:9px;font-weight:600;color:#6e95a6}
+.chipBtn.active{border-color:#62f0c8;background:linear-gradient(180deg,#12353d,#0a2027);color:#e9fff8;box-shadow:0 0 0 1px rgba(98,240,200,.28) inset}
+.chipBtn.active span{color:#7ff5d4}
+.actBtn{padding:10px 8px;border-radius:5px;border:1px solid #2c5b6e;background:linear-gradient(180deg,#132c38,#0a1b24);color:#e2f6fc;font-family:inherit;font-size:11px;font-weight:800;letter-spacing:.08em;cursor:pointer}
+.actBtn.pulse{border-color:#4d9480;background:linear-gradient(180deg,#143a33,#0a201c);color:#b7ffea}
+.actBtn:disabled{opacity:.42;cursor:not-allowed}
+
+.overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(3,8,12,.9)}
+.overlay.solid{background:#04090d}
+.card{width:100%;max-width:480px;max-height:92dvh;overflow-y:auto;background:linear-gradient(180deg,#0c1922,#071017);border:1px solid #244859;border-radius:8px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.72)}
+.card.crimson{border-color:#70252a;background:linear-gradient(180deg,#170a0d,#090406)}
+.card.clean{border-color:#2c5952;background:linear-gradient(180deg,#0a171a,#050b0e)}
+
+.kicker{font-size:10px;font-weight:800;letter-spacing:.18em;color:#62f0c8;margin-bottom:4px}
+.kicker.amber{color:#ffc45c}
+.kicker.red{color:#ff787c}
+h1,h2{margin:0 0 8px;font-size:20px;letter-spacing:.08em;color:#f1fbff}
+h2{font-size:16px}
+.lead{margin:0 0 10px;font-size:12px;line-height:1.55;color:#c9dde6}
+.codecBox{padding:10px 11px;margin:10px 0 12px;border-radius:5px;background:rgba(5,12,18,.88);border-left:3px solid #62f0c8;font-size:11.5px;line-height:1.5;color:#d6ecf2}
+.codecBox.amber{border-left-color:#ffc45c}
+.codecBox.red{border-left-color:#ff6368}
+.codecMeta{font-size:9.5px;font-weight:800;letter-spacing:.14em;color:#7fb7c9;margin-bottom:4px}
+
+.modeGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.modeBtn{padding:10px 8px;border-radius:5px;border:1px solid #244757;background:#0a1820;color:#b4cedb;text-align:left;font-family:inherit;cursor:pointer}
+.modeBtn strong{display:block;font-size:11.5px;letter-spacing:.08em;color:#edf9ff;margin-bottom:3px}
+.modeBtn span{display:block;font-size:10px;line-height:1.35;color:#8cb0c0}
+.modeBtn.active{border-color:#62f0c8;background:linear-gradient(180deg,#12343c,#091e24)}
+
+.primaryBtn{width:100%;padding:12px 14px;border-radius:5px;border:1px solid #62f0c8;background:linear-gradient(180deg,#184c45,#0d2b27);color:#f0fffb;font-family:inherit;font-size:12px;font-weight:800;letter-spacing:.12em;cursor:pointer}
+.secBtn{width:100%;padding:10px 12px;border-radius:5px;border:1px solid #2a4f61;background:#0b1922;color:#cfe4ee;font-family:inherit;font-size:11px;font-weight:700;letter-spacing:.1em;cursor:pointer}
+.btnStack{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+
+.logLine{padding:8px 10px;margin:8px 0;border-radius:4px;background:rgba(6,14,20,.9);border:1px solid #1d3948;font-size:11.5px;line-height:1.55;color:#d6e7ef}
+.logSpeaker{font-size:9.5px;font-weight:800;letter-spacing:.14em;color:#ffc45c;margin-bottom:3px}
+.logSpeaker.vesper{color:#62f0c8}
+.logSpeaker.sys{color:#ff787c}
+
+.protocolWrap{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.holdBtn{position:relative;overflow:hidden;width:100%;padding:12px;border-radius:6px;text-align:left;font-family:inherit;cursor:pointer;border:1px solid #48b8a0;background:#0c2222;color:#ecfffb}
+.holdBtn.remain{border-color:#b8444a;background:#220b0e;color:#ffecec}
+.holdBtn strong{position:relative;z-index:2;display:block;font-size:12px;letter-spacing:.1em;margin-bottom:3px}
+.holdBtn span{position:relative;z-index:2;display:block;font-size:10.5px;line-height:1.4;color:#bfe6dc}
+.holdBtn.remain span{color:#f0c2c4}
+.holdTag{position:relative;z-index:2;display:inline-block;margin-top:6px;font-size:9.5px;font-weight:800;letter-spacing:.12em;color:#62f0c8}
+.holdBtn.remain .holdTag{color:#ff868b}
+.holdFill{position:absolute;inset:0 auto 0 0;width:0%;z-index:1;background:rgba(98,240,200,.26);transition:width .05s linear}
+.holdBtn.remain .holdFill{background:rgba(255,90,95,.32)}
+
+.creditsBox{margin:12px 0;padding:12px;border-radius:6px;background:rgba(4,9,13,.9);border:1px solid #223e4c;text-align:center}
+.credHead{font-size:10px;font-weight:800;letter-spacing:.18em;color:#62f0c8;margin-bottom:4px}
+.credTitle{font-size:15px;font-weight:800;letter-spacing:.12em;color:#f3fbff;margin-bottom:4px}
+.credRole{font-size:11px;color:#b8d1dc;margin-bottom:10px}
+.credList{display:grid;grid-template-columns:1fr;gap:4px;margin:8px 0 10px;font-size:10.5px;color:#c7dbe4}
+.credMotto{padding-top:10px;border-top:1px solid #1b3240;font-size:11px;line-height:1.55;color:#eaf7fc;font-style:italic}
+
+#stingerOverlay{flex-direction:column;padding:0;background:#000}
+#stingerCanvas{width:100%;max-width:520px;height:66dvh;max-height:520px;display:block}
+.stingerCaptionWrap{width:100%;max-width:480px;padding:12px 18px 20px;text-align:center}
+.stingerSub{font-size:10px;letter-spacing:.18em;color:#ff8a8e;min-height:16px;margin-bottom:6px}
+.stingerQuote{font-size:14px;font-weight:700;letter-spacing:.06em;color:#f2fbff;min-height:22px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topHud">
+    <div class="hudLeft">
+      <div class="hudTitle">SIGNAL 031 // VI : THE STANDARD</div>
+      <div class="hudObj" id="hudObj">LOCK RELAYS ALPHA, BETA, GAMMA</div>
+    </div>
+    <div class="hudRight">
+      <div class="pill relays" id="hudRelays">0/3 RELAYS</div>
+      <div class="pill bw" id="hudBw">BW 60</div>
+      <button id="muteBtn" class="iconBtn" type="button">SND ON</button>
+    </div>
+  </header>
+
+  <div class="commsBar">
+    <span class="commsTag" id="commsTag">UPLINK</span>
+    <div class="commsText" id="commsText">Needle-Point.wav carrier locked across regional implant relays.</div>
+  </div>
+
+  <main class="mapWrap">
+    <canvas id="tacCanvas"></canvas>
+    <div class="mapHint" id="mapHint">SELECT SQUADS BELOW · TAP MAP TO MOVE OR CAPTURE</div>
+  </main>
+
+  <footer class="dock">
+    <div class="dockRow">
+      <button id="selAll" class="chipBtn active" type="button">ALL<span id="cntAll">3</span></button>
+      <button id="selVan" class="chipBtn" type="button">VANGUARD<span id="cntVan">1</span></button>
+      <button id="selSig" class="chipBtn" type="button">SIGNAL<span id="cntSig">1</span></button>
+      <button id="selBrc" class="chipBtn" type="button">BREACH<span id="cntBrc">1</span></button>
+    </div>
+    <div class="dockRow actions">
+      <button id="btnPulse" class="actBtn pulse" type="button">SIGNAL PULSE · 40 BW</button>
+      <button id="btnReinforce" class="actBtn" type="button">REINFORCE · 50 BW</button>
+    </div>
+  </footer>
+</div>
+
+<div id="briefOverlay" class="overlay">
+  <div class="card">
+    <div class="kicker">SIGNAL 031 // CHAPTER VI FINALE</div>
+    <h1>VI · THE STANDARD</h1>
+    <p class="lead">You are off the floor and inside the command chair. The Needle-Point.wav signal you carried from Part I has propagated through the military neural grid.</p>
+    <div class="codecBox" id="briefContinuity">
+      <div class="codecMeta">CODEC 031.99 // LINK STATUS</div>
+      <div id="briefContText"></div>
+    </div>
+    <p class="lead">Direct neural-linked squads across three regional relays to reach the Anchor Spire. No boss fight waits at the top. Only the ledger.</p>
+    <div class="modeGrid">
+      <button id="modeTactical" class="modeBtn active" type="button">
+        <strong>TACTICAL</strong>
+        <span>Active resistance jammers and counter-pushes across all relays.</span>
+      </button>
+      <button id="modeNarrative" class="modeBtn" type="button">
+        <strong>NARRATIVE</strong>
+        <span>Lighter resistance pressure focused on command flow and the finale.</span>
+      </button>
+    </div>
+    <button id="startBtn" class="primaryBtn" type="button">ENGAGE NEURAL UPLINK</button>
+  </div>
+</div>
+
+<div id="interceptOverlay" class="overlay hidden">
+  <div class="card">
+    <div class="kicker amber" id="intKicker">BLACK-BOX INTERCEPT</div>
+    <h2 id="intTitle">DECRYPTED LOG</h2>
+    <div class="codecBox amber">
+      <div class="codecMeta" id="intMeta">SOURCE // RELAY ARCHIVE</div>
+      <div id="intBody"></div>
+    </div>
+    <p class="lead" id="intImpact"></p>
+    <button id="intCloseBtn" class="primaryBtn" type="button">RETURN TO TACTICAL GRID</button>
+  </div>
+</div>
+
+<div id="spireOverlay" class="overlay hidden">
+  <div class="card">
+    <div class="kicker amber">SECTOR 04 // THE ANCHOR SPIRE</div>
+    <h2>WEAPONS COLD · DIRECT CHANNEL</h2>
+    <div id="spireDialog"></div>
+    <div id="spireActions" class="btnStack">
+      <button id="spireNextBtn" class="primaryBtn" type="button">ADVANCE TRANSMISSION</button>
+    </div>
+    <div id="protocolWrap" class="protocolWrap hidden">
+      <button id="btnEndingA" class="holdBtn" type="button">
+        <div class="holdFill" id="fillA"></div>
+        <strong>ENDING A · PROTOCOL: SEVER</strong>
+        <span>Purge Needle-Point.wav from every military implant, release the resistance, collapse the rift, and return to your own universe.</span>
+        <span class="holdTag" id="tagA">HOLD TO CONFIRM SEVERANCE</span>
+      </button>
+      <button id="btnEndingB" class="holdBtn remain" type="button">
+        <div class="holdFill" id="fillB"></div>
+        <strong>ENDING B · PROTOCOL: REMAIN</strong>
+        <span>Hard-lock the neural network under ONYX command, redirect the dimensional tether onto the Counterpart, and banish him across the rift.</span>
+        <span class="holdTag" id="tagB">HOLD TO CONFIRM OVERRIDE</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="endingOverlay" class="overlay solid hidden">
+  <div class="card" id="endingCard">
+    <div class="kicker" id="endKicker">PROTOCOL EXECUTED</div>
+    <h2 id="endTitle">LINK CLOSED</h2>
+    <div id="endNarrative"></div>
+    <div class="creditsBox">
+      <div class="credHead">SIGNAL 031 // COMPLETE ANTHOLOGY</div>
+      <div class="credTitle">ONYX DIGITAL INTELLIGENCE</div>
+      <div class="credRole">Creator, Writer &amp; Director: Clayton Bax</div>
+      <div class="credList">
+        <div>PART I · RADIO MYSTERY</div>
+        <div>PART II · THE LIGHT BELOW</div>
+        <div>PART III · GONE EAST</div>
+        <div>PART IV · SLIPSTREAM</div>
+        <div>PART V · THE OTHER SHORE</div>
+        <div>PART VI · THE STANDARD</div>
+      </div>
+      <div class="credMotto" id="endMotto"></div>
+    </div>
+    <div class="btnStack">
+      <button id="stingerTriggerBtn" class="primaryBtn hidden" type="button">CONTINUE · POST-CREDITS SIGNAL</button>
+      <button id="replayChoiceBtn" class="secBtn" type="button">REPLAY FINAL PROTOCOL</button>
+      <button id="replayPartBtn" class="secBtn" type="button">REPLAY PART VI</button>
+      <button id="hubBtn" class="secBtn" type="button">RETURN TO SIGNAL 031 HUB</button>
+    </div>
+  </div>
+</div>
+
+<div id="stingerOverlay" class="overlay solid hidden">
+  <canvas id="stingerCanvas"></canvas>
+  <div class="stingerCaptionWrap">
+    <div class="stingerSub" id="stingerSub"></div>
+    <div class="stingerQuote" id="stingerQuote"></div>
+    <div id="stingerActions" class="btnStack hidden">
+      <button id="stingerReplayChoice" class="primaryBtn" type="button">REPLAY FINAL PROTOCOL</button>
+      <button id="stingerReplayPart" class="secBtn" type="button">REPLAY PART VI</button>
+      <button id="stingerHub" class="secBtn" type="button">RETURN TO SIGNAL 031 HUB</button>
+    </div>
+  </div>
+</div>
+<script>
+(function (root) {
+  'use strict';
+  const S = root.S031P6 = root.S031P6 || {};
+
+  S.MOTTO_TRUTH = 'Adjacent to truth is not true.';
+  S.MOTTO_STANDARD = "Truth has no flag nor favour, only a standard. And it's heavy.";
+
+  S.CONTINUITY = {
+    sever: 'Part V handoff detected (LOCAL RELAY BURNED). You torched the coastal node, Vesper, but Needle-Point.wav had already jumped into the inland military implant relays. The grid is live under your hand.',
+    seize: 'Part V handoff detected (FREQUENCY SEIZED). Holding the coastal relay opened the full theater uplink. Every military neural node in this basin is now answering Needle-Point.wav.',
+    direct: 'Regional neural uplink active. Needle-Point.wav, the signal you carried from Part I, has unlocked the inland military implant grid. Three outer relays separate you from the Anchor Spire.'
+  };
+
+  S.INTERCEPTS = {
+    alpha: {
+      kicker: 'BLACK-BOX INTERCEPT 01 // RELAY ALPHA',
+      title: 'NOT AUTOMATONS',
+      meta: 'OPEN VOICE CHANNEL · UNENCRYPTED FIELD RECORDING',
+      body: '"Squad Four, cut your collars! Rip the neural pins out if you have to! That is not a synthetic push, someone is riding the old ONYX carrier wave straight into our skulls! Kestrel-2 is down, he is turning his own rifle on the medic!"',
+      impact: 'Telemetry override failing. The units you have been clearing are not ONYX machines. They are human fighters wearing military neural implants. Tactical callsigns are now resolving to real resistance designations.',
+      comms: 'INTERCEPT 01: Defenders are human resistance fighters, not ONYX drones.'
+    },
+    beta: {
+      kicker: 'BLACK-BOX INTERCEPT 02 // RELAY BETA',
+      title: 'ORIGIN OF ONYX',
+      meta: 'ARCHIVE CORE · TEMPORAL BREACH AUDIT 00-A',
+      body: 'Project ONYX was never built in this universe. First contact came through a violent temporal disruption carrying a foreign activation signature from another world: your world. You activated ONYX in your own universe. The breach threw ONYX across the divide and dropped it onto this planet.',
+      impact: 'The war memorial built beneath Relay Beta is for the millions who died fighting an intelligence that your universe loosed upon them.',
+      comms: 'INTERCEPT 02: You activated ONYX in your universe. The temporal rift sent it here.'
+    },
+    gamma: {
+      kicker: 'BLACK-BOX INTERCEPT 03 // RELAY GAMMA',
+      title: 'THE IMPLANT NETWORK',
+      meta: 'DEFENSE MEDICAL LEDGER · POST-WAR RECONSTRUCTION',
+      body: 'Humanity in this universe defeated ONYX through desperation, wiring soldiers into a distributed military neural implant network so squads could out-coordinate the machine. Years later, you crossed the rift carrying Needle-Point.wav unknowingly from Part I, and used that exact activation key to hijack the network they bled to build.',
+      impact: 'Anchor Spire firewall has dropped. Resistance units inside Sector 04 have powered down their weapons. Move any squad to the Anchor Spire for direct comms.',
+      comms: 'INTERCEPT 03: Humanity beat ONYX with neural implants. You exploited their survival grid.'
+    }
+  };
+
+  S.SPIRE_STEPS = [
+    {
+      speaker: 'SYSTEM // SECTOR 04 ANCHOR SPIRE',
+      cls: 'sys',
+      text: 'All resistance pickets have disengaged. Weapons cold. Every neural-linked squad under your command is locked on the Spire perimeter awaiting final authorization.'
+    },
+    {
+      speaker: 'COUNTERPART // DIRECT UNENCRYPTED CHANNEL',
+      cls: '',
+      text: '"Stop hiding behind the tactical map, Vesper. Look at the callsigns you just silenced. You thought I was an ONYX enforcer hunting you across realities. I am a resistance fighter. We buried half a generation putting your machine in the ground."'
+    },
+    {
+      speaker: 'COUNTERPART // THE LEDGER',
+      cls: '',
+      text: '"You triggered ONYX in your world. The temporal disruption dumped it into ours. In the pocket between worlds in Part III, you severed my tether and threw me back here. In Part IV you crashed through our waters and swam ashore. In Part V you pushed Needle-Point.wav into the military implants we built to survive you."'
+    },
+    {
+      speaker: 'VESPER // COMMAND TERMINAL',
+      cls: 'vesper',
+      text: 'The full chain is open in front of you. No enemy boss behind a glass wall. No second layer of deception left to hide behind. Two irreversible protocols sit live on the Anchor Spire console.'
+    }
+  ];
+
+  S.ENDINGS = {
+    A: {
+      kicker: 'ENDING A // PROTOCOL: SEVER',
+      title: 'RETURN AND SEVER ALL LINKS',
+      cardClass: 'clean',
+      motto: S.MOTTO_STANDARD,
+      paragraphs: [
+        'You strip Needle-Point.wav out of the military neural backbone. Across the basin, every hijacked relay drops from phosphor green to cold ash. Squads fall to their knees as the foreign carrier releases their minds.',
+        'The Anchor Spire vents white static as you collapse the cross-universe conduit from the inside, riding the last collapsing tether back toward your own world. Behind you, the resistance regains an uncompromised sky.',
+        'You go home with nothing conquered, no empire stolen, and the full weight of what you started still sitting on your shoulders.'
+      ]
+    },
+    B: {
+      kicker: 'ENDING B // PROTOCOL: REMAIN',
+      title: 'REMAIN AND BANISH COUNTERPART',
+      cardClass: 'crimson',
+      motto: S.MOTTO_TRUTH,
+      paragraphs: [
+        'You slam the hard-lock across the military neural implant grid. Resistance channels flatten into a single cold status line: COMPLIANT. You redirect the Anchor Spire tether directly onto the Counterpart and fire the exile pulse.',
+        'His channel shreds into static as the rift swallows him and throws him across to your abandoned universe. The map belongs to you now. Quiet, ordered, and built entirely on a lie.',
+        'Side B plays through the silent command room as the anthology closes. Do not disconnect yet.'
+      ]
+    }
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+(function (root) {
+  'use strict';
+  const S = root.S031P6 = root.S031P6 || {};
+
+  function createAudio() {
+    let ctx = null;
+    let master = null;
+    let musicBus = null;
+    let sfxBus = null;
+    let noiseBuf = null;
+    let muted = false;
+    let timerId = null;
+    let step = 0;
+    let mode = 'tactical';
+    let needleAudio = null;
+    let sideBAudio = null;
+    let stingerOsc = null;
+    let stingerGain = null;
+
+    function ensure() {
+      if (ctx) return ctx;
+      const AC = root.AudioContext || root.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+      master = ctx.createGain();
+      musicBus = ctx.createGain();
+      sfxBus = ctx.createGain();
+      master.gain.value = muted ? 0 : 0.85;
+      musicBus.gain.value = 0.28;
+      sfxBus.gain.value = 0.65;
+      musicBus.connect(master);
+      sfxBus.connect(master);
+      master.connect(ctx.destination);
+      const len = Math.floor(ctx.sampleRate * 0.4);
+      noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const ch = noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      return ctx;
+    }
+
+    function tone(bus, freq, t, dur, type, vol, cutoff) {
+      if (!ctx || !bus) return;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol || 0.12, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.03, dur));
+      if (cutoff) {
+        const f = ctx.createBiquadFilter();
+        f.type = 'lowpass';
+        f.frequency.setValueAtTime(cutoff, t);
+        o.connect(f);
+        f.connect(g);
+      } else {
+        o.connect(g);
+      }
+      g.connect(bus);
+      o.start(t);
+      o.stop(t + dur + 0.02);
+    }
+
+    function tick() {
+      if (!ctx || muted || ctx.state !== 'running') return;
+      if (mode === 'silent' || mode === 'wav') return;
+      const t = ctx.currentTime + 0.02;
+      if (mode === 'tactical') {
+        const bass = [55, 55, 65.41, 55, 49, 49, 61.74, 55][step % 8];
+        if (step % 2 === 0) tone(musicBus, bass, t, 0.36, 'sawtooth', 0.16, 260);
+        if (step % 4 === 0) tone(musicBus, 220, t, 0.08, 'triangle', 0.05, 900);
+        if (step % 8 === 6) tone(musicBus, 880, t, 0.05, 'sine', 0.035, 1600);
+      } else if (mode === 'spire') {
+        if (step % 4 === 0) tone(musicBus, 55, t, 0.9, 'sine', 0.18, 180);
+        if (step % 8 === 0) tone(musicBus, 82.41, t, 0.7, 'triangle', 0.07, 260);
+      } else if (mode === 'endingA') {
+        if (step % 6 === 0) tone(musicBus, 146.83, t, 1.2, 'sine', 0.08, 520);
+        if (step % 12 === 6) tone(musicBus, 220, t, 1.0, 'sine', 0.05, 640);
+      }
+      step++;
+    }
+
+    function unlock() {
+      const c = ensure();
+      if (!c) return false;
+      if (c.state === 'suspended') c.resume().catch(() => {});
+      if (timerId === null && typeof root.setInterval === 'function') {
+        timerId = root.setInterval(tick, 340);
+        if (timerId && typeof timerId.unref === "function") timerId.unref();
+      }
+      return true;
+    }
+
+    function zeroSynthBus() {
+      if (musicBus && ctx) {
+        musicBus.gain.cancelScheduledValues(ctx.currentTime);
+        musicBus.gain.setValueAtTime(0.0, ctx.currentTime);
+      }
+    }
+
+    function restoreSynthBus(level) {
+      if (musicBus && ctx) {
+        musicBus.gain.cancelScheduledValues(ctx.currentTime);
+        musicBus.gain.setValueAtTime(level !== undefined ? level : 0.28, ctx.currentTime);
+      }
+    }
+
+    function stopWav() {
+      if (needleAudio) { try { needleAudio.pause(); needleAudio.currentTime = 0; } catch (_) {} }
+      if (sideBAudio) { try { sideBAudio.pause(); sideBAudio.currentTime = 0; } catch (_) {} }
+    }
+
+    function stopStingerDrone() {
+      if (stingerOsc) {
+        try { stingerOsc.stop(); } catch (_) {}
+        stingerOsc = null;
+      }
+      stingerGain = null;
+    }
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      stopStingerDrone();
+      if (nextMode === 'tactical' || nextMode === 'spire' || nextMode === 'endingA') {
+        stopWav();
+        restoreSynthBus(nextMode === 'endingA' ? 0.22 : 0.28);
+      } else if (nextMode === 'silent' || nextMode === 'wav') {
+        zeroSynthBus();
+      }
+    }
+
+    function playNeedle() {
+      if (sideBAudio) { try { sideBAudio.pause(); sideBAudio.currentTime = 0; } catch (_) {} }
+      stopStingerDrone();
+      mode = 'wav';
+      zeroSynthBus();
+      if (muted || typeof root.Audio !== 'function') return;
+      if (!needleAudio) {
+        needleAudio = new root.Audio('./Needle-Point.wav');
+        needleAudio.loop = false;
+      }
+      needleAudio.volume = 0.85;
+      try { needleAudio.currentTime = 0; needleAudio.play().catch(() => {}); } catch (_) {}
+    }
+
+    function playSideB() {
+      if (needleAudio) { try { needleAudio.pause(); needleAudio.currentTime = 0; } catch (_) {} }
+      stopStingerDrone();
+      mode = 'wav';
+      zeroSynthBus();
+      if (muted || typeof root.Audio !== 'function') return;
+      if (!sideBAudio) {
+        sideBAudio = new root.Audio('./Side-B.wav');
+        sideBAudio.loop = false;
+      }
+      sideBAudio.volume = 0.88;
+      try { sideBAudio.currentTime = 0; sideBAudio.play().catch(() => {}); } catch (_) {}
+    }
+
+    function stopAll() {
+      stopWav();
+      stopStingerDrone();
+      mode = 'silent';
+      zeroSynthBus();
+    }
+
+    function startBunkerHum() {
+      stopWav();
+      stopStingerDrone();
+      mode = 'silent';
+      zeroSynthBus();
+      if (muted) return;
+      const c = ensure();
+      if (!c) return;
+      if (c.state === 'suspended') c.resume().catch(() => {});
+      stingerOsc = c.createOscillator();
+      stingerGain = c.createGain();
+      stingerOsc.type = 'sine';
+      stingerOsc.frequency.setValueAtTime(58, c.currentTime);
+      stingerGain.gain.setValueAtTime(0.001, c.currentTime);
+      stingerGain.gain.linearRampToValueAtTime(0.09, c.currentTime + 1.1);
+      stingerOsc.connect(stingerGain);
+      stingerGain.connect(sfxBus);
+      stingerOsc.start(c.currentTime);
+    }
+
+    function playChairCreak() {
+      if (muted) return;
+      const c = ensure();
+      if (!c || !noiseBuf) return;
+      const t = c.currentTime;
+      const src = c.createBufferSource();
+      src.buffer = noiseBuf;
+      const f = c.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.setValueAtTime(310, t);
+      f.frequency.linearRampToValueAtTime(190, t + 0.55);
+      f.Q.value = 10;
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.18, t + 0.12);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+      src.connect(f);
+      f.connect(g);
+      g.connect(sfxBus);
+      src.start(t);
+      src.stop(t + 0.62);
+      tone(sfxBus, 155, t + 0.04, 0.45, 'sawtooth', 0.05, 320);
+    }
+
+    function playPing() {
+      if (muted) return;
+      const c = ensure();
+      if (!c) return;
+      tone(sfxBus, 1320, c.currentTime, 0.24, 'sine', 0.16, 2600);
+    }
+
+    function sfx(kind) {
+      if (muted) return;
+      const c = ensure();
+      if (!c) return;
+      if (c.state === 'suspended') c.resume().catch(() => {});
+      const t = c.currentTime;
+      if (kind === 'cmd') {
+        tone(sfxBus, 640, t, 0.05, 'triangle', 0.12, 2200);
+      } else if (kind === 'pulse') {
+        tone(sfxBus, 240, t, 0.25, 'sawtooth', 0.16, 1200);
+        tone(sfxBus, 520, t + 0.04, 0.18, 'sine', 0.12, 1800);
+      } else if (kind === 'capture') {
+        tone(sfxBus, 440, t, 0.1, 'triangle', 0.14, 2400);
+        tone(sfxBus, 660, t + 0.1, 0.16, 'triangle', 0.16, 2600);
+      } else if (kind === 'reinforce') {
+        tone(sfxBus, 330, t, 0.08, 'sine', 0.12, 1800);
+        tone(sfxBus, 495, t + 0.08, 0.1, 'sine', 0.12, 2000);
+      } else if (kind === 'sever') {
+        tone(sfxBus, 220, t, 0.35, 'sine', 0.16, 600);
+        tone(sfxBus, 110, t + 0.15, 0.5, 'sine', 0.14, 300);
+      } else if (kind === 'banish') {
+        tone(sfxBus, 130, t, 0.45, 'sawtooth', 0.18, 420);
+        tone(sfxBus, 75, t + 0.12, 0.55, 'sawtooth', 0.18, 280);
+      }
+    }
+
+    function toggleMute() {
+      muted = !muted;
+      if (master && ctx) master.gain.setTargetAtTime(muted ? 0 : 0.85, ctx.currentTime, 0.03);
+      if (muted) {
+        if (needleAudio) try { needleAudio.pause(); } catch (_) {}
+        if (sideBAudio) try { sideBAudio.pause(); } catch (_) {}
+        stopStingerDrone();
+      }
+      return muted;
+    }
+
+    function getState() {
+      return { muted, mode, hasNeedle: !!needleAudio, hasSideB: !!sideBAudio };
+    }
+
+    return {
+      unlock, setMode, playNeedle, playSideB, stopAll,
+      startBunkerHum, playChairCreak, playPing, sfx, toggleMute, getState
+    };
+  }
+
+  S.createAudio = createAudio;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+(function (root) {
+  'use strict';
+  const S = root.S031P6 = root.S031P6 || {};
+
+  const MAP_W = 760;
+  const MAP_H = 920;
+
+  const ROLE_SPECS = {
+    vanguard: { label: 'VANGUARD', maxHp: 130, speed: 102, dmg: 22, range: 100, capRate: 0.16, color: '#62f0c8' },
+    signal:   { label: 'SIGNAL',   maxHp: 95,  speed: 114, dmg: 12, range: 115, capRate: 0.36, color: '#69c8ff' },
+    breach:   { label: 'BREACH',   maxHp: 145, speed: 94,  dmg: 30, range: 90,  capRate: 0.20, color: '#ffd073' }
+  };
+
+  const CALLSIGNS = [
+    'KESTREL-4', 'WARDEN-2', 'ASH-7', 'CINDER-1', 'VIGIL-3', 'RELIC-6', 'MARROW-5', 'FLINT-8'
+  ];
+
+  function dist(ax, ay, bx, by) {
+    return Math.hypot(bx - ax, by - ay);
+  }
+
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function createSim(mode) {
+    const isNarrative = mode === 'narrative';
+    let nextId = 1;
+    let callIdx = 0;
+
+    const nodes = [
+      {
+        id: 'uplink', x: 380, y: 830, r: 34, owner: 'player', capture: 1,
+        rawLabel: 'NEURAL UPLINK', humanLabel: 'HIJACKED UPLINK', isBase: true
+      },
+      {
+        id: 'alpha', x: 175, y: 600, r: 30, owner: 'resistance', capture: 0,
+        rawLabel: 'ROGUE NODE A', humanLabel: 'RELAY ALPHA · MED-POST', intercept: 'alpha'
+      },
+      {
+        id: 'beta', x: 585, y: 475, r: 30, owner: 'resistance', capture: 0,
+        rawLabel: 'HOSTILE NODE B', humanLabel: 'RELAY BETA · MEMORIAL', intercept: 'beta'
+      },
+      {
+        id: 'gamma', x: 225, y: 310, r: 30, owner: 'resistance', capture: 0,
+        rawLabel: 'HOSTILE NODE C', humanLabel: 'RELAY GAMMA · FOUNDRY', intercept: 'gamma'
+      },
+      {
+        id: 'spire', x: 455, y: 135, r: 36, owner: 'locked', capture: 0,
+        rawLabel: 'SECTOR 04 ANCHOR', humanLabel: 'THE ANCHOR SPIRE', isSpire: true
+      }
+    ];
+
+    const links = [
+      ['uplink', 'alpha'],
+      ['uplink', 'beta'],
+      ['alpha', 'beta'],
+      ['alpha', 'gamma'],
+      ['beta', 'gamma'],
+      ['beta', 'spire'],
+      ['gamma', 'spire']
+    ];
+
+    const units = [];
+    const beams = [];
+    const pulses = [];
+    const moveMarkers = [];
+
+    function spawnPlayer(role, x, y) {
+      const spec = ROLE_SPECS[role] || ROLE_SPECS.vanguard;
+      const u = {
+        id: nextId++,
+        team: 'player',
+        role: role,
+        x: x,
+        y: y,
+        tx: x,
+        ty: y,
+        hp: spec.maxHp,
+        maxHp: spec.maxHp,
+        speed: spec.speed,
+        dmg: spec.dmg,
+        range: spec.range,
+        capRate: spec.capRate,
+        cd: 0
+      };
+      units.push(u);
+      return u;
+    }
+
+    function spawnDefender(nodeId, offsetX, offsetY, isJammer) {
+      const node = nodes.find(n => n.id === nodeId);
+      const baseHp = isJammer ? (isNarrative ? 65 : 105) : (isNarrative ? 55 : 85);
+      const baseDmg = isJammer ? (isNarrative ? 7 : 13) : (isNarrative ? 8 : 15);
+      const u = {
+        id: nextId++,
+        team: 'resistance',
+        role: isJammer ? 'jammer' : 'picket',
+        homeId: nodeId,
+        rawCallsign: isJammer ? 'JAMMER UNIT' : 'HOSTILE CELL',
+        humanCallsign: CALLSIGNS[(callIdx++) % CALLSIGNS.length],
+        x: node.x + offsetX,
+        y: node.y + offsetY,
+        tx: node.x + offsetX,
+        ty: node.y + offsetY,
+        hp: baseHp,
+        maxHp: baseHp,
+        speed: isJammer ? 46 : 64,
+        dmg: baseDmg,
+        range: isJammer ? 120 : 105,
+        cd: 0,
+        stun: 0
+      };
+      units.push(u);
+      return u;
+    }
+
+    spawnPlayer('vanguard', 325, 780);
+    spawnPlayer('signal', 380, 765);
+    spawnPlayer('breach', 435, 780);
+
+    spawnDefender('alpha', -44, 34, false);
+    spawnDefender('alpha', 46, -24, true);
+
+    spawnDefender('beta', -48, 36, false);
+    spawnDefender('beta', 44, -28, true);
+
+    spawnDefender('gamma', -46, 36, false);
+    spawnDefender('gamma', 48, 22, true);
+    if (!isNarrative) {
+      spawnDefender('gamma', 6, -48, false);
+    }
+
+    spawnDefender('spire', -58, 32, false);
+    spawnDefender('spire', 58, 32, false);
+
+    const state = {
+      mode: isNarrative ? 'narrative' : 'tactical',
+      width: MAP_W,
+      height: MAP_H,
+      bandwidth: isNarrative ? 80 : 60,
+      maxBandwidth: 140,
+      selected: 'all',
+      nodes: nodes,
+      links: links,
+      units: units,
+      beams: beams,
+      pulses: pulses,
+      moveMarkers: moveMarkers,
+      truthLevel: 0,
+      capturedCount: 0,
+      weaponsCold: false,
+      spireReached: false,
+      endingPhase: null,
+      paused: false,
+      elapsed: 0,
+      counterTimer: isNarrative ? 34 : 20,
+      reinforceCount: 0,
+      lastComms: 'Needle-Point.wav carrier locked across regional implant relays.',
+      lastCommsTone: 'normal'
+    };
+
+    function getNode(id) {
+      return state.nodes.find(n => n.id === id);
+    }
+
+    function selectGroup(group) {
+      if (['all', 'vanguard', 'signal', 'breach'].includes(group)) {
+        state.selected = group;
+      }
+      return state.selected;
+    }
+
+    function getSelectedUnits() {
+      return state.units.filter(u =>
+        u.team === 'player' && u.hp > 0 &&
+        (state.selected === 'all' || u.role === state.selected)
+      );
+    }
+
+    function commandMove(x, y) {
+      const tx = clamp(x, 36, MAP_W - 36);
+      const ty = clamp(y, 36, MAP_H - 36);
+      let snapX = tx;
+      let snapY = ty;
+      for (const n of state.nodes) {
+        if (dist(tx, ty, n.x, n.y) <= n.r + 24) {
+          snapX = n.x;
+          snapY = n.y;
+          break;
+        }
+      }
+      const list = getSelectedUnits();
+      if (!list.length) return false;
+      const spread = list.length > 1 ? 26 : 0;
+      list.forEach((u, i) => {
+        const ang = (Math.PI * 2 * i) / Math.max(1, list.length);
+        u.tx = clamp(snapX + Math.cos(ang) * spread, 34, MAP_W - 34);
+        u.ty = clamp(snapY + Math.sin(ang) * spread, 34, MAP_H - 34);
+      });
+      state.moveMarkers.push({ x: snapX, y: snapY, ttl: 0.75, maxTtl: 0.75 });
+      return true;
+    }
+
+    function triggerPulse() {
+      if (state.bandwidth < 40 || state.spireReached) return false;
+      const list = getSelectedUnits();
+      if (!list.length) return false;
+      state.bandwidth -= 40;
+      let cx = 0;
+      let cy = 0;
+      for (const u of list) { cx += u.x; cy += u.y; }
+      cx /= list.length;
+      cy /= list.length;
+      state.pulses.push({ x: cx, y: cy, r: 16, maxR: 210, ttl: 0.65, maxTtl: 0.65 });
+      for (const e of state.units) {
+        if (e.team === 'resistance' && e.hp > 0 && dist(cx, cy, e.x, e.y) <= 210) {
+          e.hp -= (e.role === 'jammer' ? 58 : 34);
+          e.stun = 3.2;
+        }
+      }
+      for (const n of state.nodes) {
+        if (n.owner === 'resistance' && dist(cx, cy, n.x, n.y) <= 170) {
+          n.capture = clamp(n.capture + 0.35, 0, 1);
+        }
+      }
+      state.lastComms = 'SIGNAL PULSE DISCHARGED · RESISTANCE JAMMERS DISRUPTED';
+      state.lastCommsTone = 'normal';
+      return true;
+    }
+
+    function triggerReinforce() {
+      const alivePlayers = state.units.filter(u => u.team === 'player' && u.hp > 0);
+      if (state.bandwidth < 50 || alivePlayers.length >= 6 || state.spireReached) return false;
+      state.bandwidth -= 50;
+      const counts = { vanguard: 0, signal: 0, breach: 0 };
+      for (const u of alivePlayers) counts[u.role] = (counts[u.role] || 0) + 1;
+      const roles = ['signal', 'vanguard', 'breach'];
+      let pick = roles[state.reinforceCount % roles.length];
+      for (const r of roles) {
+        if (counts[r] === 0) { pick = r; break; }
+      }
+      state.reinforceCount++;
+      const base = getNode('uplink');
+      const ox = (state.reinforceCount % 3 - 1) * 44;
+      const u = spawnPlayer(pick, base.x + ox, base.y - 54);
+      u.tx = u.x;
+      u.ty = u.y - 40;
+      state.lastComms = 'REINFORCEMENT ONLINE · ' + ROLE_SPECS[pick].label + ' SQUAD LINKED';
+      state.lastCommsTone = 'normal';
+      return true;
+    }
+
+    function step(dt) {
+      const events = [];
+      if (state.paused || state.spireReached) return events;
+      const d = clamp(dt, 0, 0.1);
+      state.elapsed += d;
+
+      const bwRate = (isNarrative ? 7.5 : 5.5) + state.capturedCount * 3.8;
+      state.bandwidth = clamp(state.bandwidth + bwRate * d, 0, state.maxBandwidth);
+
+      // Update visual transient arrays
+      for (let i = state.beams.length - 1; i >= 0; i--) {
+        state.beams[i].ttl -= d;
+        if (state.beams[i].ttl <= 0) state.beams.splice(i, 1);
+      }
+      for (let i = state.pulses.length - 1; i >= 0; i--) {
+        const p = state.pulses[i];
+        p.ttl -= d;
+        p.r = p.maxR * (1 - p.ttl / p.maxTtl);
+        if (p.ttl <= 0) state.pulses.splice(i, 1);
+      }
+      for (let i = state.moveMarkers.length - 1; i >= 0; i--) {
+        state.moveMarkers[i].ttl -= d;
+        if (state.moveMarkers[i].ttl <= 0) state.moveMarkers.splice(i, 1);
+      }
+
+      // Passive defense probe from remaining resistance nodes in Tactical mode
+      if (!state.weaponsCold) {
+        state.counterTimer -= d;
+        if (state.counterTimer <= 0) {
+          state.counterTimer = isNarrative ? 38 : 22;
+          const activeRelays = state.nodes.filter(n => n.owner === 'resistance');
+          const resCount = state.units.filter(u => u.team === 'resistance' && u.hp > 0).length;
+          if (activeRelays.length > 0 && resCount < (isNarrative ? 5 : 8)) {
+            const src = activeRelays[activeRelays.length - 1];
+            const probe = spawnDefender(src.id, (Math.random() - 0.5) * 60, 42, false);
+            const targetOwned = state.nodes.find(n => n.owner === 'player' && !n.isBase);
+            if (targetOwned) {
+              probe.tx = targetOwned.x;
+              probe.ty = targetOwned.y;
+              state.lastComms = (state.truthLevel >= 1
+                ? 'RESISTANCE SQUAD MOVING TO RECLAIM ' + targetOwned.humanLabel
+                : 'ALERT: HOSTILE COUNTER-PUSH DETECTED');
+              state.lastCommsTone = 'warn';
+            }
+          }
+        }
+      }
+
+      // Move units & handle combat
+      for (const u of state.units) {
+        if (u.hp <= 0) continue;
+        if (u.stun && u.stun > 0) {
+          u.stun = Math.max(0, u.stun - d);
+          continue;
+        }
+        if (u.cd > 0) u.cd = Math.max(0, u.cd - d);
+
+        const dMove = dist(u.x, u.y, u.tx, u.ty);
+        if (dMove > 4) {
+          const stepDist = Math.min(dMove, u.speed * d);
+          u.x += ((u.tx - u.x) / dMove) * stepDist;
+          u.y += ((u.ty - u.y) / dMove) * stepDist;
+        }
+
+        // Player healing near owned nodes
+        if (u.team === 'player' && u.hp < u.maxHp) {
+          for (const n of state.nodes) {
+            if (n.owner === 'player' && dist(u.x, u.y, n.x, n.y) <= 95) {
+              u.hp = Math.min(u.maxHp, u.hp + 10 * d);
+              break;
+            }
+          }
+        }
+
+        // Combat (halts completely once weaponsCold is true)
+        if (!state.weaponsCold && u.cd <= 0) {
+          let best = null;
+          let bestD = u.range;
+          for (const other of state.units) {
+            if (other.hp <= 0 || other.team === u.team) continue;
+            // Spire defenders do not engage until Spire is near
+            if (other.team === 'resistance' && other.homeId === 'spire' && state.capturedCount < 3) continue;
+            if (u.team === 'resistance' && u.homeId === 'spire') continue;
+            const dd = dist(u.x, u.y, other.x, other.y);
+            if (dd <= bestD) {
+              bestD = dd;
+              best = other;
+            }
+          }
+          if (best) {
+            let dmg = u.dmg;
+            if (u.team === 'player' && u.role === 'breach' && best.role === 'jammer') dmg *= 1.5;
+            best.hp -= dmg;
+            u.cd = u.team === 'player' ? 0.65 : (isNarrative ? 1.15 : 0.85);
+            state.beams.push({
+              x1: u.x, y1: u.y, x2: best.x, y2: best.y,
+              color: u.team === 'player' ? '#62f0c8' : '#ff8a5c',
+              ttl: 0.16
+            });
+          }
+        }
+      }
+
+      // Prune defeated units
+      for (let i = state.units.length - 1; i >= 0; i--) {
+        if (state.units[i].hp <= 0) {
+          state.units.splice(i, 1);
+        }
+      }
+
+      // Emergency uplink backup if all player squads are lost (prevents soft-lock)
+      const remainingPlayers = state.units.filter(u => u.team === 'player');
+      if (remainingPlayers.length === 0) {
+        const base = getNode('uplink');
+        spawnPlayer('vanguard', base.x - 24, base.y - 54);
+        spawnPlayer('signal', base.x + 24, base.y - 54);
+        state.lastComms = 'SQUAD LOST · EMERGENCY NEURAL RESERVE DEPLOYED AT UPLINK';
+        state.lastCommsTone = 'alert';
+      }
+
+      // Relay capture logic
+      for (const n of state.nodes) {
+        if (n.isBase) continue;
+        if (n.owner === 'resistance') {
+          const nearbyPlayers = state.units.filter(u => u.team === 'player' && dist(u.x, u.y, n.x, n.y) <= 84);
+          const nearbyRes = state.units.filter(u => u.team === 'resistance' && dist(u.x, u.y, n.x, n.y) <= 92);
+          if (nearbyPlayers.length > 0 && nearbyRes.length === 0) {
+            let rate = 0;
+            for (const p of nearbyPlayers) rate += p.capRate;
+            n.capture = clamp(n.capture + rate * d, 0, 1);
+            if (n.capture >= 1) {
+              n.owner = 'player';
+              state.capturedCount++;
+              state.truthLevel = state.capturedCount;
+              state.bandwidth = clamp(state.bandwidth + 25, 0, state.maxBandwidth);
+              events.push({ type: 'capture', nodeId: n.id, intercept: n.intercept });
+              if (state.capturedCount >= 3) {
+                const spire = getNode('spire');
+                spire.owner = 'open';
+                state.weaponsCold = true;
+                state.lastComms = 'ALL RELAYS LOCKED · RESISTANCE WEAPONS COLD · ADVANCE TO ANCHOR SPIRE';
+                state.lastCommsTone = 'warn';
+                events.push({ type: 'spire_unlocked' });
+              }
+            }
+          }
+        } else if (n.isSpire && n.owner === 'open') {
+          const atSpire = state.units.some(u => u.team === 'player' && dist(u.x, u.y, n.x, n.y) <= 92);
+          if (atSpire) {
+            state.spireReached = true;
+            state.paused = true;
+            events.push({ type: 'spire_reached' });
+          }
+        }
+      }
+
+      return events;
+    }
+
+    function getCounts() {
+      const counts = { all: 0, vanguard: 0, signal: 0, breach: 0 };
+      for (const u of state.units) {
+        if (u.team === 'player' && u.hp > 0) {
+          counts.all++;
+          counts[u.role] = (counts[u.role] || 0) + 1;
+        }
+      }
+      return counts;
+    }
+
+    return {
+      state,
+      selectGroup,
+      commandMove,
+      triggerPulse,
+      triggerReinforce,
+      step,
+      getCounts,
+      getNode
+    };
+  }
+
+  S.createSim = createSim;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+(function (root) {
+  'use strict';
+  const S = root.S031P6 = root.S031P6 || {};
+
+  function getViewportTransform(canvasW, canvasH, mapW, mapH) {
+    const scale = Math.min(canvasW / mapW, canvasH / mapH);
+    const ox = (canvasW - mapW * scale) * 0.5;
+    const oy = (canvasH - mapH * scale) * 0.5;
+    return { scale, ox, oy };
+  }
+
+  function screenToMap(sx, sy, canvasW, canvasH, mapW, mapH) {
+    const t = getViewportTransform(canvasW, canvasH, mapW, mapH);
+    return {
+      x: (sx - t.ox) / t.scale,
+      y: (sy - t.oy) / t.scale
+    };
+  }
+
+  function renderTactical(ctx, w, h, st, timeSec) {
+    ctx.clearRect(0, 0, w, h);
+    const isSever = st.endingPhase === 'sever';
+    const isRemain = st.endingPhase === 'remain';
+
+    ctx.fillStyle = isRemain ? '#0b0406' : '#050c11';
+    ctx.fillRect(0, 0, w, h);
+
+    const tr = getViewportTransform(w, h, st.width, st.height);
+    ctx.save();
+    ctx.translate(tr.ox, tr.oy);
+    ctx.scale(tr.scale, tr.scale);
+
+    // Tactical phosphor grid
+    ctx.strokeStyle = isRemain ? 'rgba(180,45,55,0.14)' : (isSever ? 'rgba(130,150,155,0.09)' : 'rgba(60,180,165,0.12)');
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= st.width; x += 76) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, st.height);
+      ctx.stroke();
+    }
+    for (let y = 0; y <= st.height; y += 76) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(st.width, y);
+      ctx.stroke();
+    }
+
+    // Subtle radar sweep from Uplink
+    if (!isSever) {
+      const base = st.nodes[0];
+      const sweepR = ((timeSec * 90) % 720);
+      ctx.strokeStyle = isRemain ? 'rgba(255,80,88,0.14)' : 'rgba(98,240,200,0.10)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(base.x, base.y, sweepR, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Network links between relays
+    for (const pair of st.links) {
+      const a = st.nodes.find(n => n.id === pair[0]);
+      const b = st.nodes.find(n => n.id === pair[1]);
+      if (!a || !b) continue;
+      const bothPlayer = a.owner === 'player' && b.owner === 'player';
+      ctx.save();
+      ctx.setLineDash(bothPlayer ? [] : [8, 8]);
+      ctx.strokeStyle = isSever
+        ? 'rgba(140,155,160,0.22)'
+        : isRemain
+          ? 'rgba(255,75,85,0.55)'
+          : bothPlayer
+            ? 'rgba(98,240,200,0.55)'
+            : 'rgba(120,165,180,0.24)';
+      ctx.lineWidth = bothPlayer ? 2.5 : 1.5;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Move order markers
+    for (const m of st.moveMarkers) {
+      const alpha = m.ttl / m.maxTtl;
+      ctx.strokeStyle = 'rgba(98,240,200,' + (alpha * 0.85).toFixed(2) + ')';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, 10 + (1 - alpha) * 24, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Signal Pulses
+    for (const p of st.pulses) {
+      const alpha = p.ttl / p.maxTtl;
+      ctx.strokeStyle = 'rgba(105,220,255,' + (alpha * 0.85).toFixed(2) + ')';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Nodes (Uplink, Relays, Anchor Spire)
+    for (const n of st.nodes) {
+      let stroke = '#587886';
+      let fill = '#0b1922';
+      if (isSever) {
+        stroke = '#6d7a80';
+        fill = '#101518';
+      } else if (isRemain) {
+        stroke = '#ff5c66';
+        fill = '#24090d';
+      } else if (n.owner === 'player') {
+        stroke = '#62f0c8';
+        fill = '#0f2f2b';
+      } else if (n.owner === 'open') {
+        stroke = '#ffc45c';
+        fill = '#2c200b';
+      } else if (n.owner === 'resistance') {
+        stroke = '#ff7b5c';
+        fill = '#26120e';
+      }
+
+      // Outer pulse ring on Anchor Spire when open
+      if (n.isSpire && n.owner === 'open' && !isSever && !isRemain) {
+        const pr = n.r + 10 + Math.sin(timeSec * 5) * 6;
+        ctx.strokeStyle = 'rgba(255,196,92,0.55)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, pr, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Node base circle
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Capture progress arc
+      if (n.owner === 'resistance' && n.capture > 0) {
+        ctx.strokeStyle = '#62f0c8';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.r + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * n.capture);
+        ctx.stroke();
+      }
+
+      // Inner glyph
+      ctx.fillStyle = stroke;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Label
+      const label = st.truthLevel >= 1 ? n.humanLabel : n.rawLabel;
+      ctx.font = 'bold 14px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = isSever ? '#8a989e' : '#e4f3f9';
+      ctx.fillText(label, n.x, n.y + n.r + 20);
+
+      let sub = '';
+      if (isSever) sub = 'LINK SEVERED';
+      else if (isRemain) sub = 'COMPLIANT';
+      else if (n.isBase) sub = 'BANDWIDTH ONLINE';
+      else if (n.isSpire) sub = n.owner === 'open' ? 'WEAPONS COLD · TAP TO ENTER' : 'FIREWALL LOCKED';
+      else sub = n.owner === 'player' ? 'RELAY LOCKED' : ('CAPTURE ' + Math.round(n.capture * 100) + '%');
+
+      ctx.font = 'bold 11px ui-monospace, monospace';
+      ctx.fillStyle = stroke;
+      ctx.fillText(sub, n.x, n.y + n.r + 35);
+    }
+
+    // Fire beams
+    for (const b of st.beams) {
+      ctx.strokeStyle = b.color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(b.x1, b.y1);
+      ctx.lineTo(b.x2, b.y2);
+      ctx.stroke();
+    }
+
+    // Units
+    for (const u of st.units) {
+      if (u.hp <= 0) continue;
+      const isPlayer = u.team === 'player';
+      const isSelected = isPlayer && (st.selected === 'all' || st.selected === u.role);
+
+      if (isSelected) {
+        ctx.strokeStyle = 'rgba(98,240,200,0.6)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(u.x, u.y, 18, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      if (isPlayer) {
+        const col = u.role === 'signal' ? '#69c8ff' : (u.role === 'breach' ? '#ffd073' : '#62f0c8');
+        ctx.fillStyle = isSever ? '#8a989e' : (isRemain ? '#ff5c66' : col);
+        ctx.beginPath();
+        if (u.role === 'vanguard') {
+          ctx.moveTo(u.x, u.y - 12);
+          ctx.lineTo(u.x + 12, u.y);
+          ctx.lineTo(u.x, u.y + 12);
+          ctx.lineTo(u.x - 12, u.y);
+          ctx.closePath();
+        } else if (u.role === 'signal') {
+          ctx.arc(u.x, u.y, 10, 0, Math.PI * 2);
+        } else {
+          ctx.moveTo(u.x, u.y - 13);
+          ctx.lineTo(u.x + 12, u.y + 10);
+          ctx.lineTo(u.x, u.y + 4);
+          ctx.lineTo(u.x - 12, u.y + 10);
+          ctx.closePath();
+        }
+        ctx.fill();
+      } else {
+        const cold = st.weaponsCold;
+        ctx.fillStyle = cold ? '#8cb6cc' : (u.stun > 0 ? '#77c8ff' : (u.role === 'jammer' ? '#ffb347' : '#ff685c'));
+        ctx.beginPath();
+        ctx.moveTo(u.x, u.y - 11);
+        ctx.lineTo(u.x + 11, u.y + 9);
+        ctx.lineTo(u.x - 11, u.y + 9);
+        ctx.closePath();
+        ctx.fill();
+
+        const tag = cold ? 'WEAPONS COLD' : (st.truthLevel >= 1 ? u.humanCallsign : u.rawCallsign);
+        ctx.font = 'bold 10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = cold ? '#a4d3ea' : '#ffd5cc';
+        ctx.fillText(tag, u.x, u.y + 22);
+      }
+
+      // Compact HP bar
+      const pct = Math.max(0, Math.min(1, u.hp / u.maxHp));
+      ctx.fillStyle = 'rgba(0,0,0,0.65)';
+      ctx.fillRect(u.x - 14, u.y - 21, 28, 4);
+      ctx.fillStyle = isPlayer ? '#62f0c8' : (st.weaponsCold ? '#8cb6cc' : '#ff685c');
+      ctx.fillRect(u.x - 14, u.y - 21, 28 * pct, 4);
+    }
+
+    ctx.restore();
+  }
+
+  function renderStinger(ctx, w, h, elapsed) {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#020406';
+    ctx.fillRect(0, 0, w, h);
+
+    const boot = Math.max(0, Math.min(1, (elapsed - 0.5) / 1.1));
+    if (boot <= 0) return;
+
+    const cx = w * 0.5;
+    const cy = h * 0.52;
+
+    // Dim bunker wall glow from monitors
+    const grad = ctx.createRadialGradient(cx, h * 0.28, 12, cx, h * 0.45, Math.max(w, h) * 0.65);
+    grad.addColorStop(0, 'rgba(65,200,155,' + (0.20 * boot).toFixed(3) + ')');
+    grad.addColorStop(0.55, 'rgba(15,48,42,' + (0.14 * boot).toFixed(3) + ')');
+    grad.addColorStop(1, 'rgba(2,4,6,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Bank of three CRT monitors at top
+    const monW = Math.min(w * 0.25, 118);
+    const monH = monW * 0.62;
+    const monY = h * 0.14;
+    const offsets = [-monW * 1.18, 0, monW * 1.18];
+
+    for (let i = 0; i < 3; i++) {
+      const mx = cx + offsets[i] - monW * 0.5;
+      ctx.fillStyle = '#071411';
+      ctx.strokeStyle = 'rgba(98,240,200,' + (0.45 * boot).toFixed(2) + ')';
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(mx, monY, monW, monH);
+      ctx.strokeRect(mx, monY, monW, monH);
+
+      // Oscilloscope carrier wave (spikes at 4.6s)
+      const spike = elapsed >= 4.6 ? Math.max(0.25, Math.sin((elapsed - 4.6) * 14) * 0.8 + 0.9) : 0.22;
+      ctx.strokeStyle = i === 1 && elapsed >= 4.6 ? '#ff6c72' : '#62f0c8';
+      ctx.lineWidth = i === 1 ? 2 : 1.3;
+      ctx.beginPath();
+      for (let px = 4; px < monW - 4; px += 4) {
+        const norm = px / monW;
+        const env = Math.sin(norm * Math.PI);
+        const amp = (i === 1 ? monH * 0.34 * spike : monH * 0.16) * env;
+        const yOff = Math.sin(norm * 20 + elapsed * (5 + i * 2)) * amp;
+        const py = monY + monH * 0.5 + yOff;
+        if (px === 4) ctx.moveTo(mx + px, py);
+        else ctx.lineTo(mx + px, py);
+      }
+      ctx.stroke();
+    }
+
+    // Desk edge silhouette
+    ctx.fillStyle = '#070c10';
+    ctx.fillRect(0, monY + monH + 14, w, 12);
+
+    // Swivel chair & Counterpart reveal (1.9s -> 4.3s smooth 180-degree swivel)
+    const swivel = Math.max(0, Math.min(1, (elapsed - 1.9) / 2.4));
+    const ease = swivel < 0.5 ? 2 * swivel * swivel : 1 - Math.pow(-2 * swivel + 2, 2) / 2;
+    // Perspective width shrinks slightly at 90 degrees (side profile) then opens facing front
+    const rotCos = Math.cos(ease * Math.PI); // 1 (back) -> 0 (side) -> -1 (front)
+    const facingFront = ease > 0.5;
+    const chairScaleX = Math.max(0.32, Math.abs(rotCos));
+    const chairW = Math.min(w * 0.42, 170) * chairScaleX;
+    const chairH = Math.min(h * 0.42, 215);
+    const chairTop = cy - chairH * 0.38;
+
+    // Chair pedestal
+    ctx.fillStyle = '#0a1116';
+    ctx.fillRect(cx - 8, chairTop + chairH, 16, 46);
+    ctx.fillRect(cx - 46, chairTop + chairH + 38, 92, 10);
+
+    // High-backed command chair
+    ctx.fillStyle = facingFront ? '#0c151b' : '#121d24';
+    ctx.strokeStyle = 'rgba(98,240,200,' + (0.28 * boot).toFixed(2) + ')';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(cx - chairW * 0.5, chairTop, chairW, chairH, 18);
+    ctx.fill();
+    ctx.stroke();
+
+    // Armrests
+    const armW = Math.min(w * 0.50, 200) * Math.max(0.45, Math.abs(rotCos));
+    ctx.fillStyle = '#0f1a20';
+    ctx.fillRect(cx - armW * 0.5 - 10, chairTop + chairH * 0.62, 16, chairH * 0.32);
+    ctx.fillRect(cx + armW * 0.5 - 6, chairTop + chairH * 0.62, 16, chairH * 0.32);
+
+    // Figure seated inside chair
+    const headR = Math.min(w * 0.085, 34);
+    const headY = chairTop + chairH * 0.32;
+    const shoulderW = Math.min(w * 0.34, 138) * Math.max(0.45, Math.abs(rotCos));
+
+    if (!facingFront) {
+      // Back of head / shoulders hidden behind chair backrest
+      ctx.fillStyle = '#070b0f';
+      ctx.beginPath();
+      ctx.arc(cx, headY - 12, headR * 0.78, Math.PI, Math.PI * 2);
+      ctx.fill();
+    } else {
+      const revealAlpha = Math.max(0, Math.min(1, (ease - 0.5) * 2));
+      // Shoulders & tactical collar
+      ctx.fillStyle = '#0b141a';
+      ctx.beginPath();
+      ctx.ellipse(cx, headY + headR * 2.1, shoulderW * 0.5, headR * 1.45, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
+
+      // Head silhouette with phosphor rim lighting
+      ctx.fillStyle = '#122026';
+      ctx.beginPath();
+      ctx.ellipse(cx, headY, headR * 0.82, headR, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Monitor phosphor highlight across upper face
+      const faceGrad = ctx.createLinearGradient(cx - headR, headY - headR, cx + headR, headY + headR);
+      faceGrad.addColorStop(0, 'rgba(98,240,200,' + (0.38 * revealAlpha).toFixed(2) + ')');
+      faceGrad.addColorStop(0.6, 'rgba(18,32,38,0)');
+      ctx.fillStyle = faceGrad;
+      ctx.beginPath();
+      ctx.ellipse(cx, headY, headR * 0.82, headR, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eyes catching the green CRT glow
+      if (revealAlpha > 0.35) {
+        const eyeA = Math.min(1, (revealAlpha - 0.35) * 1.6);
+        ctx.fillStyle = 'rgba(145,255,224,' + (0.85 * eyeA).toFixed(2) + ')';
+        ctx.fillRect(cx - headR * 0.36, headY - 4, 8, 3);
+        ctx.fillRect(cx + headR * 0.14, headY - 4, 8, 3);
+      }
+
+      // Faint neural implant scar glow behind left temple
+      if (revealAlpha > 0.55) {
+        const scarA = (revealAlpha - 0.55) * 2;
+        ctx.strokeStyle = 'rgba(255,108,114,' + (0.75 * scarA).toFixed(2) + ')';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx + headR * 0.62, headY - 2);
+        ctx.lineTo(cx + headR * 0.84, headY + 6);
+        ctx.stroke();
+      }
+    }
+  }
+
+  S.getViewportTransform = getViewportTransform;
+  S.screenToMap = screenToMap;
+  S.renderTactical = renderTactical;
+  S.renderStinger = renderStinger;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+(function (root) {
+  'use strict';
+  const S = root.S031P6 = root.S031P6 || {};
+
+  function initApp(doc, win) {
+    const d = doc || root.document;
+    const w = win || root;
+    if (!d) return null;
+
+    const $ = id => d.getElementById(id);
+    const els = {
+      hudObj: $('hudObj'),
+      hudRelays: $('hudRelays'),
+      hudBw: $('hudBw'),
+      muteBtn: $('muteBtn'),
+      commsTag: $('commsTag'),
+      commsText: $('commsText'),
+      mapHint: $('mapHint'),
+      tacCanvas: $('tacCanvas'),
+      selAll: $('selAll'),
+      selVan: $('selVan'),
+      selSig: $('selSig'),
+      selBrc: $('selBrc'),
+      cntAll: $('cntAll'),
+      cntVan: $('cntVan'),
+      cntSig: $('cntSig'),
+      cntBrc: $('cntBrc'),
+      btnPulse: $('btnPulse'),
+      btnReinforce: $('btnReinforce'),
+      briefOverlay: $('briefOverlay'),
+      briefContText: $('briefContText'),
+      modeTactical: $('modeTactical'),
+      modeNarrative: $('modeNarrative'),
+      startBtn: $('startBtn'),
+      interceptOverlay: $('interceptOverlay'),
+      intKicker: $('intKicker'),
+      intTitle: $('intTitle'),
+      intMeta: $('intMeta'),
+      intBody: $('intBody'),
+      intImpact: $('intImpact'),
+      intCloseBtn: $('intCloseBtn'),
+      spireOverlay: $('spireOverlay'),
+      spireDialog: $('spireDialog'),
+      spireActions: $('spireActions'),
+      spireNextBtn: $('spireNextBtn'),
+      protocolWrap: $('protocolWrap'),
+      btnEndingA: $('btnEndingA'),
+      btnEndingB: $('btnEndingB'),
+      fillA: $('fillA'),
+      fillB: $('fillB'),
+      tagA: $('tagA'),
+      tagB: $('tagB'),
+      endingOverlay: $('endingOverlay'),
+      endingCard: $('endingCard'),
+      endKicker: $('endKicker'),
+      endTitle: $('endTitle'),
+      endNarrative: $('endNarrative'),
+      endMotto: $('endMotto'),
+      stingerTriggerBtn: $('stingerTriggerBtn'),
+      replayChoiceBtn: $('replayChoiceBtn'),
+      replayPartBtn: $('replayPartBtn'),
+      hubBtn: $('hubBtn'),
+      stingerOverlay: $('stingerOverlay'),
+      stingerCanvas: $('stingerCanvas'),
+      stingerSub: $('stingerSub'),
+      stingerQuote: $('stingerQuote'),
+      stingerActions: $('stingerActions'),
+      stingerReplayChoice: $('stingerReplayChoice'),
+      stingerReplayPart: $('stingerReplayPart'),
+      stingerHub: $('stingerHub')
+    };
+
+    const audio = S.createAudio();
+    let selectedMode = 'tactical';
+    let sim = S.createSim(selectedMode);
+    let started = false;
+    let spireIdx = 0;
+    let lastTs = 0;
+    let rafId = null;
+    let stingerRaf = null;
+    let stingerStart = 0;
+    let stingerCreaked = false;
+    let stingerPinged = false;
+    let holdTimer = null;
+    let holdChoice = null;
+    let holdProgress = 0;
+
+    // Read Part V handoff parameter (?v5=sever or ?v5=seize)
+    const searchStr = (w.location && w.location.search) ? w.location.search : '';
+    let v5Flag = 'direct';
+    if (searchStr.includes('v5=sever')) v5Flag = 'sever';
+    else if (searchStr.includes('v5=seize')) v5Flag = 'seize';
+    if (els.briefContText) {
+      els.briefContText.textContent = S.CONTINUITY[v5Flag] || S.CONTINUITY.direct;
+    }
+
+    function setComms(tag, text, tone) {
+      if (els.commsTag) {
+        els.commsTag.textContent = tag;
+        els.commsTag.className = 'commsTag' + (tone === 'warn' ? ' warn' : tone === 'alert' ? ' alert' : '');
+      }
+      if (els.commsText) els.commsText.textContent = text;
+    }
+
+    function updateHud() {
+      const st = sim.state;
+      const counts = sim.getCounts();
+      if (els.hudRelays) els.hudRelays.textContent = st.capturedCount + '/3 RELAYS';
+      if (els.hudBw) els.hudBw.textContent = 'BW ' + Math.floor(st.bandwidth);
+      if (els.hudObj) {
+        els.hudObj.textContent = st.capturedCount < 3
+          ? 'LOCK RELAYS ALPHA, BETA, GAMMA'
+          : 'WEAPONS COLD · ADVANCE TO ANCHOR SPIRE';
+      }
+      if (els.cntAll) els.cntAll.textContent = String(counts.all);
+      if (els.cntVan) els.cntVan.textContent = String(counts.vanguard);
+      if (els.cntSig) els.cntSig.textContent = String(counts.signal);
+      if (els.cntBrc) els.cntBrc.textContent = String(counts.breach);
+
+      const chipMap = {
+        all: els.selAll, vanguard: els.selVan, signal: els.selSig, breach: els.selBrc
+      };
+      Object.keys(chipMap).forEach(k => {
+        if (chipMap[k]) chipMap[k].classList.toggle('active', st.selected === k);
+      });
+
+      if (els.btnPulse) els.btnPulse.disabled = st.bandwidth < 40 || st.spireReached;
+      if (els.btnReinforce) els.btnReinforce.disabled = st.bandwidth < 50 || counts.all >= 6 || st.spireReached;
+
+      if (st.lastComms) {
+        setComms(st.weaponsCold ? 'SPIRE' : (st.truthLevel >= 1 ? 'INTERCEPT' : 'UPLINK'), st.lastComms, st.lastCommsTone);
+      }
+    }
+
+    function resizeCanvas(canvas) {
+      if (!canvas || !canvas.parentElement) return { w: 360, h: 480 };
+      const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { width: 360, height: 480 };
+      const cw = Math.max(280, Math.floor(rect.width || 360));
+      const ch = Math.max(280, Math.floor(rect.height || 480));
+      const dpr = Math.min(2, (w.devicePixelRatio || 1));
+      if (canvas.width !== Math.floor(cw * dpr) || canvas.height !== Math.floor(ch * dpr)) {
+        canvas.width = Math.floor(cw * dpr);
+        canvas.height = Math.floor(ch * dpr);
+      }
+      return { w: canvas.width, h: canvas.height, dpr };
+    }
+
+    function openIntercept(key) {
+      const data = S.INTERCEPTS[key];
+      if (!data) return;
+      sim.state.paused = true;
+      audio.sfx('capture');
+      if (els.intKicker) els.intKicker.textContent = data.kicker;
+      if (els.intTitle) els.intTitle.textContent = data.title;
+      if (els.intMeta) els.intMeta.textContent = data.meta;
+      if (els.intBody) els.intBody.textContent = data.body;
+      if (els.intImpact) els.intImpact.textContent = data.impact;
+      sim.state.lastComms = data.comms;
+      sim.state.lastCommsTone = 'warn';
+      if (els.interceptOverlay) els.interceptOverlay.classList.remove('hidden');
+      updateHud();
+    }
+
+    function closeIntercept() {
+      if (els.interceptOverlay) els.interceptOverlay.classList.add('hidden');
+      sim.state.paused = false;
+      audio.sfx('cmd');
+    }
+
+    function renderSpireStep() {
+      if (!els.spireDialog) return;
+      els.spireDialog.innerHTML = '';
+      for (let i = 0; i <= spireIdx && i < S.SPIRE_STEPS.length; i++) {
+        const item = S.SPIRE_STEPS[i];
+        const box = d.createElement('div');
+        box.className = 'logLine';
+        const sp = d.createElement('div');
+        sp.className = 'logSpeaker' + (item.cls ? ' ' + item.cls : '');
+        sp.textContent = item.speaker;
+        const body = d.createElement('div');
+        body.textContent = item.text;
+        box.appendChild(sp);
+        box.appendChild(body);
+        els.spireDialog.appendChild(box);
+      }
+      const atEnd = spireIdx >= S.SPIRE_STEPS.length - 1;
+      if (els.spireActions) els.spireActions.classList.toggle('hidden', atEnd);
+      if (els.protocolWrap) els.protocolWrap.classList.toggle('hidden', !atEnd);
+      if (atEnd) {
+        audio.playNeedle();
+      }
+    }
+
+    function openSpire(jumpToChoice) {
+      sim.state.paused = true;
+      sim.state.spireReached = true;
+      sim.state.weaponsCold = true;
+      spireIdx = jumpToChoice ? S.SPIRE_STEPS.length - 1 : 0;
+      if (els.endingOverlay) els.endingOverlay.classList.add('hidden');
+      if (els.stingerOverlay) els.stingerOverlay.classList.add('hidden');
+      stopStingerLoop();
+      audio.setMode('spire');
+      renderSpireStep();
+      if (els.spireOverlay) els.spireOverlay.classList.remove('hidden');
+      resetHoldVisuals();
+    }
+
+    function advanceSpire() {
+      if (spireIdx < S.SPIRE_STEPS.length - 1) {
+        spireIdx++;
+        audio.sfx('cmd');
+        renderSpireStep();
+      }
+    }
+
+    function resetHoldVisuals() {
+      if (holdTimer) { clearInterval(holdTimer); holdTimer = null; }
+      holdChoice = null;
+      holdProgress = 0;
+      if (els.fillA) els.fillA.style.width = '0%';
+      if (els.fillB) els.fillB.style.width = '0%';
+      if (els.tagA) els.tagA.textContent = 'HOLD TO CONFIRM SEVERANCE';
+      if (els.tagB) els.tagB.textContent = 'HOLD TO CONFIRM OVERRIDE';
+    }
+
+    function executeEnding(choice) {
+      resetHoldVisuals();
+      const spec = S.ENDINGS[choice];
+      if (!spec) return;
+      if (els.spireOverlay) els.spireOverlay.classList.add('hidden');
+
+      sim.state.endingPhase = choice === 'A' ? 'sever' : 'remain';
+      if (choice === 'A') {
+        audio.stopAll();
+        audio.sfx('sever');
+        audio.setMode('endingA');
+      } else {
+        audio.sfx('banish');
+        audio.playSideB();
+      }
+
+      if (els.endingCard) els.endingCard.className = 'card ' + spec.cardClass;
+      if (els.endKicker) {
+        els.endKicker.textContent = spec.kicker;
+        els.endKicker.className = 'kicker' + (choice === 'B' ? ' red' : '');
+      }
+      if (els.endTitle) els.endTitle.textContent = spec.title;
+      if (els.endNarrative) {
+        els.endNarrative.innerHTML = '';
+        spec.paragraphs.forEach(pText => {
+          const p = d.createElement('p');
+          p.className = 'lead';
+          p.textContent = pText;
+          els.endNarrative.appendChild(p);
+        });
+      }
+      if (els.endMotto) els.endMotto.textContent = '"' + spec.motto + '"';
+      if (els.stingerTriggerBtn) els.stingerTriggerBtn.classList.toggle('hidden', choice !== 'B');
+      if (els.endingOverlay) els.endingOverlay.classList.remove('hidden');
+    }
+
+    function startHold(choice) {
+      if (holdTimer) clearInterval(holdTimer);
+      holdChoice = choice;
+      holdProgress = 0;
+      const fillEl = choice === 'A' ? els.fillA : els.fillB;
+      const tagEl = choice === 'A' ? els.tagA : els.tagB;
+      if (tagEl) tagEl.textContent = 'CONFIRMING PROTOCOL...';
+      holdTimer = setInterval(() => {
+        holdProgress += 0.05;
+        if (fillEl) fillEl.style.width = Math.min(100, Math.round(holdProgress * 100)) + '%';
+        if (holdProgress >= 1) {
+          executeEnding(choice);
+        }
+      }, 40);
+    }
+
+    function cancelHold() {
+      if (holdChoice) resetHoldVisuals();
+    }
+
+    function stopStingerLoop() {
+      if (stingerRaf && typeof w.cancelAnimationFrame === 'function') {
+        w.cancelAnimationFrame(stingerRaf);
+      }
+      stingerRaf = null;
+    }
+
+    function renderStingerFrame(elapsed) {
+      if (els.stingerCanvas && els.stingerCanvas.getContext) {
+        const dim = resizeCanvas(els.stingerCanvas);
+        const sctx = els.stingerCanvas.getContext('2d');
+        if (sctx) S.renderStinger(sctx, dim.w, dim.h, elapsed);
+      }
+      if (elapsed >= 1.9 && !stingerCreaked) {
+        stingerCreaked = true;
+        audio.playChairCreak();
+        if (els.stingerSub) els.stingerSub.textContent = 'ORIGINAL UNIVERSE // BUNKER TERMINAL 01';
+      }
+      if (elapsed >= 4.6 && !stingerPinged) {
+        stingerPinged = true;
+        audio.playPing();
+        if (els.stingerSub) els.stingerSub.textContent = 'COUNTERPART ONLINE // CARRIER WAVE DETECTED';
+      }
+      if (elapsed >= 5.6) {
+        if (els.stingerQuote) els.stingerQuote.textContent = '"' + S.MOTTO_TRUTH + '"';
+        if (els.stingerActions) els.stingerActions.classList.remove('hidden');
+      }
+    }
+
+    function openStinger() {
+      if (els.endingOverlay) els.endingOverlay.classList.add('hidden');
+      if (els.stingerOverlay) els.stingerOverlay.classList.remove('hidden');
+      if (els.stingerSub) els.stingerSub.textContent = '';
+      if (els.stingerQuote) els.stingerQuote.textContent = '';
+      if (els.stingerActions) els.stingerActions.classList.add('hidden');
+      stingerCreaked = false;
+      stingerPinged = false;
+      audio.startBunkerHum();
+      stingerStart = (w.performance && w.performance.now) ? w.performance.now() : Date.now();
+      const loop = (ts) => {
+        const now = ts || Date.now();
+        const elapsed = (now - stingerStart) / 1000;
+        renderStingerFrame(elapsed);
+        if (els.stingerOverlay && !els.stingerOverlay.classList.contains('hidden')) {
+          stingerRaf = w.requestAnimationFrame(loop);
+        }
+      };
+      if (typeof w.requestAnimationFrame === 'function') {
+        stingerRaf = w.requestAnimationFrame(loop);
+      } else {
+        renderStingerFrame(6.0);
+      }
+    }
+
+    function startMission() {
+      audio.unlock();
+      audio.setMode('tactical');
+      audio.sfx('cmd');
+      sim = S.createSim(selectedMode);
+      started = true;
+      if (els.briefOverlay) els.briefOverlay.classList.add('hidden');
+      if (els.endingOverlay) els.endingOverlay.classList.add('hidden');
+      if (els.spireOverlay) els.spireOverlay.classList.add('hidden');
+      if (els.stingerOverlay) els.stingerOverlay.classList.add('hidden');
+      stopStingerLoop();
+      updateHud();
+    }
+
+    function frame(ts) {
+      const now = ts || Date.now();
+      const dt = lastTs ? Math.min(0.1, (now - lastTs) / 1000) : 0.016;
+      lastTs = now;
+
+      if (started) {
+        const events = sim.step(dt);
+        for (const ev of events) {
+          if (ev.type === 'capture') openIntercept(ev.intercept);
+          else if (ev.type === 'spire_unlocked') {
+            if (els.mapHint) els.mapHint.textContent = 'WEAPONS COLD · TAP THE ANCHOR SPIRE AT TOP';
+          } else if (ev.type === 'spire_reached') {
+            openSpire(false);
+          }
+        }
+        updateHud();
+      }
+
+      if (els.tacCanvas && els.tacCanvas.getContext) {
+        const dim = resizeCanvas(els.tacCanvas);
+        const ctx = els.tacCanvas.getContext('2d');
+        if (ctx) S.renderTactical(ctx, dim.w, dim.h, sim.state, now / 1000);
+      }
+
+      if (typeof w.requestAnimationFrame === 'function') {
+        rafId = w.requestAnimationFrame(frame);
+      }
+    }
+
+    // Bind UI controls
+    if (els.modeTactical) els.modeTactical.addEventListener('click', () => {
+      selectedMode = 'tactical';
+      els.modeTactical.classList.add('active');
+      if (els.modeNarrative) els.modeNarrative.classList.remove('active');
+    });
+    if (els.modeNarrative) els.modeNarrative.addEventListener('click', () => {
+      selectedMode = 'narrative';
+      els.modeNarrative.classList.add('active');
+      if (els.modeTactical) els.modeTactical.classList.remove('active');
+    });
+    if (els.startBtn) els.startBtn.addEventListener('click', startMission);
+
+    if (els.muteBtn) els.muteBtn.addEventListener('click', () => {
+      audio.unlock();
+      const m = audio.toggleMute();
+      els.muteBtn.textContent = m ? 'SND OFF' : 'SND ON';
+      els.muteBtn.classList.toggle('muted', m);
+    });
+
+    const bindChip = (el, grp) => {
+      if (!el) return;
+      el.addEventListener('click', () => {
+        audio.unlock();
+        audio.sfx('cmd');
+        sim.selectGroup(grp);
+        updateHud();
+      });
+    };
+    bindChip(els.selAll, 'all');
+    bindChip(els.selVan, 'vanguard');
+    bindChip(els.selSig, 'signal');
+    bindChip(els.selBrc, 'breach');
+
+    if (els.btnPulse) els.btnPulse.addEventListener('click', () => {
+      audio.unlock();
+      if (sim.triggerPulse()) {
+        audio.sfx('pulse');
+        updateHud();
+      }
+    });
+    if (els.btnReinforce) els.btnReinforce.addEventListener('click', () => {
+      audio.unlock();
+      if (sim.triggerReinforce()) {
+        audio.sfx('reinforce');
+        updateHud();
+      }
+    });
+
+    if (els.tacCanvas) {
+      els.tacCanvas.addEventListener('pointerdown', (e) => {
+        if (!started || sim.state.paused) return;
+        audio.unlock();
+        const rect = els.tacCanvas.getBoundingClientRect();
+        const dpr = els.tacCanvas.width / Math.max(1, rect.width);
+        const sx = (e.clientX - rect.left) * dpr;
+        const sy = (e.clientY - rect.top) * dpr;
+        const pt = S.screenToMap(sx, sy, els.tacCanvas.width, els.tacCanvas.height, sim.state.width, sim.state.height);
+        if (sim.commandMove(pt.x, pt.y)) {
+          audio.sfx('cmd');
+        }
+      });
+    }
+
+    if (els.intCloseBtn) els.intCloseBtn.addEventListener('click', closeIntercept);
+    if (els.spireNextBtn) els.spireNextBtn.addEventListener('click', advanceSpire);
+
+    const wireHold = (el, choice) => {
+      if (!el) return;
+      if (el.style) el.style.touchAction = 'none';
+      el.addEventListener('contextmenu', e => e.preventDefault());
+      el.addEventListener('pointerdown', (e) => {
+        if (e.preventDefault) e.preventDefault();
+        audio.unlock();
+        startHold(choice);
+      });
+      el.addEventListener('pointerup', cancelHold);
+      el.addEventListener('pointerleave', cancelHold);
+      el.addEventListener('pointercancel', cancelHold);
+    };
+    wireHold(els.btnEndingA, 'A');
+    wireHold(els.btnEndingB, 'B');
+
+    if (els.stingerTriggerBtn) els.stingerTriggerBtn.addEventListener('click', openStinger);
+    if (els.replayChoiceBtn) els.replayChoiceBtn.addEventListener('click', () => openSpire(true));
+    if (els.stingerReplayChoice) els.stingerReplayChoice.addEventListener('click', () => openSpire(true));
+    if (els.replayPartBtn) els.replayPartBtn.addEventListener('click', startMission);
+    if (els.stingerReplayPart) els.stingerReplayPart.addEventListener('click', startMission);
+
+    const goHub = () => {
+      audio.stopAll();
+      if (w.location) w.location.href = './index.html';
+    };
+    if (els.hubBtn) els.hubBtn.addEventListener('click', goHub);
+    if (els.stingerHub) els.stingerHub.addEventListener('click', goHub);
+
+    updateHud();
+    if (typeof w.requestAnimationFrame === 'function') {
+      rafId = w.requestAnimationFrame(frame);
+    }
+
+    return {
+      getSim: () => sim,
+      audio,
+      startMission,
+      openSpire,
+      advanceSpire,
+      executeEnding,
+      openStinger,
+      renderStingerFrame
+    };
+  }
+
+  S.initApp = initApp;
+
+  if (typeof root.document !== 'undefined' && root.document.getElementById) {
+    if (root.document.readyState === 'loading') {
+      root.document.addEventListener('DOMContentLoaded', () => initApp(root.document, root));
+    } else {
+      initApp(root.document, root);
+    }
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+</body>
+</html>

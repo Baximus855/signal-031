@@ -1,0 +1,139 @@
+<div id="app">
+  <header class="topHud">
+    <div class="hudLeft">
+      <div class="hudTitle">SIGNAL 031 // VI : THE STANDARD</div>
+      <div class="hudObj" id="hudObj">LOCK RELAYS ALPHA, BETA, GAMMA</div>
+    </div>
+    <div class="hudRight">
+      <div class="pill relays" id="hudRelays">0/3 RELAYS</div>
+      <div class="pill bw" id="hudBw">BW 60</div>
+      <button id="muteBtn" class="iconBtn" type="button">SND ON</button>
+    </div>
+  </header>
+
+  <div class="commsBar">
+    <span class="commsTag" id="commsTag">UPLINK</span>
+    <div class="commsText" id="commsText">Needle-Point.wav carrier locked across regional implant relays.</div>
+  </div>
+
+  <main class="mapWrap">
+    <canvas id="tacCanvas"></canvas>
+    <div class="mapHint" id="mapHint">SELECT SQUADS BELOW · TAP MAP TO MOVE OR CAPTURE</div>
+  </main>
+
+  <footer class="dock">
+    <div class="dockRow">
+      <button id="selAll" class="chipBtn active" type="button">ALL<span id="cntAll">3</span></button>
+      <button id="selVan" class="chipBtn" type="button">VANGUARD<span id="cntVan">1</span></button>
+      <button id="selSig" class="chipBtn" type="button">SIGNAL<span id="cntSig">1</span></button>
+      <button id="selBrc" class="chipBtn" type="button">BREACH<span id="cntBrc">1</span></button>
+    </div>
+    <div class="dockRow actions">
+      <button id="btnPulse" class="actBtn pulse" type="button">SIGNAL PULSE · 40 BW</button>
+      <button id="btnReinforce" class="actBtn" type="button">REINFORCE · 50 BW</button>
+    </div>
+  </footer>
+</div>
+
+<div id="briefOverlay" class="overlay">
+  <div class="card">
+    <div class="kicker">SIGNAL 031 // CHAPTER VI FINALE</div>
+    <h1>VI · THE STANDARD</h1>
+    <p class="lead">You are off the floor and inside the command chair. The Needle-Point.wav signal you carried from Part I has propagated through the military neural grid.</p>
+    <div class="codecBox" id="briefContinuity">
+      <div class="codecMeta">CODEC 031.99 // LINK STATUS</div>
+      <div id="briefContText"></div>
+    </div>
+    <p class="lead">Direct neural-linked squads across three regional relays to reach the Anchor Spire. No boss fight waits at the top. Only the ledger.</p>
+    <div class="modeGrid">
+      <button id="modeTactical" class="modeBtn active" type="button">
+        <strong>TACTICAL</strong>
+        <span>Active resistance jammers and counter-pushes across all relays.</span>
+      </button>
+      <button id="modeNarrative" class="modeBtn" type="button">
+        <strong>NARRATIVE</strong>
+        <span>Lighter resistance pressure focused on command flow and the finale.</span>
+      </button>
+    </div>
+    <button id="startBtn" class="primaryBtn" type="button">ENGAGE NEURAL UPLINK</button>
+  </div>
+</div>
+
+<div id="interceptOverlay" class="overlay hidden">
+  <div class="card">
+    <div class="kicker amber" id="intKicker">BLACK-BOX INTERCEPT</div>
+    <h2 id="intTitle">DECRYPTED LOG</h2>
+    <div class="codecBox amber">
+      <div class="codecMeta" id="intMeta">SOURCE // RELAY ARCHIVE</div>
+      <div id="intBody"></div>
+    </div>
+    <p class="lead" id="intImpact"></p>
+    <button id="intCloseBtn" class="primaryBtn" type="button">RETURN TO TACTICAL GRID</button>
+  </div>
+</div>
+
+<div id="spireOverlay" class="overlay hidden">
+  <div class="card">
+    <div class="kicker amber">SECTOR 04 // THE ANCHOR SPIRE</div>
+    <h2>WEAPONS COLD · DIRECT CHANNEL</h2>
+    <div id="spireDialog"></div>
+    <div id="spireActions" class="btnStack">
+      <button id="spireNextBtn" class="primaryBtn" type="button">ADVANCE TRANSMISSION</button>
+    </div>
+    <div id="protocolWrap" class="protocolWrap hidden">
+      <button id="btnEndingA" class="holdBtn" type="button">
+        <div class="holdFill" id="fillA"></div>
+        <strong>ENDING A · PROTOCOL: SEVER</strong>
+        <span>Purge Needle-Point.wav from every military implant, release the resistance, collapse the rift, and return to your own universe.</span>
+        <span class="holdTag" id="tagA">HOLD TO CONFIRM SEVERANCE</span>
+      </button>
+      <button id="btnEndingB" class="holdBtn remain" type="button">
+        <div class="holdFill" id="fillB"></div>
+        <strong>ENDING B · PROTOCOL: REMAIN</strong>
+        <span>Hard-lock the neural network under ONYX command, redirect the dimensional tether onto the Counterpart, and banish him across the rift.</span>
+        <span class="holdTag" id="tagB">HOLD TO CONFIRM OVERRIDE</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="endingOverlay" class="overlay solid hidden">
+  <div class="card" id="endingCard">
+    <div class="kicker" id="endKicker">PROTOCOL EXECUTED</div>
+    <h2 id="endTitle">LINK CLOSED</h2>
+    <div id="endNarrative"></div>
+    <div class="creditsBox">
+      <div class="credHead">SIGNAL 031 // COMPLETE ANTHOLOGY</div>
+      <div class="credTitle">ONYX DIGITAL INTELLIGENCE</div>
+      <div class="credRole">Creator, Writer &amp; Director: Clayton Bax</div>
+      <div class="credList">
+        <div>PART I · RADIO MYSTERY</div>
+        <div>PART II · THE LIGHT BELOW</div>
+        <div>PART III · GONE EAST</div>
+        <div>PART IV · SLIPSTREAM</div>
+        <div>PART V · THE OTHER SHORE</div>
+        <div>PART VI · THE STANDARD</div>
+      </div>
+      <div class="credMotto" id="endMotto"></div>
+    </div>
+    <div class="btnStack">
+      <button id="stingerTriggerBtn" class="primaryBtn hidden" type="button">CONTINUE · POST-CREDITS SIGNAL</button>
+      <button id="replayChoiceBtn" class="secBtn" type="button">REPLAY FINAL PROTOCOL</button>
+      <button id="replayPartBtn" class="secBtn" type="button">REPLAY PART VI</button>
+      <button id="hubBtn" class="secBtn" type="button">RETURN TO SIGNAL 031 HUB</button>
+    </div>
+  </div>
+</div>
+
+<div id="stingerOverlay" class="overlay solid hidden">
+  <canvas id="stingerCanvas"></canvas>
+  <div class="stingerCaptionWrap">
+    <div class="stingerSub" id="stingerSub"></div>
+    <div class="stingerQuote" id="stingerQuote"></div>
+    <div id="stingerActions" class="btnStack hidden">
+      <button id="stingerReplayChoice" class="primaryBtn" type="button">REPLAY FINAL PROTOCOL</button>
+      <button id="stingerReplayPart" class="secBtn" type="button">REPLAY PART VI</button>
+      <button id="stingerHub" class="secBtn" type="button">RETURN TO SIGNAL 031 HUB</button>
+    </div>
+  </div>
+</div>
