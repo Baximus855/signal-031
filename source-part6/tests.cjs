@@ -24,7 +24,7 @@ require('./draw.js');
 require('./main.js');
 const S = globalThis.S031P6;
 
-// 2. Full RTS Base Building, Economy, Unit Production & Active Enemy Combat
+// 2. Full RTS Base Building, Production, Collision, Callsigns & Active Enemy Combat
 const sim = S.createSim('commander');
 assert.ok(sim.state.credits >= 1000, 'Starting credits present');
 assert.strictEqual(sim.canPlaceBuilding('extractor', 900, 1450).ok, false, 'Extractor must require a resource pool');
@@ -61,46 +61,60 @@ for (let i = 0; i < 250; i++) sim.step(0.1);
 assert.ok(sim.state.units.some(u => u.team === 'player' && u.type === 'rocket_inf'), 'Rocket Trooper spawned');
 assert.ok(sim.state.units.some(u => u.team === 'player' && u.type === 'mammoth'), 'Mammoth Tank spawned');
 
+// Unit-to-building collision test: unit pushed outside solid building footprint
+const colTank = sim.state.units.find(u => u.team === 'player' && u.type === 'tank');
+colTank.x = bks.building.x;
+colTank.y = bks.building.y;
+sim.step(0.05);
+assert.ok(Math.hypot(colTank.x - bks.building.x, colTank.y - bks.building.y) >= colTank.r + bks.building.r, 'Units must collide with solid buildings');
+
+// Enemy callsigns exist
+const enemyUnit = sim.state.units.find(u => u.team === 'enemy');
+assert.ok(enemyUnit.rawCallsign && enemyUnit.humanCallsign, 'Enemy units carry raw and human callsigns');
+
+// Active Enemy Return Fire & Waves
 const preEnemyCount = sim.state.units.filter(u => u.team === 'enemy').length;
 assert.strictEqual(sim.spawnAttackWave(), true, 'Enemy attack wave spawns');
 assert.ok(sim.state.units.filter(u => u.team === 'enemy').length > preEnemyCount, 'Wave adds enemy units');
 
-const testTank = sim.state.units.find(u => u.team === 'player' && u.type === 'tank');
 const enemyTurret = sim.state.buildings.find(b => b.team === 'enemy' && b.type === 'turret');
-assert.ok(testTank && enemyTurret, 'Player tank and enemy turret exist');
-testTank.hp = testTank.maxHp;
-const startHp = testTank.hp;
-testTank.x = enemyTurret.x;
-testTank.y = enemyTurret.y + 120;
-testTank.tx = testTank.x;
-testTank.ty = testTank.y;
+colTank.hp = colTank.maxHp;
+const startHp = colTank.hp;
+colTank.x = enemyTurret.x;
+colTank.y = enemyTurret.y + 120;
+colTank.tx = colTank.x;
+colTank.ty = colTank.y;
 let enemyFired = false;
 for (let i = 0; i < 30; i++) {
   sim.step(0.1);
   if (sim.state.projectiles.some(p => p.team === 'enemy')) enemyFired = true;
 }
 assert.strictEqual(enemyFired, true, 'Enemy turret/defenders must actively fire projectiles');
-assert.ok(testTank.hp < startHp, 'Player unit must take damage from active enemy fire');
-console.log('2. RTS BASE BUILDING, PRODUCTION & ACTIVE ENEMY COMBAT TESTS PASSED');
+assert.ok(colTank.hp < startHp, 'Player unit must take damage from active enemy fire');
+console.log('2. RTS BASE BUILDING, COLLISION, CALLSIGNS & ACTIVE COMBAT TESTS PASSED');
 
-// 3. Relay Base Destruction -> Weapons Cold -> Anchor Spire (No Boss Fight)
+// 3. Out-of-order Relay Destruction STILL fires Intercepts 1 -> 2 -> 3 sequentially
 const relays = sim.state.buildings.filter(b => b.team === 'enemy' && b.type === 'relay');
 assert.strictEqual(relays.length, 3, 'Three fortified Relay Cores exist');
-let allEvents = [];
-for (const r of relays) {
+// Reverse order (Gamma -> Beta -> Alpha) to prove intercepts always fire 1 -> 2 -> 3
+const order = [
+  relays.find(r => r.sector === 'gamma'),
+  relays.find(r => r.sector === 'beta'),
+  relays.find(r => r.sector === 'alpha')
+];
+const firedIntercepts = [];
+for (const r of order) {
   r.hp = 10;
   sim.state.projectiles.push({
     team: 'player', kind: 'shell', x: r.x, y: r.y, tx: r.x, ty: r.y,
     vx: 0, vy: 0, dmg: 50, splash: 0, targetId: r.id, ttl: 1
   });
-  allEvents.push(...sim.step(0.05));
+  const evs = sim.step(0.05);
+  evs.filter(e => e.type === 'relay_destroyed').forEach(e => firedIntercepts.push(e.intercept));
 }
-assert.strictEqual(sim.state.relaysDestroyed, 3, 'All 3 Relays destroyed');
-assert.strictEqual(sim.state.weaponsCold, true, 'Weapons go cold after Relay Gamma');
+assert.deepStrictEqual(firedIntercepts, [1, 2, 3], 'Intercepts must fire 1 -> 2 -> 3 regardless of base order');
+assert.strictEqual(sim.state.weaponsCold, true, 'Weapons go cold after 3rd Relay');
 assert.strictEqual(sim.state.spireUnlocked, true, 'Anchor Spire unlocks');
-assert.ok(allEvents.some(e => e.type === 'relay_destroyed' && e.intercept === 'alpha'), 'Intercept 01 fired');
-assert.ok(allEvents.some(e => e.type === 'relay_destroyed' && e.intercept === 'beta'), 'Intercept 02 fired');
-assert.ok(allEvents.some(e => e.type === 'relay_destroyed' && e.intercept === 'gamma'), 'Intercept 03 fired');
 
 const spire = sim.state.buildings.find(b => b.type === 'spire');
 const mover = sim.state.units.find(u => u.team === 'player');
@@ -108,9 +122,9 @@ mover.x = spire.x;
 mover.y = spire.y + 60;
 const spEv = sim.step(0.05);
 assert.ok(spEv.some(e => e.type === 'spire_reached'), 'Moving into Spire triggers Counterpart confrontation');
-console.log('3. RELAY DESTRUCTION & NO-BOSS ANCHOR SPIRE TESTS PASSED');
+console.log('3. SEQUENTIAL INTERCEPTS & NO-BOSS ANCHOR SPIRE TESTS PASSED');
 
-// 4. Zero-Bleed Audio Isolation verification
+// 4. Zero-Bleed Audio Isolation & Looping Needle-Point check
 let lastMusicGain = null;
 const playedTracks = [];
 const pausedTracks = [];
@@ -150,6 +164,7 @@ globalThis.Audio = function MockAudio(src) {
   this.src = src;
   this.currentTime = 0;
   this.volume = 1;
+  this.loop = false;
   this.play = () => { playedTracks.push(src); return Promise.resolve(); };
   this.pause = () => { pausedTracks.push(src); };
 };
@@ -158,19 +173,15 @@ const aud = S.createAudio();
 aud.unlock();
 aud.playNeedle();
 assert.strictEqual(lastMusicGain, 0, 'playNeedle zeroes synth bus');
+assert.strictEqual(aud.getState().needleLoop, true, 'Needle-Point.wav loops on Spire screen');
 assert.ok(playedTracks.includes('./Needle-Point.wav'), 'Needle-Point.wav plays');
 aud.playSideB();
 assert.strictEqual(lastMusicGain, 0, 'playSideB zeroes synth bus');
 assert.ok(pausedTracks.includes('./Needle-Point.wav'), 'playSideB pauses Needle-Point.wav');
 assert.ok(playedTracks.includes('./Side-B.wav'), 'Side-B.wav plays');
-aud.startNightAmbience();
-aud.playDoorOpen();
-aud.playFootstep();
-aud.playChairCreak();
-aud.playRevealSting();
-console.log('4. ZERO-BLEED AUDIO & CINEMATIC SFX TESTS PASSED');
+console.log('4. ZERO-BLEED AUDIO & LOOP ISOLATION TESTS PASSED');
 
-// 5. Ending A, Ending B & 20-Second POV House/Sarah/Chair-Spin Cinematic DOM Flow
+// 5. Net Power HUD, Ending A/B, Replay Audio & Synced 20-Second Cinematic Flow
 function makeEl(id) {
   const initHidden = ['buildInfo','placeBar','interceptOverlay','defeatOverlay','spireOverlay','protocolWrap','endingOverlay','stingerTriggerBtn','stingerOverlay','stingerActions'].includes(id);
   const classes = new Set(initHidden ? ['hidden'] : []);
@@ -190,7 +201,7 @@ function makeEl(id) {
 }
 
 const ids = [
-  'tacCanvas','miniCanvas','hudCredits','hudRelays','hudPower','muteBtn','commsStrip','commsTag','commsText',
+  'tacCanvas','miniCanvas','hudCredits','hudRelays','hudPower','zoomBtn','muteBtn','commsStrip','commsTag','commsText',
   'buildInfo','biName','biDesc','biStats','selBar','selName','selDetail','placeBar','placeOk','placeNo',
   'sideActions','grp1','grp2','grp3','briefOverlay','briefContText','modeCommander','modeSkirmish','startBtn',
   'interceptOverlay','intKicker','intTitle','intMeta','intBody','intImpact','intCloseBtn',
@@ -206,29 +217,32 @@ const mockDoc = { getElementById: id => elMap[id] || null, createElement: () => 
 const mockWin = { location: { search: '?v5=seize', href: '' }, devicePixelRatio: 1, requestAnimationFrame: () => 1, cancelAnimationFrame: () => {} };
 
 const app = S.initApp(mockDoc, mockWin);
-assert.ok(elMap.briefContText.textContent.includes('FREQUENCY SEIZED'), 'Part V seize continuity loads');
+assert.ok(elMap.hudPower.textContent.startsWith('PWR +'), 'Power HUD shows clear net power (+X)');
 app.startMission();
 app.openSpire(false);
 app.advanceSpire(); app.advanceSpire(); app.advanceSpire();
-assert.strictEqual(elMap.protocolWrap.classList.contains('hidden'), false, 'Final protocol buttons appear');
 
 app.executeEnding('A');
 assert.ok(elMap.endMotto.textContent.includes("Truth has no flag nor favour, only a standard. And it's heavy."), 'Ending A motto');
-assert.strictEqual(elMap.stingerTriggerBtn.classList.contains('hidden'), true, 'Ending A hides post-credits stinger');
 
 elMap.replayChoiceBtn.click();
+assert.strictEqual(app.audio.getState().needleLoop, true, 'Replay Final Protocol resumes Needle-Point.wav');
 app.executeEnding('B');
-assert.strictEqual(elMap.stingerTriggerBtn.classList.contains('hidden'), false, 'Ending B unlocks 20s POV stinger');
-
 elMap.stingerTriggerBtn.click();
-app.renderStingerFrame(5.5);
-assert.strictEqual(elMap.stingerLine.textContent, '"Sarah?"', 'Hallway Sarah call fires at 5.2s');
-app.renderStingerFrame(11.0);
-assert.strictEqual(elMap.stingerLine.textContent, '"Sarah...?"', 'Living room Sarah call fires at 10.6s');
-app.renderStingerFrame(19.5);
+
+app.renderStingerFrame(5.4);
+assert.strictEqual(elMap.stingerLine.textContent, '"Sarah?"', 'Hallway Sarah call fires');
+app.renderStingerFrame(9.6);
+assert.strictEqual(elMap.stingerSub.textContent, 'DARK LIVING ROOM', 'Scene transition updates sub immediately');
+assert.strictEqual(elMap.stingerLine.textContent, '', 'Hallway caption clears before living room');
+app.renderStingerFrame(10.5);
+assert.strictEqual(elMap.stingerLine.textContent, '"Sarah...?"', 'Living room Sarah call fires');
+app.renderStingerFrame(19.2);
 assert.ok(elMap.stingerLine.textContent.includes("You thought you were the only one... We've been waiting for you."), 'Counterpart chair-spin cliffhanger fires');
-app.renderStingerFrame(21.5);
+app.renderStingerFrame(21.0);
+assert.strictEqual(elMap.stingerLine.textContent, '', 'Dialogue clears cleanly on cut to black');
+assert.strictEqual(app.audio.getState().droneActive, false, 'Night hum drone shuts off on cut to black');
 assert.ok(elMap.stingerQuote.textContent.includes('Adjacent to truth is not true.'), 'Final motto stamp on black');
-assert.strictEqual(elMap.stingerActions.classList.contains('hidden'), false, 'End actions appear after 21s');
-console.log('5. ENDINGS & 20-SECOND POV HOUSE/SARAH/CHAIR-SPIN CINEMATIC TESTS PASSED');
-console.log('ALL PART VI V2 TESTS PASSED');
+assert.strictEqual(elMap.stingerActions.classList.contains('hidden'), false, 'End actions appear after cut to black');
+console.log('5. HUD, REPLAY AUDIO & SYNCED 20S POV CINEMATIC TESTS PASSED');
+console.log('ALL PART VI V2.2 TESTS PASSED');

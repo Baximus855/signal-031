@@ -92,6 +92,11 @@
     }
   };
 
+  const HUMAN_CALLSIGNS = [
+    'KESTREL-4', 'WARDEN-2', 'ASH-7', 'CINDER-1', 'VIGIL-3',
+    'RELIC-6', 'MARROW-5', 'FLINT-8', 'SABLE-3', 'ROOK-9'
+  ];
+
   const RESOURCE_POOLS = [
     { id: 'p1', x: 640, y: 1520, r: 28 },
     { id: 'p2', x: 1160, y: 1520, r: 28 },
@@ -132,12 +137,13 @@
   function createSim(mode) {
     const isCommander = mode !== 'skirmish';
     let nextId = 1;
+    let callIdx = 0;
 
     const state = {
       mode: isCommander ? 'commander' : 'skirmish',
       width: MAP_W,
       height: MAP_H,
-      credits: isCommander ? 1350 : 1600,
+      credits: isCommander ? 1250 : 1450,
       incomePerSec: 16,
       powerGen: 12,
       powerUse: 0,
@@ -161,7 +167,7 @@
       paused: false,
       elapsed: 0,
       waveNumber: 0,
-      waveTimer: isCommander ? 58 : 78,
+      waveTimer: isCommander ? 42 : 54,
       lastComms: 'Establish Extractors on resource pools, build defenses, and crush all 3 Relay Bases.',
       lastCommsTone: 'normal'
     };
@@ -202,10 +208,10 @@
       const spec = UNIT_SPECS[type];
       const o = opts || {};
       const isEnemy = team === 'enemy';
-      const hpScale = isEnemy ? (isCommander ? 0.82 : 0.66) : 1.0;
-      const dmgScale = isEnemy ? (isCommander ? 0.68 : 0.54) : 1.0;
-      const rangeScale = isEnemy ? 0.72 : 1.0;
-      const cdScale = isEnemy ? (isCommander ? 1.28 : 1.48) : 1.0;
+      const hpScale = isEnemy ? (isCommander ? 0.95 : 0.82) : 1.0;
+      const dmgScale = isEnemy ? (isCommander ? 0.86 : 0.74) : 1.0;
+      const rangeScale = isEnemy ? 0.80 : 1.0;
+      const cdScale = isEnemy ? (isCommander ? 1.10 : 1.22) : 1.0;
       const maxHp = Math.round(spec.hp * hpScale);
       const u = {
         id: nextId++,
@@ -235,7 +241,9 @@
         attackMove: !!o.attackMove,
         homeX: x,
         homeY: y,
-        sector: o.sector || null
+        sector: o.sector || null,
+        rawCallsign: isEnemy ? (type === 'tank' || type === 'mammoth' || type === 'artillery' ? 'HOSTILE ARMOR' : 'HOSTILE CELL') : '',
+        humanCallsign: isEnemy ? HUMAN_CALLSIGNS[(callIdx++) % HUMAN_CALLSIGNS.length] : ''
       };
       state.units.push(u);
       return u;
@@ -295,7 +303,7 @@
     addUnit('enemy', 'tank', 835, 475, { sector: 'gamma' });
     addUnit('enemy', 'tank', 965, 475, { sector: 'gamma' });
     addUnit('enemy', 'artillery', 900, 310, { sector: 'gamma' });
-    if (isCommander) addUnit('enemy', 'heavy_inf', 900, 445, { sector: 'gamma' });
+    addUnit('enemy', isCommander ? 'mammoth' : 'tank', 900, 445, { sector: 'gamma' });
 
     // --- SECTOR 04 ANCHOR SPIRE (North Crown - No Boss Fight) ---
     addBuilding('enemy', 'spire', 900, 145, {
@@ -535,16 +543,18 @@
       const src = spawners[(w - 1) % spawners.length];
       const roster = [];
       if (w === 1) {
-        roster.push('rifle', 'rifle');
-        if (isCommander) roster.push('buggy');
-      } else if (w === 2) {
         roster.push('rifle', 'rifle', 'buggy');
         if (isCommander) roster.push('rocket_inf');
-      } else if (w === 3) {
+      } else if (w === 2) {
         roster.push('rifle', 'rocket_inf', 'buggy', 'tank');
-      } else {
+        if (isCommander) roster.push('buggy');
+      } else if (w === 3) {
         roster.push('rifle', 'rocket_inf', 'heavy_inf', 'tank');
         if (isCommander) roster.push('tank');
+      } else {
+        roster.push('rocket_inf', 'heavy_inf', 'tank', 'tank');
+        if (isCommander || w >= 5) roster.push('artillery');
+        if (isCommander && w >= 5) roster.push('mammoth');
       }
 
       roster.forEach((ut, idx) => {
@@ -578,7 +588,7 @@
           state.relaysDestroyed++;
           state.truthLevel = state.relaysDestroyed;
           state.credits += 450;
-          events.push({ type: 'relay_destroyed', intercept: target.intercept });
+          events.push({ type: 'relay_destroyed', intercept: state.relaysDestroyed });
           if (state.relaysDestroyed >= 3) {
             state.weaponsCold = true;
             state.spireUnlocked = true;
@@ -678,7 +688,7 @@
       if (!state.weaponsCold) {
         state.waveTimer -= d;
         if (state.waveTimer <= 0) {
-          state.waveTimer = isCommander ? Math.max(42, 58 - state.waveNumber * 2) : 70;
+          state.waveTimer = isCommander ? Math.max(30, 44 - state.waveNumber * 2) : Math.max(40, 56 - state.waveNumber * 2);
           if (spawnAttackWave()) events.push({ type: 'sfx', kind: 'warn' });
         }
       }
@@ -709,7 +719,7 @@
           if (b.cd > 0) b.cd = Math.max(0, b.cd - d * mult);
           if (b.cd <= 0) {
             let best = null;
-            let bestD = isEnemyT ? Math.round(spec.range * 0.70) : spec.range;
+            let bestD = isEnemyT ? Math.round(spec.range * 0.80) : spec.range;
             for (const u of state.units) {
               if (u.hp <= 0 || u.team === b.team) continue;
               const dd = dist(b.x, b.y, u.x, u.y);
@@ -717,10 +727,10 @@
             }
             if (best) {
               const effSpec = isEnemyT
-                ? { ...spec, dmg: Math.round(spec.dmg * (isCommander ? 0.68 : 0.54)) }
+                ? { ...spec, dmg: Math.round(spec.dmg * (isCommander ? 0.86 : 0.74)) }
                 : spec;
               fireWeapon(b, best, effSpec, events);
-              b.cd = isEnemyT ? spec.cd * (isCommander ? 1.32 : 1.52) : spec.cd;
+              b.cd = isEnemyT ? spec.cd * (isCommander ? 1.12 : 1.24) : spec.cd;
             }
           }
         }
@@ -792,7 +802,7 @@
           }
 
           if (!target && (u.attackMove || u.team === 'enemy')) {
-            const aggroRange = u.team === 'enemy' ? (u.sector === 'spire' ? 0 : u.range + 50) : u.range + 95;
+            const aggroRange = u.team === 'enemy' ? (u.sector === 'spire' ? 0 : u.range + 75) : u.range + 95;
             let bestD = aggroRange;
             for (const other of state.units) {
               if (other.hp <= 0 || other.team === u.team) continue;
@@ -848,6 +858,28 @@
             const py = (dy / dd) * push;
             if (isPassable(a.x - px, a.y - py)) { a.x -= px; a.y -= py; }
             if (isPassable(b.x + px, b.y + py)) { b.x += px; b.y += py; }
+          }
+        }
+      }
+
+      // Unit-to-building collision so tanks never stack on solid structures
+      for (const u of state.units) {
+        if (u.hp <= 0) continue;
+        for (const b of state.buildings) {
+          if (b.hp <= 0) continue;
+          const dx = u.x - b.x;
+          const dy = u.y - b.y;
+          const dd = Math.hypot(dx, dy);
+          const minD = u.r + b.r + 4;
+          if (dd < minD) {
+            const nx = dd > 0.1 ? dx / dd : 0;
+            const ny = dd > 0.1 ? dy / dd : 1;
+            const pushX = b.x + nx * minD;
+            const pushY = b.y + ny * minD;
+            if (isPassable(pushX, pushY)) {
+              u.x = pushX;
+              u.y = pushY;
+            }
           }
         }
       }

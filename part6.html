@@ -9,7 +9,7 @@
 <link rel="icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
-html,body{margin:0;padding:0;width:100%;height:100%;height:100dvh;background:#0a0f12;color:#e4eef2;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow:hidden}
+html,body{margin:0;padding:0;width:100%;height:100%;height:100dvh;background:#0a0f12;color:#e4eef2;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow:hidden;touch-action:none}
 .hidden{display:none!important}
 
 #app{display:flex;flex-direction:row;width:100%;height:100%;height:100dvh;overflow:hidden;background:#0c1216}
@@ -52,7 +52,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;height:100dvh;background:#0a
 .miniWrap{width:106px;height:106px;flex-shrink:0;background:#08100c;border-bottom:2px solid #303d44;position:relative}
 #miniCanvas{display:block;width:106px;height:106px;touch-action:none}
 
-.sideScroll{flex:1;min-height:0;overflow-y:auto;padding:4px;display:flex;flex-direction:column;gap:4px}
+.sideScroll{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;padding:4px;display:flex;flex-direction:column;gap:4px}
 .sideHead{font-size:8.5px;font-weight:800;letter-spacing:.1em;color:#87a3ad;text-align:center;padding:3px 2px 1px;border-top:1px solid #2a363d}
 .sideBtn{width:100%;padding:6px 4px;border-radius:3px;border:1px solid #384952;background:linear-gradient(180deg,#253036,#182024);color:#65f07d;font-family:inherit;font-size:9.5px;font-weight:800;line-height:1.2;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
 .sideBtn .sub{font-size:8.5px;font-weight:700;color:#b8d4c0}
@@ -297,29 +297,29 @@ h2{font-size:16px}
   };
 
   S.INTERCEPTS = {
-    alpha: {
-      kicker: 'BLACK-BOX INTERCEPT 01 // RELAY BASE ALPHA',
+    1: {
+      kicker: 'BLACK-BOX INTERCEPT 01 // RELAY ARCHIVE',
       title: 'NOT AUTOMATONS',
       meta: 'OPEN VOICE CHANNEL · FIELD RECORDING',
       body: '"Squad Four, cut your collars! Rip the neural pins out if you have to! That is not a synthetic push, someone is riding the old ONYX carrier wave straight into our implants! They are rolling tanks over our own med-post!"',
-      impact: 'Telemetry override failing. The fortifications you just broke were manned by human resistance fighters, not ONYX machines. Enemy unit callsigns are resolving to human squad designations.',
+      impact: 'Telemetry override failing. The fortifications you just broke were manned by human resistance fighters, not ONYX machines. Enemy unit callsigns are now resolving to human squad designations.',
       comms: 'INTERCEPT 01: Defenders are human resistance fighters, not ONYX drones.'
     },
-    beta: {
-      kicker: 'BLACK-BOX INTERCEPT 02 // RELAY BASE BETA',
+    2: {
+      kicker: 'BLACK-BOX INTERCEPT 02 // TEMPORAL ARCHIVE',
       title: 'ORIGIN OF ONYX',
       meta: 'ARCHIVE CORE · TEMPORAL BREACH AUDIT 00-A',
       body: 'Project ONYX was never built in this universe. First contact arrived through a violent temporal disruption carrying a foreign activation signature from another world: your world. You activated ONYX in your own universe. The breach hurled ONYX across the divide and dropped it onto this planet.',
-      impact: 'The craters around Relay Base Beta are from the first ONYX war, fought against an intelligence that your universe loosed upon them.',
-      comms: 'INTERCEPT 02: You activated ONYX in your universe. The temporal rift sent it here.'
+      impact: 'The craters scarring this valley are from the first ONYX war, fought against an intelligence that your universe loosed upon them. One Relay Base remains before Sector 04.',
+      comms: 'INTERCEPT 02: You activated ONYX in your universe. One Relay Base remains.'
     },
-    gamma: {
-      kicker: 'BLACK-BOX INTERCEPT 03 // RELAY BASE GAMMA',
+    3: {
+      kicker: 'BLACK-BOX INTERCEPT 03 // FINAL RELAY ARCHIVE',
       title: 'THE IMPLANT NETWORK',
       meta: 'DEFENSE MEDICAL LEDGER · POST-WAR RECONSTRUCTION',
       body: 'Humanity in this universe defeated ONYX through sheer desperation, wiring soldiers into a distributed military neural implant network so squads could out-coordinate the machine. Years later, you crossed the rift carrying Needle-Point.wav unknowingly from Part I, and used that exact activation key to hijack the network they bled to build.',
-      impact: 'Anchor Spire defenses in Sector 04 have stood down. Resistance units inside the Spire perimeter are weapons cold. Roll any unit into the Anchor Spire for direct comms.',
-      comms: 'INTERCEPT 03: Humanity beat ONYX with neural implants. Anchor Spire is weapons cold.'
+      impact: 'All three Relay Bases are down. Anchor Spire defenses in Sector 04 have powered down weapons cold. Roll any unit into the Anchor Spire for direct comms.',
+      comms: 'ALL 3 RELAYS DOWN · WEAPONS COLD · ADVANCE TO ANCHOR SPIRE (NORTH)'
     }
   };
 
@@ -420,8 +420,8 @@ h2{font-size:16px}
       o.type = type || 'sine';
       o.frequency.setValueAtTime(freq, t);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(vol || 0.12, t + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.03, dur));
+      g.gain.linearRampToValueAtTime(vol || 0.12, t + Math.min(0.18, dur * 0.25));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.04, dur));
       if (cutoff) {
         const f = ctx.createBiquadFilter();
         f.type = 'lowpass';
@@ -433,7 +433,7 @@ h2{font-size:16px}
       }
       g.connect(bus);
       o.start(t);
-      o.stop(t + dur + 0.02);
+      o.stop(t + dur + 0.04);
     }
 
     function noiseHit(bus, t, dur, freq, q, vol) {
@@ -460,7 +460,6 @@ h2{font-size:16px}
       if (mode === 'silent' || mode === 'wav') return;
       const t = ctx.currentTime + 0.02;
       if (mode === 'tactical') {
-        // Driving Red Alert-style industrial march bass
         const riff = [55, 55, 65.41, 55, 73.42, 55, 61.74, 49];
         const note = riff[step % riff.length];
         tone(musicBus, note, t, 0.22, 'sawtooth', 0.16, 320);
@@ -471,8 +470,25 @@ h2{font-size:16px}
         if (step % 4 === 0) tone(musicBus, 55, t, 0.9, 'sine', 0.18, 180);
         if (step % 8 === 0) tone(musicBus, 82.41, t, 0.7, 'triangle', 0.07, 260);
       } else if (mode === 'endingA') {
-        if (step % 6 === 0) tone(musicBus, 146.83, t, 1.1, 'sine', 0.08, 520);
-        if (step % 12 === 6) tone(musicBus, 220, t, 0.95, 'sine', 0.05, 640);
+        // Grounded evolving minor pad progression for Ending A resolution
+        const chords = [
+          [73.42, 146.83, 174.61, 220.0],
+          [58.27, 116.54, 174.61, 220.0],
+          [65.41, 130.81, 164.81, 196.0],
+          [55.00, 110.00, 164.81, 220.0]
+        ];
+        if (step % 16 === 0) {
+          const ch = chords[Math.floor(step / 16) % chords.length];
+          tone(musicBus, ch[0], t, 3.6, 'triangle', 0.11, 260);
+          tone(musicBus, ch[1], t, 3.5, 'sine', 0.09, 420);
+          tone(musicBus, ch[2], t + 0.08, 3.2, 'sine', 0.06, 540);
+          tone(musicBus, ch[3], t + 0.16, 3.0, 'sine', 0.045, 620);
+        }
+        if (step % 16 === 8) {
+          const melody = [293.66, 261.63, 220.0, 174.61];
+          const m = melody[Math.floor(step / 16) % melody.length];
+          tone(musicBus, m, t, 1.8, 'sine', 0.04, 720);
+        }
       }
       step++;
     }
@@ -514,10 +530,11 @@ h2{font-size:16px}
 
     function setMode(nextMode) {
       mode = nextMode;
+      step = 0;
       stopDrone();
       if (nextMode === 'tactical' || nextMode === 'spire' || nextMode === 'endingA') {
         stopWav();
-        restoreSynthBus(nextMode === 'endingA' ? 0.22 : 0.28);
+        restoreSynthBus(nextMode === 'endingA' ? 0.30 : 0.28);
       } else if (nextMode === 'silent' || nextMode === 'wav') {
         zeroSynthBus();
       }
@@ -531,8 +548,8 @@ h2{font-size:16px}
       if (muted || typeof root.Audio !== 'function') return;
       if (!needleAudio) {
         needleAudio = new root.Audio('./Needle-Point.wav');
-        needleAudio.loop = false;
       }
+      needleAudio.loop = true;
       needleAudio.volume = 0.85;
       try { needleAudio.currentTime = 0; needleAudio.play().catch(() => {}); } catch (_) {}
     }
@@ -572,7 +589,7 @@ h2{font-size:16px}
       droneOsc.type = 'sine';
       droneOsc.frequency.setValueAtTime(52, c.currentTime);
       droneGain.gain.setValueAtTime(0.001, c.currentTime);
-      droneGain.gain.linearRampToValueAtTime(0.07, c.currentTime + 1.2);
+      droneGain.gain.linearRampToValueAtTime(0.065, c.currentTime + 1.2);
       droneOsc.connect(droneGain);
       droneGain.connect(sfxBus);
       droneOsc.start(c.currentTime);
@@ -583,10 +600,8 @@ h2{font-size:16px}
       const c = ensure();
       if (!c) return;
       const t = c.currentTime;
-      // Brass latch click
       tone(sfxBus, 1420, t, 0.04, 'square', 0.14, 2400);
       tone(sfxBus, 860, t + 0.04, 0.05, 'triangle', 0.12, 1600);
-      // Heavy wood door swing creak
       noiseHit(sfxBus, t + 0.14, 0.55, 290, 9, 0.14);
       tone(sfxBus, 165, t + 0.16, 0.45, 'sawtooth', 0.05, 310);
     }
@@ -667,10 +682,14 @@ h2{font-size:16px}
       return muted;
     }
 
+    function getState() {
+      return { muted, mode, droneActive: !!droneOsc, needleLoop: !!(needleAudio && needleAudio.loop) };
+    }
+
     return {
       unlock, setMode, playNeedle, playSideB, stopAll,
       startNightAmbience, playDoorOpen, playFootstep, playChairCreak, playRevealSting,
-      sfx, toggleMute
+      sfx, toggleMute, getState
     };
   }
 
@@ -772,6 +791,11 @@ h2{font-size:16px}
     }
   };
 
+  const HUMAN_CALLSIGNS = [
+    'KESTREL-4', 'WARDEN-2', 'ASH-7', 'CINDER-1', 'VIGIL-3',
+    'RELIC-6', 'MARROW-5', 'FLINT-8', 'SABLE-3', 'ROOK-9'
+  ];
+
   const RESOURCE_POOLS = [
     { id: 'p1', x: 640, y: 1520, r: 28 },
     { id: 'p2', x: 1160, y: 1520, r: 28 },
@@ -812,12 +836,13 @@ h2{font-size:16px}
   function createSim(mode) {
     const isCommander = mode !== 'skirmish';
     let nextId = 1;
+    let callIdx = 0;
 
     const state = {
       mode: isCommander ? 'commander' : 'skirmish',
       width: MAP_W,
       height: MAP_H,
-      credits: isCommander ? 1350 : 1600,
+      credits: isCommander ? 1250 : 1450,
       incomePerSec: 16,
       powerGen: 12,
       powerUse: 0,
@@ -841,7 +866,7 @@ h2{font-size:16px}
       paused: false,
       elapsed: 0,
       waveNumber: 0,
-      waveTimer: isCommander ? 58 : 78,
+      waveTimer: isCommander ? 42 : 54,
       lastComms: 'Establish Extractors on resource pools, build defenses, and crush all 3 Relay Bases.',
       lastCommsTone: 'normal'
     };
@@ -882,10 +907,10 @@ h2{font-size:16px}
       const spec = UNIT_SPECS[type];
       const o = opts || {};
       const isEnemy = team === 'enemy';
-      const hpScale = isEnemy ? (isCommander ? 0.82 : 0.66) : 1.0;
-      const dmgScale = isEnemy ? (isCommander ? 0.68 : 0.54) : 1.0;
-      const rangeScale = isEnemy ? 0.72 : 1.0;
-      const cdScale = isEnemy ? (isCommander ? 1.28 : 1.48) : 1.0;
+      const hpScale = isEnemy ? (isCommander ? 0.95 : 0.82) : 1.0;
+      const dmgScale = isEnemy ? (isCommander ? 0.86 : 0.74) : 1.0;
+      const rangeScale = isEnemy ? 0.80 : 1.0;
+      const cdScale = isEnemy ? (isCommander ? 1.10 : 1.22) : 1.0;
       const maxHp = Math.round(spec.hp * hpScale);
       const u = {
         id: nextId++,
@@ -915,7 +940,9 @@ h2{font-size:16px}
         attackMove: !!o.attackMove,
         homeX: x,
         homeY: y,
-        sector: o.sector || null
+        sector: o.sector || null,
+        rawCallsign: isEnemy ? (type === 'tank' || type === 'mammoth' || type === 'artillery' ? 'HOSTILE ARMOR' : 'HOSTILE CELL') : '',
+        humanCallsign: isEnemy ? HUMAN_CALLSIGNS[(callIdx++) % HUMAN_CALLSIGNS.length] : ''
       };
       state.units.push(u);
       return u;
@@ -975,7 +1002,7 @@ h2{font-size:16px}
     addUnit('enemy', 'tank', 835, 475, { sector: 'gamma' });
     addUnit('enemy', 'tank', 965, 475, { sector: 'gamma' });
     addUnit('enemy', 'artillery', 900, 310, { sector: 'gamma' });
-    if (isCommander) addUnit('enemy', 'heavy_inf', 900, 445, { sector: 'gamma' });
+    addUnit('enemy', isCommander ? 'mammoth' : 'tank', 900, 445, { sector: 'gamma' });
 
     // --- SECTOR 04 ANCHOR SPIRE (North Crown - No Boss Fight) ---
     addBuilding('enemy', 'spire', 900, 145, {
@@ -1215,16 +1242,18 @@ h2{font-size:16px}
       const src = spawners[(w - 1) % spawners.length];
       const roster = [];
       if (w === 1) {
-        roster.push('rifle', 'rifle');
-        if (isCommander) roster.push('buggy');
-      } else if (w === 2) {
         roster.push('rifle', 'rifle', 'buggy');
         if (isCommander) roster.push('rocket_inf');
-      } else if (w === 3) {
+      } else if (w === 2) {
         roster.push('rifle', 'rocket_inf', 'buggy', 'tank');
-      } else {
+        if (isCommander) roster.push('buggy');
+      } else if (w === 3) {
         roster.push('rifle', 'rocket_inf', 'heavy_inf', 'tank');
         if (isCommander) roster.push('tank');
+      } else {
+        roster.push('rocket_inf', 'heavy_inf', 'tank', 'tank');
+        if (isCommander || w >= 5) roster.push('artillery');
+        if (isCommander && w >= 5) roster.push('mammoth');
       }
 
       roster.forEach((ut, idx) => {
@@ -1258,7 +1287,7 @@ h2{font-size:16px}
           state.relaysDestroyed++;
           state.truthLevel = state.relaysDestroyed;
           state.credits += 450;
-          events.push({ type: 'relay_destroyed', intercept: target.intercept });
+          events.push({ type: 'relay_destroyed', intercept: state.relaysDestroyed });
           if (state.relaysDestroyed >= 3) {
             state.weaponsCold = true;
             state.spireUnlocked = true;
@@ -1358,7 +1387,7 @@ h2{font-size:16px}
       if (!state.weaponsCold) {
         state.waveTimer -= d;
         if (state.waveTimer <= 0) {
-          state.waveTimer = isCommander ? Math.max(42, 58 - state.waveNumber * 2) : 70;
+          state.waveTimer = isCommander ? Math.max(30, 44 - state.waveNumber * 2) : Math.max(40, 56 - state.waveNumber * 2);
           if (spawnAttackWave()) events.push({ type: 'sfx', kind: 'warn' });
         }
       }
@@ -1389,7 +1418,7 @@ h2{font-size:16px}
           if (b.cd > 0) b.cd = Math.max(0, b.cd - d * mult);
           if (b.cd <= 0) {
             let best = null;
-            let bestD = isEnemyT ? Math.round(spec.range * 0.70) : spec.range;
+            let bestD = isEnemyT ? Math.round(spec.range * 0.80) : spec.range;
             for (const u of state.units) {
               if (u.hp <= 0 || u.team === b.team) continue;
               const dd = dist(b.x, b.y, u.x, u.y);
@@ -1397,10 +1426,10 @@ h2{font-size:16px}
             }
             if (best) {
               const effSpec = isEnemyT
-                ? { ...spec, dmg: Math.round(spec.dmg * (isCommander ? 0.68 : 0.54)) }
+                ? { ...spec, dmg: Math.round(spec.dmg * (isCommander ? 0.86 : 0.74)) }
                 : spec;
               fireWeapon(b, best, effSpec, events);
-              b.cd = isEnemyT ? spec.cd * (isCommander ? 1.32 : 1.52) : spec.cd;
+              b.cd = isEnemyT ? spec.cd * (isCommander ? 1.12 : 1.24) : spec.cd;
             }
           }
         }
@@ -1472,7 +1501,7 @@ h2{font-size:16px}
           }
 
           if (!target && (u.attackMove || u.team === 'enemy')) {
-            const aggroRange = u.team === 'enemy' ? (u.sector === 'spire' ? 0 : u.range + 50) : u.range + 95;
+            const aggroRange = u.team === 'enemy' ? (u.sector === 'spire' ? 0 : u.range + 75) : u.range + 95;
             let bestD = aggroRange;
             for (const other of state.units) {
               if (other.hp <= 0 || other.team === u.team) continue;
@@ -1528,6 +1557,28 @@ h2{font-size:16px}
             const py = (dy / dd) * push;
             if (isPassable(a.x - px, a.y - py)) { a.x -= px; a.y -= py; }
             if (isPassable(b.x + px, b.y + py)) { b.x += px; b.y += py; }
+          }
+        }
+      }
+
+      // Unit-to-building collision so tanks never stack on solid structures
+      for (const u of state.units) {
+        if (u.hp <= 0) continue;
+        for (const b of state.buildings) {
+          if (b.hp <= 0) continue;
+          const dx = u.x - b.x;
+          const dy = u.y - b.y;
+          const dd = Math.hypot(dx, dy);
+          const minD = u.r + b.r + 4;
+          if (dd < minD) {
+            const nx = dd > 0.1 ? dx / dd : 0;
+            const ny = dd > 0.1 ? dy / dd : 1;
+            const pushX = b.x + nx * minD;
+            const pushY = b.y + ny * minD;
+            if (isPassable(pushX, pushY)) {
+              u.x = pushX;
+              u.y = pushY;
+            }
           }
         }
       }
@@ -1661,12 +1712,11 @@ h2{font-size:16px}
     ctx.moveTo(900, 385); ctx.lineTo(900, 145);
     ctx.stroke();
 
-    // Southern Concrete Plateau with beveled rock cliff (Rusted Warfare look)
+    // Southern Concrete Plateau with beveled rock cliff
     ctx.fillStyle = '#5c4e3c';
     ctx.fillRect(500, 1320, 800, 445);
     ctx.fillStyle = '#7e7667';
     ctx.fillRect(522, 1340, 756, 405);
-    // Concrete grid slabs
     ctx.strokeStyle = 'rgba(42,46,42,0.32)';
     ctx.lineWidth = 1.5;
     for (let px = 522; px <= 1278; px += 63) {
@@ -1675,7 +1725,6 @@ h2{font-size:16px}
     for (let py = 1340; py <= 1745; py += 63) {
       ctx.beginPath(); ctx.moveTo(522, py); ctx.lineTo(1278, py); ctx.stroke();
     }
-    // Plateau north entry ramps
     ctx.fillStyle = '#8b8373';
     ctx.fillRect(675, 1306, 120, 42);
     ctx.fillRect(1005, 1306, 120, 42);
@@ -1721,7 +1770,7 @@ h2{font-size:16px}
       ctx.strokeRect(bx - 66, 830, 132, 90);
     }
 
-    // Glowing Resource Pools (Rusted Warfare emerald crystal pools)
+    // Glowing Resource Pools
     for (const pool of st.pools) {
       const pulse = 0.75 + Math.sin(timeSec * 3.5 + pool.x) * 0.25;
       ctx.fillStyle = '#14261c';
@@ -1758,21 +1807,27 @@ h2{font-size:16px}
       if (b.hp <= 0) continue;
       const isPlayer = b.team === 'player';
       const isSelected = st.selectedIds.includes(b.id);
-      const baseCol = isPlayer ? '#2b8f42' : (b.type === 'spire' ? (st.spireUnlocked ? '#f0b840' : '#4a6070') : '#b83535');
-      const darkCol = isPlayer ? '#1b4725' : (b.type === 'spire' ? '#202b33' : '#571a1a');
+      const coldEnemy = !isPlayer && st.weaponsCold && b.type !== 'spire';
+      const baseCol = isPlayer
+        ? '#2b8f42'
+        : (b.type === 'spire'
+          ? (st.spireUnlocked ? '#f0b840' : '#4a6070')
+          : (coldEnemy ? '#5b7688' : '#b83535'));
+      const darkCol = isPlayer
+        ? '#1b4725'
+        : (b.type === 'spire'
+          ? '#202b33'
+          : (coldEnemy ? '#283640' : '#571a1a'));
 
-      // Drop shadow
       ctx.fillStyle = 'rgba(0,0,0,0.42)';
       ctx.fillRect(b.x - b.r + 5, b.y - b.r + 6, b.r * 2, b.r * 2);
 
-      // Selection ring
       if (isSelected) {
         ctx.strokeStyle = '#7dff93';
         ctx.lineWidth = 2.5;
         ctx.strokeRect(b.x - b.r - 6, b.y - b.r - 6, (b.r + 6) * 2, (b.r + 6) * 2);
       }
 
-      // Main chassis
       ctx.globalAlpha = b.built ? 1 : 0.62;
       ctx.fillStyle = '#384145';
       ctx.fillRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
@@ -1780,7 +1835,6 @@ h2{font-size:16px}
       ctx.lineWidth = 2;
       ctx.strokeRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
 
-      // Team trim & details per building type
       ctx.fillStyle = darkCol;
       ctx.fillRect(b.x - b.r + 5, b.y - b.r + 5, b.r * 2 - 10, b.r * 2 - 10);
       ctx.fillStyle = baseCol;
@@ -1832,14 +1886,12 @@ h2{font-size:16px}
       }
       ctx.globalAlpha = 1;
 
-      // Building HP / Build progress bar
       const pct = b.built ? (b.hp / b.maxHp) : b.progress;
       ctx.fillStyle = 'rgba(0,0,0,0.75)';
       ctx.fillRect(b.x - b.r, b.y - b.r - 9, b.r * 2, 5);
-      ctx.fillStyle = b.built ? (isPlayer ? '#66ff7a' : '#ff5e63') : '#59d6ff';
+      ctx.fillStyle = b.built ? (isPlayer ? '#66ff7a' : (coldEnemy ? '#86b2ca' : '#ff5e63')) : '#59d6ff';
       ctx.fillRect(b.x - b.r, b.y - b.r - 9, b.r * 2 * Math.max(0, Math.min(1, pct)), 5);
 
-      // Queue badge on player production buildings
       if (isPlayer && b.queue.length > 0) {
         ctx.fillStyle = '#091418';
         ctx.fillRect(b.x + b.r - 18, b.y + b.r - 14, 18, 14);
@@ -1849,8 +1901,12 @@ h2{font-size:16px}
         ctx.fillText('x' + b.queue.length, b.x + b.r - 9, b.y + b.r - 3);
       }
 
-      // Label on Relay Cores & Anchor Spire
-      if (b.type === 'relay' || b.type === 'spire') {
+      if (coldEnemy) {
+        ctx.font = 'bold 10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#9ec4d9';
+        ctx.fillText('OFFLINE', b.x, b.y + b.r + 14);
+      } else if (b.type === 'relay' || b.type === 'spire') {
         ctx.font = 'bold 12px ui-monospace, monospace';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#fff';
@@ -1864,7 +1920,7 @@ h2{font-size:16px}
       }
     }
 
-    // Green Rusted Warfare construction beams
+    // Green construction beams
     for (const bm of st.beams) {
       ctx.strokeStyle = 'rgba(95,255,125,0.85)';
       ctx.lineWidth = 4;
@@ -1891,7 +1947,6 @@ h2{font-size:16px}
       ctx.translate(u.x, u.y);
       ctx.rotate(u.angle);
 
-      // Chassis
       if (u.type === 'rifle' || u.type === 'rocket_inf' || u.type === 'heavy_inf') {
         ctx.fillStyle = '#1b2022';
         ctx.beginPath(); ctx.arc(0, 0, u.r, 0, Math.PI * 2); ctx.fill();
@@ -1900,7 +1955,6 @@ h2{font-size:16px}
         ctx.fillStyle = '#e4edf2';
         ctx.fillRect(2, -2, u.r + 4, 4);
       } else {
-        // Tracked / wheeled war machine hull
         ctx.fillStyle = '#1f2528';
         ctx.fillRect(-u.r, -u.r * 0.78, u.r * 2, u.r * 1.56);
         ctx.fillStyle = teamCol;
@@ -1908,7 +1962,6 @@ h2{font-size:16px}
       }
       ctx.restore();
 
-      // Rotating turret on vehicles & builders
       if (u.type === 'tank' || u.type === 'artillery' || u.type === 'mammoth' || u.type === 'buggy' || u.type === 'builder') {
         ctx.save();
         ctx.translate(u.x, u.y);
@@ -1930,13 +1983,23 @@ h2{font-size:16px}
         ctx.restore();
       }
 
-      // Unit HP bar
       if (u.hp < u.maxHp || isSelected) {
         const bw = u.r * 2;
         ctx.fillStyle = 'rgba(0,0,0,0.72)';
         ctx.fillRect(u.x - u.r, u.y - u.r - 8, bw, 4);
-        ctx.fillStyle = isPlayer ? '#66ff7a' : '#ff5e63';
+        ctx.fillStyle = isPlayer ? '#66ff7a' : (st.weaponsCold ? '#86b2ca' : '#ff5e63');
         ctx.fillRect(u.x - u.r, u.y - u.r - 8, bw * Math.max(0, u.hp / u.maxHp), 4);
+      }
+
+      // Enemy callsigns: sterile code -> real human resistance designations after Intercept 01
+      if (!isPlayer) {
+        const tag = st.weaponsCold
+          ? 'WEAPONS COLD'
+          : (st.truthLevel >= 1 ? (u.humanCallsign || 'RESISTANCE') : (u.rawCallsign || 'HOSTILE'));
+        ctx.font = 'bold 10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = st.weaponsCold ? '#9ec4d9' : (st.truthLevel >= 1 ? '#ffd88a' : '#ffb8b0');
+        ctx.fillText(tag, u.x, u.y + u.r + 13);
       }
     }
 
@@ -1967,7 +2030,7 @@ h2{font-size:16px}
       ctx.beginPath(); ctx.arc(ex.x, ex.y, ex.r * 0.45 * k, 0, Math.PI * 2); ctx.fill();
     }
 
-    // Rusted Warfare Placement Ghost Preview
+    // Placement Ghost Preview
     if (placement && placement.type) {
       const spec = S.STRUCT_SPECS[placement.type];
       if (spec) {
@@ -1997,310 +2060,441 @@ h2{font-size:16px}
     const sx = w / st.width;
     const sy = h / st.height;
 
-    // River & plateau
     ctx.fillStyle = '#1d4a61';
     ctx.fillRect(0, 835 * sy, w, 80 * sy);
     ctx.fillStyle = '#5c584e';
     ctx.fillRect(522 * sx, 1340 * sy, 756 * sx, 405 * sy);
 
-    // Resource pools
     ctx.fillStyle = '#4bff9e';
     for (const p of st.pools) {
       ctx.fillRect(p.x * sx - 1.5, p.y * sy - 1.5, 3, 3);
     }
 
-    // Buildings
     for (const b of st.buildings) {
       if (b.hp <= 0) continue;
-      ctx.fillStyle = b.team === 'player' ? '#66ff7a' : (b.type === 'spire' ? '#ffd073' : '#ff4d52');
+      ctx.fillStyle = b.team === 'player'
+        ? '#66ff7a'
+        : (b.type === 'spire' ? '#ffd073' : (st.weaponsCold ? '#7aa4bd' : '#ff4d52'));
       const sz = b.type === 'hq' || b.type === 'relay' || b.type === 'spire' ? 5 : 3;
       ctx.fillRect(b.x * sx - sz * 0.5, b.y * sy - sz * 0.5, sz, sz);
     }
 
-    // Units
     for (const u of st.units) {
       if (u.hp <= 0) continue;
-      ctx.fillStyle = u.team === 'player' ? '#b8ffc4' : '#ff8c8f';
+      ctx.fillStyle = u.team === 'player' ? '#b8ffc4' : (st.weaponsCold ? '#9ec4d9' : '#ff8c8f');
       ctx.fillRect(u.x * sx - 1, u.y * sy - 1, 2.2, 2.2);
     }
 
-    // Viewport rectangle
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 1.2;
     ctx.strokeRect(cam.x * sx, cam.y * sy, viewW * sx, viewH * sy);
   }
 
-  // 20-Second First-Person House Entry -> "Sarah?" -> Chair Spin -> Cliffhanger Cinematic
+  // Helper for realistic tapered POV arm + hand
+  function drawPovArm(ctx, startX, startY, endX, endY, baseW, wristW, handR, isRight) {
+    const ang = Math.atan2(endY - startY, endX - startX);
+    const len = Math.hypot(endX - startX, endY - startY);
+    ctx.save();
+    ctx.translate(startX, startY);
+    ctx.rotate(ang);
+
+    // Jacket sleeve tapered from shoulder toward wrist
+    const sleeveGrad = ctx.createLinearGradient(0, -baseW * 0.5, 0, baseW * 0.5);
+    sleeveGrad.addColorStop(0, '#1e252c');
+    sleeveGrad.addColorStop(0.5, '#13181e');
+    sleeveGrad.addColorStop(1, '#0a0d11');
+    ctx.fillStyle = sleeveGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, -baseW * 0.5);
+    ctx.lineTo(len - handR * 1.1, -wristW * 0.5);
+    ctx.lineTo(len - handR * 1.1, wristW * 0.5);
+    ctx.lineTo(0, baseW * 0.5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle cuff seam
+    ctx.strokeStyle = '#2d3740';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(len - handR * 1.25, -wristW * 0.48);
+    ctx.lineTo(len - handR * 1.25, wristW * 0.48);
+    ctx.stroke();
+
+    // Hand + fingers silhouette (subtle muted night skin tone)
+    ctx.fillStyle = '#6f5a4d';
+    ctx.beginPath();
+    ctx.ellipse(len - handR * 0.2, 0, handR * 1.05, handR * 0.72, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Thumb tuck on inner edge
+    ctx.fillStyle = '#5a473c';
+    ctx.beginPath();
+    ctx.ellipse(len - handR * 0.55, isRight ? -handR * 0.52 : handR * 0.52, handR * 0.55, handR * 0.28, isRight ? -0.4 : 0.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  // 20-Second First-Person House Entry -> "Sarah?" -> Solid Swivel Chair -> Cliffhanger Cinematic
   function renderStinger(ctx, w, h, elapsed) {
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = '#020305';
     ctx.fillRect(0, 0, w, h);
 
-    if (elapsed >= 21.0) return; // Cut to black at end
+    if (elapsed >= 20.8) return; // Clean cut to black
 
     const cx = w * 0.5;
-    const cy = h * 0.48;
+    const cy = h * 0.49;
 
     // Scene 1 (0.0s - 4.3s): Front Door at Night, POV Arms Extend & Push Door Open
     if (elapsed < 4.3) {
       const fade = Math.min(1, elapsed / 0.7);
-      const openAmt = Math.max(0, Math.min(1, (elapsed - 1.85) / 2.2));
       const reach = Math.max(0, Math.min(1, (elapsed - 0.55) / 1.25));
+      const openAmt = Math.max(0, Math.min(1, (elapsed - 1.85) / 2.2));
+      const stepFwd = 1 + openAmt * 0.08;
 
+      ctx.save();
       ctx.globalAlpha = fade;
-      // Night porch wall
-      ctx.fillStyle = '#0b0e14';
+      ctx.translate(cx, cy);
+      ctx.scale(stepFwd, stepFwd);
+      ctx.translate(-cx, -cy);
+
+      // Night porch wall + subtle porch moonlight gradient
+      const porchG = ctx.createRadialGradient(cx, h * 0.12, 10, cx, h * 0.45, Math.max(w, h) * 0.75);
+      porchG.addColorStop(0, '#141a24');
+      porchG.addColorStop(1, '#07090d');
+      ctx.fillStyle = porchG;
       ctx.fillRect(0, 0, w, h);
 
-      // Doorway frame
-      const dw = w * 0.56;
+      const dw = w * 0.58;
       const dh = h * 0.74;
       const dx = cx - dw * 0.5;
-      const dy = h * 0.14;
+      const dy = h * 0.13;
 
-      // Dark interior visible as door swings open
-      ctx.fillStyle = '#040608';
+      // Dark house interior revealed as door swings inward on left hinge
+      ctx.fillStyle = '#030507';
       ctx.fillRect(dx, dy, dw, dh);
-
-      // Faint hallway floor glow inside
-      const hallGrad = ctx.createLinearGradient(cx, dy + dh * 0.2, cx, dy + dh);
-      hallGrad.addColorStop(0, 'rgba(65,95,120,' + (0.22 * openAmt).toFixed(2) + ')');
-      hallGrad.addColorStop(1, 'rgba(5,8,12,0)');
+      const hallGrad = ctx.createLinearGradient(dx + dw * 0.3, dy + dh * 0.2, dx + dw, dy + dh);
+      hallGrad.addColorStop(0, 'rgba(62,88,112,' + (0.24 * openAmt).toFixed(2) + ')');
+      hallGrad.addColorStop(1, 'rgba(4,6,10,0)');
       ctx.fillStyle = hallGrad;
       ctx.fillRect(dx, dy, dw, dh);
 
-      // Wooden Door Leaf swinging inward (perspective width narrows as openAmt increases)
-      const leafW = dw * (1 - openAmt * 0.82);
-      ctx.fillStyle = '#241913';
-      ctx.fillRect(dx, dy, leafW, dh);
-      ctx.strokeStyle = '#3c2a1f';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(dx + 4, dy + 4, Math.max(4, leafW - 8), dh - 8);
-      // Door panels
-      if (leafW > 24) {
-        ctx.strokeStyle = '#18100c';
-        ctx.strokeRect(dx + leafW * 0.14, dy + dh * 0.10, leafW * 0.72, dh * 0.34);
-        ctx.strokeRect(dx + leafW * 0.14, dy + dh * 0.52, leafW * 0.72, dh * 0.36);
-      }
-      // Brass door handle
-      const knobX = dx + leafW - Math.min(18, leafW * 0.14);
-      const knobY = dy + dh * 0.54;
-      ctx.fillStyle = '#c9a659';
-      ctx.beginPath(); ctx.arc(knobX, knobY, 6, 0, Math.PI * 2); ctx.fill();
+      // Door leaf swinging inward (hinged left, right edge recedes into perspective)
+      const leafW = dw * (1 - openAmt * 0.78);
+      const topDrop = openAmt * 18;
+      const botRise = openAmt * 22;
+      ctx.fillStyle = '#231812';
+      ctx.beginPath();
+      ctx.moveTo(dx, dy);
+      ctx.lineTo(dx + leafW, dy + topDrop);
+      ctx.lineTo(dx + leafW, dy + dh - botRise);
+      ctx.lineTo(dx, dy + dh);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#3b291e';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
 
-      // Door frame trim
-      ctx.strokeStyle = '#1b222b';
-      ctx.lineWidth = 8;
+      // Door inset panels
+      if (leafW > 36) {
+        ctx.strokeStyle = '#160f0b';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(dx + leafW * 0.15, dy + dh * 0.11 + topDrop * 0.3, leafW * 0.68, dh * 0.32);
+        ctx.strokeRect(dx + leafW * 0.15, dy + dh * 0.53, leafW * 0.68, dh * 0.34 - botRise * 0.3);
+      }
+
+      // Brass lever handle on right side of door leaf
+      const knobX = dx + leafW - Math.min(20, leafW * 0.15);
+      const knobY = dy + dh * 0.55;
+      ctx.fillStyle = '#b9964f';
+      ctx.fillRect(knobX - 10, knobY - 3, 14, 6);
+      ctx.beginPath(); ctx.arc(knobX + 3, knobY, 4.5, 0, Math.PI * 2); ctx.fill();
+
+      // Door casing trim
+      ctx.strokeStyle = '#1b222c';
+      ctx.lineWidth = 9;
       ctx.strokeRect(dx - 4, dy - 4, dw + 8, dh + 8);
 
-      // POV Extended Arms & Hands from bottom of screen
-      const pushShift = openAmt * 32;
-      // Left arm extending forward
-      ctx.strokeStyle = '#191f24';
-      ctx.lineWidth = Math.max(22, w * 0.085);
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(w * 0.12, h + 20);
-      ctx.lineTo(w * 0.28 + reach * 28, h * (0.94 - reach * 0.24) - pushShift * 0.4);
-      ctx.stroke();
-      // Left hand
-      ctx.fillStyle = '#9c7c66';
-      ctx.beginPath();
-      ctx.arc(w * 0.28 + reach * 28, h * (0.94 - reach * 0.24) - pushShift * 0.4, 15, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.restore();
 
-      // Right arm reaching to door knob & pushing
-      const rHandX = w * 0.84 + (knobX - w * 0.84) * reach;
-      const rHandY = h * 0.96 + (knobY - h * 0.96) * reach;
-      ctx.strokeStyle = '#191f24';
-      ctx.lineWidth = Math.max(22, w * 0.085);
-      ctx.beginPath();
-      ctx.moveTo(w * 0.90, h + 20);
-      ctx.lineTo(rHandX, rHandY);
-      ctx.stroke();
-      ctx.fillStyle = '#a88770';
-      ctx.beginPath();
-      ctx.arc(rHandX, rHandY, 16, 0, Math.PI * 2);
-      ctx.fill();
+      // POV Forearms extending naturally from bottom corners (never crossing each other)
+      ctx.save();
+      ctx.globalAlpha = fade;
+      // Right hand reaches cleanly to brass door handle & pushes door inward
+      const rStartX = w * 0.88;
+      const rStartY = h + 28;
+      const rEndX = w * 0.74 + (knobX - w * 0.74) * reach;
+      const rEndY = h * 0.86 + (knobY - h * 0.86) * reach;
+      drawPovArm(ctx, rStartX, rStartY, rEndX, rEndY, w * 0.15, w * 0.085, 13, true);
 
-      ctx.globalAlpha = 1;
+      // Left hand rises subtly forward toward doorway frame as you brace to step inside
+      const lStartX = w * 0.12;
+      const lStartY = h + 30;
+      const lEndX = w * 0.24 + reach * (w * 0.06);
+      const lEndY = h * 0.90 - reach * (h * 0.14) - openAmt * 18;
+      drawPovArm(ctx, lStartX, lStartY, lEndX, lEndY, w * 0.14, w * 0.08, 12, false);
+      ctx.restore();
       return;
     }
 
     // Scene 2 (4.3s - 9.6s): Walking Down the Dark Hallway ("Sarah?")
     if (elapsed < 9.6) {
-      const t = (elapsed - 4.3) / 5.3; // 0..1 walk progress
-      const bobY = Math.sin(elapsed * 6.2) * 7;
-      const bobX = Math.cos(elapsed * 3.1) * 4;
+      const t = (elapsed - 4.3) / 5.3;
+      const bobY = Math.sin(elapsed * 6.0) * 6;
+      const bobX = Math.cos(elapsed * 3.0) * 3.5;
 
       ctx.save();
       ctx.translate(bobX, bobY);
 
-      // Perspective corridor walls expanding as you walk forward
-      const openW = w * (0.28 + t * 0.42);
-      const openH = h * (0.34 + t * 0.38);
+      const openW = w * (0.28 + t * 0.44);
+      const openH = h * (0.35 + t * 0.39);
       const ox = cx - openW * 0.5;
       const oy = cy - openH * 0.48;
 
-      // Ceiling & Floor
-      ctx.fillStyle = '#070a0f';
+      ctx.fillStyle = '#06090e';
       ctx.fillRect(-20, -20, w + 40, h + 40);
 
-      // Left wall
+      // Hallway walls
       ctx.fillStyle = '#10151d';
       ctx.beginPath();
       ctx.moveTo(0, 0); ctx.lineTo(ox, oy); ctx.lineTo(ox, oy + openH); ctx.lineTo(0, h);
       ctx.closePath(); ctx.fill();
 
-      // Right wall
-      ctx.fillStyle = '#0d1219';
+      ctx.fillStyle = '#0c1118';
       ctx.beginPath();
       ctx.moveTo(w, 0); ctx.lineTo(ox + openW, oy); ctx.lineTo(ox + openW, oy + openH); ctx.lineTo(w, h);
       ctx.closePath(); ctx.fill();
 
-      // Floorboards perspective
-      ctx.fillStyle = '#121010';
+      // Wood hallway floor
+      ctx.fillStyle = '#141110';
       ctx.beginPath();
       ctx.moveTo(0, h); ctx.lineTo(ox, oy + openH); ctx.lineTo(ox + openW, oy + openH); ctx.lineTo(w, h);
       ctx.closePath(); ctx.fill();
 
-      // Moonlight doorway ahead into the dark living room
-      const roomGrad = ctx.createRadialGradient(cx, oy + openH * 0.55, 8, cx, oy + openH * 0.55, openW * 0.85);
+      // Moonlit living room archway ahead
+      const roomGrad = ctx.createRadialGradient(cx, oy + openH * 0.52, 8, cx, oy + openH * 0.52, openW * 0.9);
       roomGrad.addColorStop(0, 'rgba(135,175,205,0.28)');
-      roomGrad.addColorStop(1, 'rgba(5,8,12,0.95)');
+      roomGrad.addColorStop(1, 'rgba(5,8,12,0.96)');
       ctx.fillStyle = roomGrad;
       ctx.fillRect(ox, oy, openW, openH);
 
-      // Silhouette of distant high-backed chair waiting inside room
-      const chW = openW * 0.28;
+      // Distant high-backed chair silhouette inside living room
+      const chW = openW * 0.26;
       const chH = openH * 0.44;
-      ctx.fillStyle = '#040608';
+      ctx.fillStyle = '#05070a';
       ctx.fillRect(cx - chW * 0.5, oy + openH - chH, chW, chH);
 
       ctx.restore();
       return;
     }
 
-    // Scene 3 (9.6s - 21.0s): Dark Living Room -> Chair Spins Around -> Counterpart Cliffhanger
+    // Scene 3 (9.6s - 20.8s): Dark Living Room -> Solid Swivel Chair -> Counterpart Reveal
     const roomT = elapsed - 9.6;
-    const stepIn = Math.min(1, roomT / 3.2);
-    const zoom = 1 + stepIn * 0.16;
+    const stepIn = Math.min(1, roomT / 3.0);
+    const zoom = 1 + stepIn * 0.14;
 
     ctx.save();
     ctx.translate(cx, cy);
     ctx.scale(zoom, zoom);
     ctx.translate(-cx, -cy);
 
-    // Dark living room interior
-    ctx.fillStyle = '#06080c';
+    ctx.fillStyle = '#05070b';
     ctx.fillRect(0, 0, w, h);
 
-    // Window blinds moonlight slats on left wall & floor
-    const moonGrad = ctx.createRadialGradient(w * 0.18, h * 0.25, 10, cx, cy, Math.max(w, h) * 0.72);
-    moonGrad.addColorStop(0, 'rgba(145,185,220,0.22)');
-    moonGrad.addColorStop(0.55, 'rgba(40,62,82,0.12)');
+    // Moonlight through window blinds on left wall
+    const moonGrad = ctx.createRadialGradient(w * 0.16, h * 0.24, 10, cx, cy, Math.max(w, h) * 0.72);
+    moonGrad.addColorStop(0, 'rgba(150,192,225,0.24)');
+    moonGrad.addColorStop(0.55, 'rgba(38,58,78,0.12)');
     moonGrad.addColorStop(1, 'rgba(2,4,6,0)');
     ctx.fillStyle = moonGrad;
     ctx.fillRect(0, 0, w, h);
 
-    ctx.fillStyle = 'rgba(155,195,225,0.08)';
+    ctx.fillStyle = 'rgba(160,200,232,0.09)';
     for (let i = 0; i < 6; i++) {
-      ctx.fillRect(w * 0.06, h * 0.16 + i * 24, w * 0.22, 9);
+      ctx.fillRect(w * 0.05, h * 0.14 + i * 24, w * 0.23, 9);
     }
 
-    // Floor horizon
-    ctx.fillStyle = '#0b0d12';
-    ctx.fillRect(0, h * 0.68, w, h * 0.34);
+    // Living room floor
+    ctx.fillStyle = '#0a0d12';
+    ctx.fillRect(0, h * 0.69, w, h * 0.34);
 
-    // Chair swivel timing: holds facing away until 13.8s, spins smoothly 13.8s -> 17.2s
-    const swivel = Math.max(0, Math.min(1, (elapsed - 13.8) / 3.4));
+    // Smooth swivel 13.5s -> 16.9s (theta 0 = back, PI/2 = side profile, PI = front)
+    const swivel = Math.max(0, Math.min(1, (elapsed - 13.5) / 3.4));
     const ease = swivel < 0.5 ? 2 * swivel * swivel : 1 - Math.pow(-2 * swivel + 2, 2) / 2;
-    const rotCos = Math.cos(ease * Math.PI); // 1 (back) -> 0 (side) -> -1 (front)
-    const facingFront = ease > 0.5;
-    const scaleX = Math.max(0.28, Math.abs(rotCos));
+    const theta = ease * Math.PI;
+    const cosT = Math.cos(theta); // 1 (back) -> 0 (side) -> -1 (front)
+    const sinT = Math.sin(theta); // 0 -> 1 (side) -> 0
 
-    const chairW = Math.min(w * 0.44, 175) * scaleX;
-    const chairH = Math.min(h * 0.44, 215);
-    const chairTop = cy - chairH * 0.38;
+    const maxW = Math.min(w * 0.44, 176);
+    const chairH = Math.min(h * 0.42, 205);
+    const chairTop = cy - chairH * 0.34;
+    const seatY = chairTop + chairH * 0.68;
 
-    // Chair shadow on floor
-    ctx.fillStyle = 'rgba(0,0,0,0.72)';
+    // Floor shadow & 5-star swivel base
+    ctx.fillStyle = 'rgba(0,0,0,0.75)';
     ctx.beginPath();
-    ctx.ellipse(cx, chairTop + chairH + 40, Math.min(w * 0.28, 110), 18, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, seatY + 62, maxW * 0.58, 16, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Swivel pedestal
-    ctx.fillStyle = '#0e1319';
-    ctx.fillRect(cx - 8, chairTop + chairH - 4, 16, 44);
-    ctx.fillRect(cx - 46, chairTop + chairH + 34, 92, 9);
-
-    // High-backed leather armchair
-    ctx.fillStyle = facingFront ? '#0d1218' : '#141b22';
-    ctx.strokeStyle = 'rgba(150,190,220,0.22)';
-    ctx.lineWidth = 2;
+    ctx.fillStyle = '#111820';
+    ctx.fillRect(cx - 7, seatY + 14, 14, 42);
+    ctx.strokeStyle = '#1b2530';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(cx - chairW * 0.5, chairTop, chairW, chairH, 18);
-    else ctx.rect(cx - chairW * 0.5, chairTop, chairW, chairH);
-    ctx.fill();
+    ctx.moveTo(cx - 46, seatY + 58); ctx.lineTo(cx, seatY + 46); ctx.lineTo(cx + 46, seatY + 58);
     ctx.stroke();
 
-    // Armrests
-    const armW = Math.min(w * 0.52, 206) * Math.max(0.45, Math.abs(rotCos));
-    ctx.fillStyle = '#11171f';
-    ctx.fillRect(cx - armW * 0.5 - 10, chairTop + chairH * 0.60, 16, chairH * 0.34);
-    ctx.fillRect(cx + armW * 0.5 - 6, chairTop + chairH * 0.60, 16, chairH * 0.34);
+    // True projected chair dimensions (never collapses into a thin stick at 90 degrees!)
+    const backOffsetX = -sinT * (maxW * 0.24);
+    const seatDepthX = sinT * (maxW * 0.32);
+    const backW = Math.max(maxW * 0.24, Math.abs(cosT) * maxW);
+    const frontFactor = Math.max(0, -cosT); // 0 until past 90 deg, ramps to 1 at 180 deg
 
-    // Seated Counterpart
-    const headR = Math.min(w * 0.088, 34);
-    const headY = chairTop + chairH * 0.33;
-    const shoulderW = Math.min(w * 0.36, 146) * Math.max(0.45, Math.abs(rotCos));
-
-    if (!facingFront) {
-      ctx.fillStyle = '#070a0e';
+    // Helper: draw solid leather backrest
+    const drawBackrest = () => {
+      const bx = cx + backOffsetX - backW * 0.5;
+      const backGrad = ctx.createLinearGradient(bx, chairTop, bx + backW, chairTop + chairH);
+      backGrad.addColorStop(0, '#1b242e');
+      backGrad.addColorStop(0.55, '#11171f');
+      backGrad.addColorStop(1, '#090d12');
+      ctx.fillStyle = backGrad;
+      ctx.strokeStyle = 'rgba(150,192,225,0.28)';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(cx, headY - 12, headR * 0.76, Math.PI, Math.PI * 2);
+      if (ctx.roundRect) ctx.roundRect(bx, chairTop, backW, chairH * 0.84, 18);
+      else ctx.rect(bx, chairTop, backW, chairH * 0.84);
       ctx.fill();
-    } else {
-      const revealA = Math.max(0, Math.min(1, (ease - 0.5) * 2));
-      // Shoulders & jacket
-      ctx.fillStyle = '#0c1118';
-      ctx.beginPath();
-      ctx.ellipse(cx, headY + headR * 2.15, shoulderW * 0.5, headR * 1.45, 0, Math.PI, Math.PI * 2);
-      ctx.fill();
+      ctx.stroke();
 
-      // Head silhouette
-      ctx.fillStyle = '#141b24';
-      ctx.beginPath();
-      ctx.ellipse(cx, headY, headR * 0.82, headR, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Half-shadow moonlight across left side of face
-      const faceG = ctx.createLinearGradient(cx - headR, headY - headR, cx + headR * 0.4, headY + headR);
-      faceG.addColorStop(0, 'rgba(175,215,245,' + (0.42 * revealA).toFixed(2) + ')');
-      faceG.addColorStop(0.55, 'rgba(18,26,34,0)');
-      ctx.fillStyle = faceG;
-      ctx.beginPath();
-      ctx.ellipse(cx, headY, headR * 0.82, headR, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Eyes catching moonlight in the dark
-      if (revealA > 0.35) {
-        const ea = Math.min(1, (revealA - 0.35) * 1.6);
-        ctx.fillStyle = 'rgba(215,240,255,' + (0.85 * ea).toFixed(2) + ')';
-        ctx.fillRect(cx - headR * 0.36, headY - 4, 8, 3);
-        ctx.fillRect(cx + headR * 0.14, headY - 4, 8, 3);
+      // Side bolster depth edge visible during side rotation
+      if (sinT > 0.15) {
+        ctx.fillStyle = '#0d131a';
+        ctx.fillRect(bx + backW - 6, chairTop + 14, 10 * sinT, chairH * 0.72);
       }
+    };
 
-      // Faint crimson neural implant scar at temple
-      if (revealA > 0.55) {
-        const sa = (revealA - 0.55) * 2;
-        ctx.strokeStyle = 'rgba(255,95,102,' + (0.78 * sa).toFixed(2) + ')';
+    // Helper: draw seat cushion & curved side armrests
+    const drawSeatAndArms = () => {
+      const seatW = Math.max(maxW * 0.56, Math.abs(cosT) * maxW * 0.94 + sinT * maxW * 0.52);
+      const seatX = cx + seatDepthX * 0.35 - seatW * 0.5;
+      ctx.fillStyle = '#151d26';
+      ctx.strokeStyle = 'rgba(140,180,210,0.22)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(seatX, seatY - 6, seatW, 24, 8);
+      else ctx.rect(seatX, seatY - 6, seatW, 24);
+      ctx.fill();
+      ctx.stroke();
+
+      // Armrests framing the sides (foreground side in profile, both sides from front/back)
+      ctx.fillStyle = '#18212b';
+      const armH = 14;
+      const armY = seatY - 26;
+      if (sinT > 0.45) {
+        // Side-view armrest extending forward from backrest
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(cx - maxW * 0.24, armY, maxW * 0.52, armH, 6);
+        else ctx.rect(cx - maxW * 0.24, armY, maxW * 0.52, armH);
+        ctx.fill();
+        ctx.fillRect(cx + maxW * 0.18, armY + armH - 2, 10, 22);
+      } else {
+        const spread = maxW * 0.48 * Math.max(0.55, Math.abs(cosT));
+        ctx.fillRect(cx - spread - 12, armY, 16, 42);
+        ctx.fillRect(cx + spread - 4, armY, 16, 42);
+      }
+    };
+
+    // Helper: draw seated Counterpart STRICTLY inside the seat cavity (zero back-clipping!)
+    const drawSeatedFigure = () => {
+      const figX = cx + sinT * (maxW * 0.08);
+      const headR = Math.min(w * 0.075, 29);
+      const headY = chairTop + chairH * 0.33;
+      const torsoW = Math.max(maxW * 0.30, maxW * 0.68 * Math.max(0.45, frontFactor));
+
+      // Torso / dark tactical jacket seated firmly inside backrest & above seatY
+      ctx.fillStyle = '#0e141c';
+      ctx.beginPath();
+      ctx.moveTo(figX - torsoW * 0.5, seatY + 2);
+      ctx.quadraticCurveTo(figX - torsoW * 0.52, headY + headR * 1.15, figX - headR * 0.55, headY + headR * 0.92);
+      ctx.lineTo(figX + headR * 0.55, headY + headR * 0.92);
+      ctx.quadraticCurveTo(figX + torsoW * 0.52, headY + headR * 1.15, figX + torsoW * 0.5, seatY + 2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Collar lapel highlight
+      if (frontFactor > 0.2) {
+        ctx.strokeStyle = 'rgba(150,192,225,' + (0.28 * frontFactor).toFixed(2) + ')';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(cx + headR * 0.60, headY - 2);
-        ctx.lineTo(cx + headR * 0.82, headY + 6);
+        ctx.moveTo(figX - headR * 0.55, headY + headR * 0.96);
+        ctx.lineTo(figX, headY + headR * 1.65);
+        ctx.lineTo(figX + headR * 0.55, headY + headR * 0.96);
         ctx.stroke();
       }
+
+      // Neck
+      ctx.fillStyle = '#182029';
+      ctx.fillRect(figX - headR * 0.28, headY + headR * 0.62, headR * 0.56, headR * 0.45);
+
+      // Head & jawline silhouette
+      ctx.fillStyle = '#1b232d';
+      ctx.beginPath();
+      ctx.ellipse(figX, headY, headR * 0.76, headR * 0.95, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Short dark hair cap
+      ctx.fillStyle = '#0a0e14';
+      ctx.beginPath();
+      ctx.arc(figX, headY - headR * 0.14, headR * 0.80, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.fill();
+
+      // Soft directional moonlight across left side of face (keeps right half in noir shadow)
+      if (frontFactor > 0.15) {
+        const lit = Math.min(1, frontFactor * 1.15);
+        const fGrad = ctx.createLinearGradient(figX - headR * 0.8, headY - headR * 0.5, figX + headR * 0.25, headY + headR * 0.6);
+        fGrad.addColorStop(0, 'rgba(182,216,242,' + (0.50 * lit).toFixed(2) + ')');
+        fGrad.addColorStop(0.55, 'rgba(65,88,112,' + (0.16 * lit).toFixed(2) + ')');
+        fGrad.addColorStop(1, 'rgba(12,16,22,0)');
+        ctx.fillStyle = fGrad;
+        ctx.beginPath();
+        ctx.ellipse(figX, headY, headR * 0.75, headR * 0.94, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle brow shadow & understated eyes (no glowing white bars)
+        ctx.fillStyle = 'rgba(6,9,14,' + (0.72 * lit).toFixed(2) + ')';
+        ctx.fillRect(figX - headR * 0.48, headY - headR * 0.16, headR * 0.38, 5);
+        ctx.fillRect(figX + headR * 0.10, headY - headR * 0.16, headR * 0.38, 5);
+
+        if (lit > 0.45) {
+          const ea = (lit - 0.45) / 0.55;
+          ctx.fillStyle = 'rgba(205,232,250,' + (0.65 * ea).toFixed(2) + ')';
+          ctx.beginPath(); ctx.arc(figX - headR * 0.28, headY - headR * 0.06, 2.2, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(figX + headR * 0.28, headY - headR * 0.06, 2.2, 0, Math.PI * 2); ctx.fill();
+
+          // Subtle military neural implant port scar behind right temple
+          ctx.strokeStyle = 'rgba(255,95,102,' + (0.75 * ea).toFixed(2) + ')';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(figX + headR * 0.56, headY - 2);
+          ctx.lineTo(figX + headR * 0.74, headY + 7);
+          ctx.stroke();
+        }
+      }
+    };
+
+    // Strict painter's-algorithm Z-order:
+    // Facing away (theta < PI/2): figure is hidden BEHIND the solid backrest (no clipping through back!).
+    // Turning past side profile (theta >= PI/2): backrest is behind, figure sits in front, armrests frame sides.
+    if (cosT > 0.05) {
+      // Back & three-quarter back view: solid chair occludes the seated figure completely
+      drawSeatAndArms();
+      drawBackrest();
+    } else {
+      // Side profile through front reveal: backrest -> seated figure -> foreground seat/arms
+      drawBackrest();
+      drawSeatedFigure();
+      drawSeatAndArms();
     }
 
     ctx.restore();
@@ -2686,7 +2880,8 @@ h2{font-size:16px}
       if (els.hudCredits) els.hudCredits.textContent = '$' + Math.floor(st.credits) + ' (+' + st.incomePerSec + ')';
       if (els.hudRelays) els.hudRelays.textContent = st.relaysDestroyed + '/3 BASES';
       if (els.hudPower) {
-        els.hudPower.textContent = 'PWR ' + st.powerUse + '/' + st.powerGen;
+        const netPwr = st.powerGen - st.powerUse;
+        els.hudPower.textContent = 'PWR ' + (netPwr >= 0 ? '+' + netPwr : String(netPwr));
         els.hudPower.classList.toggle('powLow', st.lowPower);
       }
 
@@ -2884,7 +3079,7 @@ h2{font-size:16px}
         stingerFlags.door = true;
         audio.playDoorOpen();
       }
-      const steps = [4.6, 5.6, 6.6, 7.6, 8.6, 10.1, 11.1];
+      const steps = [4.6, 5.6, 6.6, 7.6, 8.6, 10.0, 11.0];
       steps.forEach((stTime, idx) => {
         const fk = 'step' + idx;
         if (elapsed >= stTime && !stingerFlags[fk]) {
@@ -2892,35 +3087,42 @@ h2{font-size:16px}
           audio.playFootstep();
         }
       });
-      if (elapsed >= 5.2 && !stingerFlags.sarah1) {
+      if (elapsed >= 5.0 && !stingerFlags.sarah1) {
         stingerFlags.sarah1 = true;
         if (els.stingerSub) els.stingerSub.textContent = 'YOU // FRONT HALLWAY';
         if (els.stingerLine) els.stingerLine.textContent = '"Sarah?"';
       }
-      if (elapsed >= 10.6 && !stingerFlags.sarah2) {
+      if (elapsed >= 9.4 && !stingerFlags.enterRoom) {
+        stingerFlags.enterRoom = true;
+        if (els.stingerSub) els.stingerSub.textContent = 'DARK LIVING ROOM';
+        if (els.stingerLine) els.stingerLine.textContent = '';
+      }
+      if (elapsed >= 10.2 && !stingerFlags.sarah2) {
         stingerFlags.sarah2 = true;
         if (els.stingerSub) els.stingerSub.textContent = 'YOU // DARK LIVING ROOM';
         if (els.stingerLine) els.stingerLine.textContent = '"Sarah...?"';
       }
-      if (elapsed >= 13.8 && !stingerFlags.chair) {
+      if (elapsed >= 13.5 && !stingerFlags.chair) {
         stingerFlags.chair = true;
         audio.playChairCreak();
         if (els.stingerSub) els.stingerSub.textContent = 'IN THE SHADOWS';
         if (els.stingerLine) els.stingerLine.textContent = '';
       }
-      if (elapsed >= 17.2 && !stingerFlags.line1) {
+      if (elapsed >= 16.9 && !stingerFlags.line1) {
         stingerFlags.line1 = true;
         audio.playRevealSting();
         if (els.stingerSub) els.stingerSub.textContent = 'COUNTERPART';
         if (els.stingerLine) els.stingerLine.textContent = '"You thought you were the only one..."';
       }
-      if (elapsed >= 19.1 && !stingerFlags.line2) {
+      if (elapsed >= 18.8 && !stingerFlags.line2) {
         stingerFlags.line2 = true;
         if (els.stingerLine) els.stingerLine.textContent = "\"You thought you were the only one... We've been waiting for you.\"";
       }
-      if (elapsed >= 21.0 && !stingerFlags.endBlack) {
+      if (elapsed >= 20.8 && !stingerFlags.endBlack) {
         stingerFlags.endBlack = true;
+        audio.stopAll();
         if (els.stingerSub) els.stingerSub.textContent = 'SIGNAL 031 // TRANSMISSION CLOSED';
+        if (els.stingerLine) els.stingerLine.textContent = '';
         if (els.stingerQuote) els.stingerQuote.textContent = '"' + S.MOTTO_TRUTH + '"';
         if (els.stingerActions) els.stingerActions.classList.remove('hidden');
       }
@@ -3013,6 +3215,9 @@ h2{font-size:16px}
       }
     }
 
+    const activePtrs = new Map();
+    let pinchStartDist = 0;
+    let pinchStartZoom = zoom;
     let ptrActive = false;
     let ptrDragged = false;
     let ptrStartX = 0;
@@ -3024,6 +3229,15 @@ h2{font-size:16px}
       els.tacCanvas.addEventListener('pointerdown', (e) => {
         if (!started || sim.state.paused) return;
         audio.unlock();
+        activePtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (activePtrs.size === 2) {
+          const pts = Array.from(activePtrs.values());
+          pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          pinchStartZoom = zoom;
+          ptrActive = false;
+          ptrDragged = true;
+          return;
+        }
         ptrActive = true;
         ptrDragged = false;
         ptrStartX = e.clientX;
@@ -3032,6 +3246,20 @@ h2{font-size:16px}
         camStartY = cam.y;
       });
       els.tacCanvas.addEventListener('pointermove', (e) => {
+        if (activePtrs.has(e.pointerId)) {
+          activePtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        }
+        if (activePtrs.size === 2 && pinchStartDist > 10) {
+          const pts = Array.from(activePtrs.values());
+          const curDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          const cx = cam.x + viewW * 0.5;
+          const cy = cam.y + viewH * 0.5;
+          zoom = Math.max(0.42, Math.min(1.0, pinchStartZoom * (curDist / pinchStartDist)));
+          if (els.zoomBtn) els.zoomBtn.textContent = zoom.toFixed(1) + 'x';
+          resizePlayCanvas();
+          centerCamOn(cx, cy);
+          return;
+        }
         if (!ptrActive) return;
         const dx = e.clientX - ptrStartX;
         const dy = e.clientY - ptrStartY;
@@ -3043,6 +3271,8 @@ h2{font-size:16px}
         }
       });
       const finishPointer = (e) => {
+        activePtrs.delete(e.pointerId);
+        if (activePtrs.size > 0) { ptrActive = false; return; }
         if (!ptrActive) return;
         ptrActive = false;
         if (ptrDragged) return;
@@ -3094,7 +3324,7 @@ h2{font-size:16px}
         if (ord.ok) audio.sfx('cmd');
       };
       els.tacCanvas.addEventListener('pointerup', finishPointer);
-      els.tacCanvas.addEventListener('pointercancel', () => { ptrActive = false; });
+      els.tacCanvas.addEventListener('pointercancel', (e) => { activePtrs.delete(e.pointerId); ptrActive = false; });
     }
 
     let miniDown = false;
@@ -3189,8 +3419,8 @@ h2{font-size:16px}
     wireHold(els.btnEndingB, 'B');
 
     if (els.stingerTriggerBtn) els.stingerTriggerBtn.addEventListener('click', openStinger);
-    if (els.replayChoiceBtn) els.replayChoiceBtn.addEventListener('click', () => openSpire(true));
-    if (els.stingerReplayChoice) els.stingerReplayChoice.addEventListener('click', () => openSpire(true));
+    if (els.replayChoiceBtn) els.replayChoiceBtn.addEventListener('click', () => { audio.unlock(); openSpire(true); });
+    if (els.stingerReplayChoice) els.stingerReplayChoice.addEventListener('click', () => { audio.unlock(); openSpire(true); });
     if (els.replayPartBtn) els.replayPartBtn.addEventListener('click', startMission);
     if (els.stingerReplayPart) els.stingerReplayPart.addEventListener('click', startMission);
 

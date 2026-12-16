@@ -372,7 +372,8 @@
       if (els.hudCredits) els.hudCredits.textContent = '$' + Math.floor(st.credits) + ' (+' + st.incomePerSec + ')';
       if (els.hudRelays) els.hudRelays.textContent = st.relaysDestroyed + '/3 BASES';
       if (els.hudPower) {
-        els.hudPower.textContent = 'PWR ' + st.powerUse + '/' + st.powerGen;
+        const netPwr = st.powerGen - st.powerUse;
+        els.hudPower.textContent = 'PWR ' + (netPwr >= 0 ? '+' + netPwr : String(netPwr));
         els.hudPower.classList.toggle('powLow', st.lowPower);
       }
 
@@ -570,7 +571,7 @@
         stingerFlags.door = true;
         audio.playDoorOpen();
       }
-      const steps = [4.6, 5.6, 6.6, 7.6, 8.6, 10.1, 11.1];
+      const steps = [4.6, 5.6, 6.6, 7.6, 8.6, 10.0, 11.0];
       steps.forEach((stTime, idx) => {
         const fk = 'step' + idx;
         if (elapsed >= stTime && !stingerFlags[fk]) {
@@ -578,35 +579,42 @@
           audio.playFootstep();
         }
       });
-      if (elapsed >= 5.2 && !stingerFlags.sarah1) {
+      if (elapsed >= 5.0 && !stingerFlags.sarah1) {
         stingerFlags.sarah1 = true;
         if (els.stingerSub) els.stingerSub.textContent = 'YOU // FRONT HALLWAY';
         if (els.stingerLine) els.stingerLine.textContent = '"Sarah?"';
       }
-      if (elapsed >= 10.6 && !stingerFlags.sarah2) {
+      if (elapsed >= 9.4 && !stingerFlags.enterRoom) {
+        stingerFlags.enterRoom = true;
+        if (els.stingerSub) els.stingerSub.textContent = 'DARK LIVING ROOM';
+        if (els.stingerLine) els.stingerLine.textContent = '';
+      }
+      if (elapsed >= 10.2 && !stingerFlags.sarah2) {
         stingerFlags.sarah2 = true;
         if (els.stingerSub) els.stingerSub.textContent = 'YOU // DARK LIVING ROOM';
         if (els.stingerLine) els.stingerLine.textContent = '"Sarah...?"';
       }
-      if (elapsed >= 13.8 && !stingerFlags.chair) {
+      if (elapsed >= 13.5 && !stingerFlags.chair) {
         stingerFlags.chair = true;
         audio.playChairCreak();
         if (els.stingerSub) els.stingerSub.textContent = 'IN THE SHADOWS';
         if (els.stingerLine) els.stingerLine.textContent = '';
       }
-      if (elapsed >= 17.2 && !stingerFlags.line1) {
+      if (elapsed >= 16.9 && !stingerFlags.line1) {
         stingerFlags.line1 = true;
         audio.playRevealSting();
         if (els.stingerSub) els.stingerSub.textContent = 'COUNTERPART';
         if (els.stingerLine) els.stingerLine.textContent = '"You thought you were the only one..."';
       }
-      if (elapsed >= 19.1 && !stingerFlags.line2) {
+      if (elapsed >= 18.8 && !stingerFlags.line2) {
         stingerFlags.line2 = true;
         if (els.stingerLine) els.stingerLine.textContent = "\"You thought you were the only one... We've been waiting for you.\"";
       }
-      if (elapsed >= 21.0 && !stingerFlags.endBlack) {
+      if (elapsed >= 20.8 && !stingerFlags.endBlack) {
         stingerFlags.endBlack = true;
+        audio.stopAll();
         if (els.stingerSub) els.stingerSub.textContent = 'SIGNAL 031 // TRANSMISSION CLOSED';
+        if (els.stingerLine) els.stingerLine.textContent = '';
         if (els.stingerQuote) els.stingerQuote.textContent = '"' + S.MOTTO_TRUTH + '"';
         if (els.stingerActions) els.stingerActions.classList.remove('hidden');
       }
@@ -699,6 +707,9 @@
       }
     }
 
+    const activePtrs = new Map();
+    let pinchStartDist = 0;
+    let pinchStartZoom = zoom;
     let ptrActive = false;
     let ptrDragged = false;
     let ptrStartX = 0;
@@ -710,6 +721,15 @@
       els.tacCanvas.addEventListener('pointerdown', (e) => {
         if (!started || sim.state.paused) return;
         audio.unlock();
+        activePtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (activePtrs.size === 2) {
+          const pts = Array.from(activePtrs.values());
+          pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          pinchStartZoom = zoom;
+          ptrActive = false;
+          ptrDragged = true;
+          return;
+        }
         ptrActive = true;
         ptrDragged = false;
         ptrStartX = e.clientX;
@@ -718,6 +738,20 @@
         camStartY = cam.y;
       });
       els.tacCanvas.addEventListener('pointermove', (e) => {
+        if (activePtrs.has(e.pointerId)) {
+          activePtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        }
+        if (activePtrs.size === 2 && pinchStartDist > 10) {
+          const pts = Array.from(activePtrs.values());
+          const curDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          const cx = cam.x + viewW * 0.5;
+          const cy = cam.y + viewH * 0.5;
+          zoom = Math.max(0.42, Math.min(1.0, pinchStartZoom * (curDist / pinchStartDist)));
+          if (els.zoomBtn) els.zoomBtn.textContent = zoom.toFixed(1) + 'x';
+          resizePlayCanvas();
+          centerCamOn(cx, cy);
+          return;
+        }
         if (!ptrActive) return;
         const dx = e.clientX - ptrStartX;
         const dy = e.clientY - ptrStartY;
@@ -729,6 +763,8 @@
         }
       });
       const finishPointer = (e) => {
+        activePtrs.delete(e.pointerId);
+        if (activePtrs.size > 0) { ptrActive = false; return; }
         if (!ptrActive) return;
         ptrActive = false;
         if (ptrDragged) return;
@@ -780,7 +816,7 @@
         if (ord.ok) audio.sfx('cmd');
       };
       els.tacCanvas.addEventListener('pointerup', finishPointer);
-      els.tacCanvas.addEventListener('pointercancel', () => { ptrActive = false; });
+      els.tacCanvas.addEventListener('pointercancel', (e) => { activePtrs.delete(e.pointerId); ptrActive = false; });
     }
 
     let miniDown = false;
@@ -875,8 +911,8 @@
     wireHold(els.btnEndingB, 'B');
 
     if (els.stingerTriggerBtn) els.stingerTriggerBtn.addEventListener('click', openStinger);
-    if (els.replayChoiceBtn) els.replayChoiceBtn.addEventListener('click', () => openSpire(true));
-    if (els.stingerReplayChoice) els.stingerReplayChoice.addEventListener('click', () => openSpire(true));
+    if (els.replayChoiceBtn) els.replayChoiceBtn.addEventListener('click', () => { audio.unlock(); openSpire(true); });
+    if (els.stingerReplayChoice) els.stingerReplayChoice.addEventListener('click', () => { audio.unlock(); openSpire(true); });
     if (els.replayPartBtn) els.replayPartBtn.addEventListener('click', startMission);
     if (els.stingerReplayPart) els.stingerReplayPart.addEventListener('click', startMission);
 

@@ -1,5 +1,5 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
-html,body{margin:0;padding:0;width:100%;height:100%;height:100dvh;background:#0a0f12;color:#e4eef2;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow:hidden}
+html,body{margin:0;padding:0;width:100%;height:100%;height:100dvh;background:#0a0f12;color:#e4eef2;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow:hidden;touch-action:none}
 .hidden{display:none!important}
 
 #app{display:flex;flex-direction:row;width:100%;height:100%;height:100dvh;overflow:hidden;background:#0c1216}
@@ -42,7 +42,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;height:100dvh;background:#0a
 .miniWrap{width:106px;height:106px;flex-shrink:0;background:#08100c;border-bottom:2px solid #303d44;position:relative}
 #miniCanvas{display:block;width:106px;height:106px;touch-action:none}
 
-.sideScroll{flex:1;min-height:0;overflow-y:auto;padding:4px;display:flex;flex-direction:column;gap:4px}
+.sideScroll{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;padding:4px;display:flex;flex-direction:column;gap:4px}
 .sideHead{font-size:8.5px;font-weight:800;letter-spacing:.1em;color:#87a3ad;text-align:center;padding:3px 2px 1px;border-top:1px solid #2a363d}
 .sideBtn{width:100%;padding:6px 4px;border-radius:3px;border:1px solid #384952;background:linear-gradient(180deg,#253036,#182024);color:#65f07d;font-family:inherit;font-size:9.5px;font-weight:800;line-height:1.2;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
 .sideBtn .sub{font-size:8.5px;font-weight:700;color:#b8d4c0}

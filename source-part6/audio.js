@@ -45,8 +45,8 @@
       o.type = type || 'sine';
       o.frequency.setValueAtTime(freq, t);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(vol || 0.12, t + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.03, dur));
+      g.gain.linearRampToValueAtTime(vol || 0.12, t + Math.min(0.18, dur * 0.25));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.04, dur));
       if (cutoff) {
         const f = ctx.createBiquadFilter();
         f.type = 'lowpass';
@@ -58,7 +58,7 @@
       }
       g.connect(bus);
       o.start(t);
-      o.stop(t + dur + 0.02);
+      o.stop(t + dur + 0.04);
     }
 
     function noiseHit(bus, t, dur, freq, q, vol) {
@@ -85,7 +85,6 @@
       if (mode === 'silent' || mode === 'wav') return;
       const t = ctx.currentTime + 0.02;
       if (mode === 'tactical') {
-        // Driving Red Alert-style industrial march bass
         const riff = [55, 55, 65.41, 55, 73.42, 55, 61.74, 49];
         const note = riff[step % riff.length];
         tone(musicBus, note, t, 0.22, 'sawtooth', 0.16, 320);
@@ -96,8 +95,25 @@
         if (step % 4 === 0) tone(musicBus, 55, t, 0.9, 'sine', 0.18, 180);
         if (step % 8 === 0) tone(musicBus, 82.41, t, 0.7, 'triangle', 0.07, 260);
       } else if (mode === 'endingA') {
-        if (step % 6 === 0) tone(musicBus, 146.83, t, 1.1, 'sine', 0.08, 520);
-        if (step % 12 === 6) tone(musicBus, 220, t, 0.95, 'sine', 0.05, 640);
+        // Grounded evolving minor pad progression for Ending A resolution
+        const chords = [
+          [73.42, 146.83, 174.61, 220.0],
+          [58.27, 116.54, 174.61, 220.0],
+          [65.41, 130.81, 164.81, 196.0],
+          [55.00, 110.00, 164.81, 220.0]
+        ];
+        if (step % 16 === 0) {
+          const ch = chords[Math.floor(step / 16) % chords.length];
+          tone(musicBus, ch[0], t, 3.6, 'triangle', 0.11, 260);
+          tone(musicBus, ch[1], t, 3.5, 'sine', 0.09, 420);
+          tone(musicBus, ch[2], t + 0.08, 3.2, 'sine', 0.06, 540);
+          tone(musicBus, ch[3], t + 0.16, 3.0, 'sine', 0.045, 620);
+        }
+        if (step % 16 === 8) {
+          const melody = [293.66, 261.63, 220.0, 174.61];
+          const m = melody[Math.floor(step / 16) % melody.length];
+          tone(musicBus, m, t, 1.8, 'sine', 0.04, 720);
+        }
       }
       step++;
     }
@@ -139,10 +155,11 @@
 
     function setMode(nextMode) {
       mode = nextMode;
+      step = 0;
       stopDrone();
       if (nextMode === 'tactical' || nextMode === 'spire' || nextMode === 'endingA') {
         stopWav();
-        restoreSynthBus(nextMode === 'endingA' ? 0.22 : 0.28);
+        restoreSynthBus(nextMode === 'endingA' ? 0.30 : 0.28);
       } else if (nextMode === 'silent' || nextMode === 'wav') {
         zeroSynthBus();
       }
@@ -156,8 +173,8 @@
       if (muted || typeof root.Audio !== 'function') return;
       if (!needleAudio) {
         needleAudio = new root.Audio('./Needle-Point.wav');
-        needleAudio.loop = false;
       }
+      needleAudio.loop = true;
       needleAudio.volume = 0.85;
       try { needleAudio.currentTime = 0; needleAudio.play().catch(() => {}); } catch (_) {}
     }
@@ -197,7 +214,7 @@
       droneOsc.type = 'sine';
       droneOsc.frequency.setValueAtTime(52, c.currentTime);
       droneGain.gain.setValueAtTime(0.001, c.currentTime);
-      droneGain.gain.linearRampToValueAtTime(0.07, c.currentTime + 1.2);
+      droneGain.gain.linearRampToValueAtTime(0.065, c.currentTime + 1.2);
       droneOsc.connect(droneGain);
       droneGain.connect(sfxBus);
       droneOsc.start(c.currentTime);
@@ -208,10 +225,8 @@
       const c = ensure();
       if (!c) return;
       const t = c.currentTime;
-      // Brass latch click
       tone(sfxBus, 1420, t, 0.04, 'square', 0.14, 2400);
       tone(sfxBus, 860, t + 0.04, 0.05, 'triangle', 0.12, 1600);
-      // Heavy wood door swing creak
       noiseHit(sfxBus, t + 0.14, 0.55, 290, 9, 0.14);
       tone(sfxBus, 165, t + 0.16, 0.45, 'sawtooth', 0.05, 310);
     }
@@ -292,10 +307,14 @@
       return muted;
     }
 
+    function getState() {
+      return { muted, mode, droneActive: !!droneOsc, needleLoop: !!(needleAudio && needleAudio.loop) };
+    }
+
     return {
       unlock, setMode, playNeedle, playSideB, stopAll,
       startNightAmbience, playDoorOpen, playFootstep, playChairCreak, playRevealSting,
-      sfx, toggleMute
+      sfx, toggleMute, getState
     };
   }
 

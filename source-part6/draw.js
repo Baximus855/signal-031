@@ -38,12 +38,11 @@
     ctx.moveTo(900, 385); ctx.lineTo(900, 145);
     ctx.stroke();
 
-    // Southern Concrete Plateau with beveled rock cliff (Rusted Warfare look)
+    // Southern Concrete Plateau with beveled rock cliff
     ctx.fillStyle = '#5c4e3c';
     ctx.fillRect(500, 1320, 800, 445);
     ctx.fillStyle = '#7e7667';
     ctx.fillRect(522, 1340, 756, 405);
-    // Concrete grid slabs
     ctx.strokeStyle = 'rgba(42,46,42,0.32)';
     ctx.lineWidth = 1.5;
     for (let px = 522; px <= 1278; px += 63) {
@@ -52,7 +51,6 @@
     for (let py = 1340; py <= 1745; py += 63) {
       ctx.beginPath(); ctx.moveTo(522, py); ctx.lineTo(1278, py); ctx.stroke();
     }
-    // Plateau north entry ramps
     ctx.fillStyle = '#8b8373';
     ctx.fillRect(675, 1306, 120, 42);
     ctx.fillRect(1005, 1306, 120, 42);
@@ -98,7 +96,7 @@
       ctx.strokeRect(bx - 66, 830, 132, 90);
     }
 
-    // Glowing Resource Pools (Rusted Warfare emerald crystal pools)
+    // Glowing Resource Pools
     for (const pool of st.pools) {
       const pulse = 0.75 + Math.sin(timeSec * 3.5 + pool.x) * 0.25;
       ctx.fillStyle = '#14261c';
@@ -135,21 +133,27 @@
       if (b.hp <= 0) continue;
       const isPlayer = b.team === 'player';
       const isSelected = st.selectedIds.includes(b.id);
-      const baseCol = isPlayer ? '#2b8f42' : (b.type === 'spire' ? (st.spireUnlocked ? '#f0b840' : '#4a6070') : '#b83535');
-      const darkCol = isPlayer ? '#1b4725' : (b.type === 'spire' ? '#202b33' : '#571a1a');
+      const coldEnemy = !isPlayer && st.weaponsCold && b.type !== 'spire';
+      const baseCol = isPlayer
+        ? '#2b8f42'
+        : (b.type === 'spire'
+          ? (st.spireUnlocked ? '#f0b840' : '#4a6070')
+          : (coldEnemy ? '#5b7688' : '#b83535'));
+      const darkCol = isPlayer
+        ? '#1b4725'
+        : (b.type === 'spire'
+          ? '#202b33'
+          : (coldEnemy ? '#283640' : '#571a1a'));
 
-      // Drop shadow
       ctx.fillStyle = 'rgba(0,0,0,0.42)';
       ctx.fillRect(b.x - b.r + 5, b.y - b.r + 6, b.r * 2, b.r * 2);
 
-      // Selection ring
       if (isSelected) {
         ctx.strokeStyle = '#7dff93';
         ctx.lineWidth = 2.5;
         ctx.strokeRect(b.x - b.r - 6, b.y - b.r - 6, (b.r + 6) * 2, (b.r + 6) * 2);
       }
 
-      // Main chassis
       ctx.globalAlpha = b.built ? 1 : 0.62;
       ctx.fillStyle = '#384145';
       ctx.fillRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
@@ -157,7 +161,6 @@
       ctx.lineWidth = 2;
       ctx.strokeRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
 
-      // Team trim & details per building type
       ctx.fillStyle = darkCol;
       ctx.fillRect(b.x - b.r + 5, b.y - b.r + 5, b.r * 2 - 10, b.r * 2 - 10);
       ctx.fillStyle = baseCol;
@@ -209,14 +212,12 @@
       }
       ctx.globalAlpha = 1;
 
-      // Building HP / Build progress bar
       const pct = b.built ? (b.hp / b.maxHp) : b.progress;
       ctx.fillStyle = 'rgba(0,0,0,0.75)';
       ctx.fillRect(b.x - b.r, b.y - b.r - 9, b.r * 2, 5);
-      ctx.fillStyle = b.built ? (isPlayer ? '#66ff7a' : '#ff5e63') : '#59d6ff';
+      ctx.fillStyle = b.built ? (isPlayer ? '#66ff7a' : (coldEnemy ? '#86b2ca' : '#ff5e63')) : '#59d6ff';
       ctx.fillRect(b.x - b.r, b.y - b.r - 9, b.r * 2 * Math.max(0, Math.min(1, pct)), 5);
 
-      // Queue badge on player production buildings
       if (isPlayer && b.queue.length > 0) {
         ctx.fillStyle = '#091418';
         ctx.fillRect(b.x + b.r - 18, b.y + b.r - 14, 18, 14);
@@ -226,8 +227,12 @@
         ctx.fillText('x' + b.queue.length, b.x + b.r - 9, b.y + b.r - 3);
       }
 
-      // Label on Relay Cores & Anchor Spire
-      if (b.type === 'relay' || b.type === 'spire') {
+      if (coldEnemy) {
+        ctx.font = 'bold 10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#9ec4d9';
+        ctx.fillText('OFFLINE', b.x, b.y + b.r + 14);
+      } else if (b.type === 'relay' || b.type === 'spire') {
         ctx.font = 'bold 12px ui-monospace, monospace';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#fff';
@@ -241,7 +246,7 @@
       }
     }
 
-    // Green Rusted Warfare construction beams
+    // Green construction beams
     for (const bm of st.beams) {
       ctx.strokeStyle = 'rgba(95,255,125,0.85)';
       ctx.lineWidth = 4;
@@ -268,7 +273,6 @@
       ctx.translate(u.x, u.y);
       ctx.rotate(u.angle);
 
-      // Chassis
       if (u.type === 'rifle' || u.type === 'rocket_inf' || u.type === 'heavy_inf') {
         ctx.fillStyle = '#1b2022';
         ctx.beginPath(); ctx.arc(0, 0, u.r, 0, Math.PI * 2); ctx.fill();
@@ -277,7 +281,6 @@
         ctx.fillStyle = '#e4edf2';
         ctx.fillRect(2, -2, u.r + 4, 4);
       } else {
-        // Tracked / wheeled war machine hull
         ctx.fillStyle = '#1f2528';
         ctx.fillRect(-u.r, -u.r * 0.78, u.r * 2, u.r * 1.56);
         ctx.fillStyle = teamCol;
@@ -285,7 +288,6 @@
       }
       ctx.restore();
 
-      // Rotating turret on vehicles & builders
       if (u.type === 'tank' || u.type === 'artillery' || u.type === 'mammoth' || u.type === 'buggy' || u.type === 'builder') {
         ctx.save();
         ctx.translate(u.x, u.y);
@@ -307,13 +309,23 @@
         ctx.restore();
       }
 
-      // Unit HP bar
       if (u.hp < u.maxHp || isSelected) {
         const bw = u.r * 2;
         ctx.fillStyle = 'rgba(0,0,0,0.72)';
         ctx.fillRect(u.x - u.r, u.y - u.r - 8, bw, 4);
-        ctx.fillStyle = isPlayer ? '#66ff7a' : '#ff5e63';
+        ctx.fillStyle = isPlayer ? '#66ff7a' : (st.weaponsCold ? '#86b2ca' : '#ff5e63');
         ctx.fillRect(u.x - u.r, u.y - u.r - 8, bw * Math.max(0, u.hp / u.maxHp), 4);
+      }
+
+      // Enemy callsigns: sterile code -> real human resistance designations after Intercept 01
+      if (!isPlayer) {
+        const tag = st.weaponsCold
+          ? 'WEAPONS COLD'
+          : (st.truthLevel >= 1 ? (u.humanCallsign || 'RESISTANCE') : (u.rawCallsign || 'HOSTILE'));
+        ctx.font = 'bold 10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = st.weaponsCold ? '#9ec4d9' : (st.truthLevel >= 1 ? '#ffd88a' : '#ffb8b0');
+        ctx.fillText(tag, u.x, u.y + u.r + 13);
       }
     }
 
@@ -344,7 +356,7 @@
       ctx.beginPath(); ctx.arc(ex.x, ex.y, ex.r * 0.45 * k, 0, Math.PI * 2); ctx.fill();
     }
 
-    // Rusted Warfare Placement Ghost Preview
+    // Placement Ghost Preview
     if (placement && placement.type) {
       const spec = S.STRUCT_SPECS[placement.type];
       if (spec) {
@@ -374,310 +386,441 @@
     const sx = w / st.width;
     const sy = h / st.height;
 
-    // River & plateau
     ctx.fillStyle = '#1d4a61';
     ctx.fillRect(0, 835 * sy, w, 80 * sy);
     ctx.fillStyle = '#5c584e';
     ctx.fillRect(522 * sx, 1340 * sy, 756 * sx, 405 * sy);
 
-    // Resource pools
     ctx.fillStyle = '#4bff9e';
     for (const p of st.pools) {
       ctx.fillRect(p.x * sx - 1.5, p.y * sy - 1.5, 3, 3);
     }
 
-    // Buildings
     for (const b of st.buildings) {
       if (b.hp <= 0) continue;
-      ctx.fillStyle = b.team === 'player' ? '#66ff7a' : (b.type === 'spire' ? '#ffd073' : '#ff4d52');
+      ctx.fillStyle = b.team === 'player'
+        ? '#66ff7a'
+        : (b.type === 'spire' ? '#ffd073' : (st.weaponsCold ? '#7aa4bd' : '#ff4d52'));
       const sz = b.type === 'hq' || b.type === 'relay' || b.type === 'spire' ? 5 : 3;
       ctx.fillRect(b.x * sx - sz * 0.5, b.y * sy - sz * 0.5, sz, sz);
     }
 
-    // Units
     for (const u of st.units) {
       if (u.hp <= 0) continue;
-      ctx.fillStyle = u.team === 'player' ? '#b8ffc4' : '#ff8c8f';
+      ctx.fillStyle = u.team === 'player' ? '#b8ffc4' : (st.weaponsCold ? '#9ec4d9' : '#ff8c8f');
       ctx.fillRect(u.x * sx - 1, u.y * sy - 1, 2.2, 2.2);
     }
 
-    // Viewport rectangle
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 1.2;
     ctx.strokeRect(cam.x * sx, cam.y * sy, viewW * sx, viewH * sy);
   }
 
-  // 20-Second First-Person House Entry -> "Sarah?" -> Chair Spin -> Cliffhanger Cinematic
+  // Helper for realistic tapered POV arm + hand
+  function drawPovArm(ctx, startX, startY, endX, endY, baseW, wristW, handR, isRight) {
+    const ang = Math.atan2(endY - startY, endX - startX);
+    const len = Math.hypot(endX - startX, endY - startY);
+    ctx.save();
+    ctx.translate(startX, startY);
+    ctx.rotate(ang);
+
+    // Jacket sleeve tapered from shoulder toward wrist
+    const sleeveGrad = ctx.createLinearGradient(0, -baseW * 0.5, 0, baseW * 0.5);
+    sleeveGrad.addColorStop(0, '#1e252c');
+    sleeveGrad.addColorStop(0.5, '#13181e');
+    sleeveGrad.addColorStop(1, '#0a0d11');
+    ctx.fillStyle = sleeveGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, -baseW * 0.5);
+    ctx.lineTo(len - handR * 1.1, -wristW * 0.5);
+    ctx.lineTo(len - handR * 1.1, wristW * 0.5);
+    ctx.lineTo(0, baseW * 0.5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle cuff seam
+    ctx.strokeStyle = '#2d3740';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(len - handR * 1.25, -wristW * 0.48);
+    ctx.lineTo(len - handR * 1.25, wristW * 0.48);
+    ctx.stroke();
+
+    // Hand + fingers silhouette (subtle muted night skin tone)
+    ctx.fillStyle = '#6f5a4d';
+    ctx.beginPath();
+    ctx.ellipse(len - handR * 0.2, 0, handR * 1.05, handR * 0.72, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Thumb tuck on inner edge
+    ctx.fillStyle = '#5a473c';
+    ctx.beginPath();
+    ctx.ellipse(len - handR * 0.55, isRight ? -handR * 0.52 : handR * 0.52, handR * 0.55, handR * 0.28, isRight ? -0.4 : 0.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  // 20-Second First-Person House Entry -> "Sarah?" -> Solid Swivel Chair -> Cliffhanger Cinematic
   function renderStinger(ctx, w, h, elapsed) {
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = '#020305';
     ctx.fillRect(0, 0, w, h);
 
-    if (elapsed >= 21.0) return; // Cut to black at end
+    if (elapsed >= 20.8) return; // Clean cut to black
 
     const cx = w * 0.5;
-    const cy = h * 0.48;
+    const cy = h * 0.49;
 
     // Scene 1 (0.0s - 4.3s): Front Door at Night, POV Arms Extend & Push Door Open
     if (elapsed < 4.3) {
       const fade = Math.min(1, elapsed / 0.7);
-      const openAmt = Math.max(0, Math.min(1, (elapsed - 1.85) / 2.2));
       const reach = Math.max(0, Math.min(1, (elapsed - 0.55) / 1.25));
+      const openAmt = Math.max(0, Math.min(1, (elapsed - 1.85) / 2.2));
+      const stepFwd = 1 + openAmt * 0.08;
 
+      ctx.save();
       ctx.globalAlpha = fade;
-      // Night porch wall
-      ctx.fillStyle = '#0b0e14';
+      ctx.translate(cx, cy);
+      ctx.scale(stepFwd, stepFwd);
+      ctx.translate(-cx, -cy);
+
+      // Night porch wall + subtle porch moonlight gradient
+      const porchG = ctx.createRadialGradient(cx, h * 0.12, 10, cx, h * 0.45, Math.max(w, h) * 0.75);
+      porchG.addColorStop(0, '#141a24');
+      porchG.addColorStop(1, '#07090d');
+      ctx.fillStyle = porchG;
       ctx.fillRect(0, 0, w, h);
 
-      // Doorway frame
-      const dw = w * 0.56;
+      const dw = w * 0.58;
       const dh = h * 0.74;
       const dx = cx - dw * 0.5;
-      const dy = h * 0.14;
+      const dy = h * 0.13;
 
-      // Dark interior visible as door swings open
-      ctx.fillStyle = '#040608';
+      // Dark house interior revealed as door swings inward on left hinge
+      ctx.fillStyle = '#030507';
       ctx.fillRect(dx, dy, dw, dh);
-
-      // Faint hallway floor glow inside
-      const hallGrad = ctx.createLinearGradient(cx, dy + dh * 0.2, cx, dy + dh);
-      hallGrad.addColorStop(0, 'rgba(65,95,120,' + (0.22 * openAmt).toFixed(2) + ')');
-      hallGrad.addColorStop(1, 'rgba(5,8,12,0)');
+      const hallGrad = ctx.createLinearGradient(dx + dw * 0.3, dy + dh * 0.2, dx + dw, dy + dh);
+      hallGrad.addColorStop(0, 'rgba(62,88,112,' + (0.24 * openAmt).toFixed(2) + ')');
+      hallGrad.addColorStop(1, 'rgba(4,6,10,0)');
       ctx.fillStyle = hallGrad;
       ctx.fillRect(dx, dy, dw, dh);
 
-      // Wooden Door Leaf swinging inward (perspective width narrows as openAmt increases)
-      const leafW = dw * (1 - openAmt * 0.82);
-      ctx.fillStyle = '#241913';
-      ctx.fillRect(dx, dy, leafW, dh);
-      ctx.strokeStyle = '#3c2a1f';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(dx + 4, dy + 4, Math.max(4, leafW - 8), dh - 8);
-      // Door panels
-      if (leafW > 24) {
-        ctx.strokeStyle = '#18100c';
-        ctx.strokeRect(dx + leafW * 0.14, dy + dh * 0.10, leafW * 0.72, dh * 0.34);
-        ctx.strokeRect(dx + leafW * 0.14, dy + dh * 0.52, leafW * 0.72, dh * 0.36);
-      }
-      // Brass door handle
-      const knobX = dx + leafW - Math.min(18, leafW * 0.14);
-      const knobY = dy + dh * 0.54;
-      ctx.fillStyle = '#c9a659';
-      ctx.beginPath(); ctx.arc(knobX, knobY, 6, 0, Math.PI * 2); ctx.fill();
+      // Door leaf swinging inward (hinged left, right edge recedes into perspective)
+      const leafW = dw * (1 - openAmt * 0.78);
+      const topDrop = openAmt * 18;
+      const botRise = openAmt * 22;
+      ctx.fillStyle = '#231812';
+      ctx.beginPath();
+      ctx.moveTo(dx, dy);
+      ctx.lineTo(dx + leafW, dy + topDrop);
+      ctx.lineTo(dx + leafW, dy + dh - botRise);
+      ctx.lineTo(dx, dy + dh);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#3b291e';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
 
-      // Door frame trim
-      ctx.strokeStyle = '#1b222b';
-      ctx.lineWidth = 8;
+      // Door inset panels
+      if (leafW > 36) {
+        ctx.strokeStyle = '#160f0b';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(dx + leafW * 0.15, dy + dh * 0.11 + topDrop * 0.3, leafW * 0.68, dh * 0.32);
+        ctx.strokeRect(dx + leafW * 0.15, dy + dh * 0.53, leafW * 0.68, dh * 0.34 - botRise * 0.3);
+      }
+
+      // Brass lever handle on right side of door leaf
+      const knobX = dx + leafW - Math.min(20, leafW * 0.15);
+      const knobY = dy + dh * 0.55;
+      ctx.fillStyle = '#b9964f';
+      ctx.fillRect(knobX - 10, knobY - 3, 14, 6);
+      ctx.beginPath(); ctx.arc(knobX + 3, knobY, 4.5, 0, Math.PI * 2); ctx.fill();
+
+      // Door casing trim
+      ctx.strokeStyle = '#1b222c';
+      ctx.lineWidth = 9;
       ctx.strokeRect(dx - 4, dy - 4, dw + 8, dh + 8);
 
-      // POV Extended Arms & Hands from bottom of screen
-      const pushShift = openAmt * 32;
-      // Left arm extending forward
-      ctx.strokeStyle = '#191f24';
-      ctx.lineWidth = Math.max(22, w * 0.085);
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(w * 0.12, h + 20);
-      ctx.lineTo(w * 0.28 + reach * 28, h * (0.94 - reach * 0.24) - pushShift * 0.4);
-      ctx.stroke();
-      // Left hand
-      ctx.fillStyle = '#9c7c66';
-      ctx.beginPath();
-      ctx.arc(w * 0.28 + reach * 28, h * (0.94 - reach * 0.24) - pushShift * 0.4, 15, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.restore();
 
-      // Right arm reaching to door knob & pushing
-      const rHandX = w * 0.84 + (knobX - w * 0.84) * reach;
-      const rHandY = h * 0.96 + (knobY - h * 0.96) * reach;
-      ctx.strokeStyle = '#191f24';
-      ctx.lineWidth = Math.max(22, w * 0.085);
-      ctx.beginPath();
-      ctx.moveTo(w * 0.90, h + 20);
-      ctx.lineTo(rHandX, rHandY);
-      ctx.stroke();
-      ctx.fillStyle = '#a88770';
-      ctx.beginPath();
-      ctx.arc(rHandX, rHandY, 16, 0, Math.PI * 2);
-      ctx.fill();
+      // POV Forearms extending naturally from bottom corners (never crossing each other)
+      ctx.save();
+      ctx.globalAlpha = fade;
+      // Right hand reaches cleanly to brass door handle & pushes door inward
+      const rStartX = w * 0.88;
+      const rStartY = h + 28;
+      const rEndX = w * 0.74 + (knobX - w * 0.74) * reach;
+      const rEndY = h * 0.86 + (knobY - h * 0.86) * reach;
+      drawPovArm(ctx, rStartX, rStartY, rEndX, rEndY, w * 0.15, w * 0.085, 13, true);
 
-      ctx.globalAlpha = 1;
+      // Left hand rises subtly forward toward doorway frame as you brace to step inside
+      const lStartX = w * 0.12;
+      const lStartY = h + 30;
+      const lEndX = w * 0.24 + reach * (w * 0.06);
+      const lEndY = h * 0.90 - reach * (h * 0.14) - openAmt * 18;
+      drawPovArm(ctx, lStartX, lStartY, lEndX, lEndY, w * 0.14, w * 0.08, 12, false);
+      ctx.restore();
       return;
     }
 
     // Scene 2 (4.3s - 9.6s): Walking Down the Dark Hallway ("Sarah?")
     if (elapsed < 9.6) {
-      const t = (elapsed - 4.3) / 5.3; // 0..1 walk progress
-      const bobY = Math.sin(elapsed * 6.2) * 7;
-      const bobX = Math.cos(elapsed * 3.1) * 4;
+      const t = (elapsed - 4.3) / 5.3;
+      const bobY = Math.sin(elapsed * 6.0) * 6;
+      const bobX = Math.cos(elapsed * 3.0) * 3.5;
 
       ctx.save();
       ctx.translate(bobX, bobY);
 
-      // Perspective corridor walls expanding as you walk forward
-      const openW = w * (0.28 + t * 0.42);
-      const openH = h * (0.34 + t * 0.38);
+      const openW = w * (0.28 + t * 0.44);
+      const openH = h * (0.35 + t * 0.39);
       const ox = cx - openW * 0.5;
       const oy = cy - openH * 0.48;
 
-      // Ceiling & Floor
-      ctx.fillStyle = '#070a0f';
+      ctx.fillStyle = '#06090e';
       ctx.fillRect(-20, -20, w + 40, h + 40);
 
-      // Left wall
+      // Hallway walls
       ctx.fillStyle = '#10151d';
       ctx.beginPath();
       ctx.moveTo(0, 0); ctx.lineTo(ox, oy); ctx.lineTo(ox, oy + openH); ctx.lineTo(0, h);
       ctx.closePath(); ctx.fill();
 
-      // Right wall
-      ctx.fillStyle = '#0d1219';
+      ctx.fillStyle = '#0c1118';
       ctx.beginPath();
       ctx.moveTo(w, 0); ctx.lineTo(ox + openW, oy); ctx.lineTo(ox + openW, oy + openH); ctx.lineTo(w, h);
       ctx.closePath(); ctx.fill();
 
-      // Floorboards perspective
-      ctx.fillStyle = '#121010';
+      // Wood hallway floor
+      ctx.fillStyle = '#141110';
       ctx.beginPath();
       ctx.moveTo(0, h); ctx.lineTo(ox, oy + openH); ctx.lineTo(ox + openW, oy + openH); ctx.lineTo(w, h);
       ctx.closePath(); ctx.fill();
 
-      // Moonlight doorway ahead into the dark living room
-      const roomGrad = ctx.createRadialGradient(cx, oy + openH * 0.55, 8, cx, oy + openH * 0.55, openW * 0.85);
+      // Moonlit living room archway ahead
+      const roomGrad = ctx.createRadialGradient(cx, oy + openH * 0.52, 8, cx, oy + openH * 0.52, openW * 0.9);
       roomGrad.addColorStop(0, 'rgba(135,175,205,0.28)');
-      roomGrad.addColorStop(1, 'rgba(5,8,12,0.95)');
+      roomGrad.addColorStop(1, 'rgba(5,8,12,0.96)');
       ctx.fillStyle = roomGrad;
       ctx.fillRect(ox, oy, openW, openH);
 
-      // Silhouette of distant high-backed chair waiting inside room
-      const chW = openW * 0.28;
+      // Distant high-backed chair silhouette inside living room
+      const chW = openW * 0.26;
       const chH = openH * 0.44;
-      ctx.fillStyle = '#040608';
+      ctx.fillStyle = '#05070a';
       ctx.fillRect(cx - chW * 0.5, oy + openH - chH, chW, chH);
 
       ctx.restore();
       return;
     }
 
-    // Scene 3 (9.6s - 21.0s): Dark Living Room -> Chair Spins Around -> Counterpart Cliffhanger
+    // Scene 3 (9.6s - 20.8s): Dark Living Room -> Solid Swivel Chair -> Counterpart Reveal
     const roomT = elapsed - 9.6;
-    const stepIn = Math.min(1, roomT / 3.2);
-    const zoom = 1 + stepIn * 0.16;
+    const stepIn = Math.min(1, roomT / 3.0);
+    const zoom = 1 + stepIn * 0.14;
 
     ctx.save();
     ctx.translate(cx, cy);
     ctx.scale(zoom, zoom);
     ctx.translate(-cx, -cy);
 
-    // Dark living room interior
-    ctx.fillStyle = '#06080c';
+    ctx.fillStyle = '#05070b';
     ctx.fillRect(0, 0, w, h);
 
-    // Window blinds moonlight slats on left wall & floor
-    const moonGrad = ctx.createRadialGradient(w * 0.18, h * 0.25, 10, cx, cy, Math.max(w, h) * 0.72);
-    moonGrad.addColorStop(0, 'rgba(145,185,220,0.22)');
-    moonGrad.addColorStop(0.55, 'rgba(40,62,82,0.12)');
+    // Moonlight through window blinds on left wall
+    const moonGrad = ctx.createRadialGradient(w * 0.16, h * 0.24, 10, cx, cy, Math.max(w, h) * 0.72);
+    moonGrad.addColorStop(0, 'rgba(150,192,225,0.24)');
+    moonGrad.addColorStop(0.55, 'rgba(38,58,78,0.12)');
     moonGrad.addColorStop(1, 'rgba(2,4,6,0)');
     ctx.fillStyle = moonGrad;
     ctx.fillRect(0, 0, w, h);
 
-    ctx.fillStyle = 'rgba(155,195,225,0.08)';
+    ctx.fillStyle = 'rgba(160,200,232,0.09)';
     for (let i = 0; i < 6; i++) {
-      ctx.fillRect(w * 0.06, h * 0.16 + i * 24, w * 0.22, 9);
+      ctx.fillRect(w * 0.05, h * 0.14 + i * 24, w * 0.23, 9);
     }
 
-    // Floor horizon
-    ctx.fillStyle = '#0b0d12';
-    ctx.fillRect(0, h * 0.68, w, h * 0.34);
+    // Living room floor
+    ctx.fillStyle = '#0a0d12';
+    ctx.fillRect(0, h * 0.69, w, h * 0.34);
 
-    // Chair swivel timing: holds facing away until 13.8s, spins smoothly 13.8s -> 17.2s
-    const swivel = Math.max(0, Math.min(1, (elapsed - 13.8) / 3.4));
+    // Smooth swivel 13.5s -> 16.9s (theta 0 = back, PI/2 = side profile, PI = front)
+    const swivel = Math.max(0, Math.min(1, (elapsed - 13.5) / 3.4));
     const ease = swivel < 0.5 ? 2 * swivel * swivel : 1 - Math.pow(-2 * swivel + 2, 2) / 2;
-    const rotCos = Math.cos(ease * Math.PI); // 1 (back) -> 0 (side) -> -1 (front)
-    const facingFront = ease > 0.5;
-    const scaleX = Math.max(0.28, Math.abs(rotCos));
+    const theta = ease * Math.PI;
+    const cosT = Math.cos(theta); // 1 (back) -> 0 (side) -> -1 (front)
+    const sinT = Math.sin(theta); // 0 -> 1 (side) -> 0
 
-    const chairW = Math.min(w * 0.44, 175) * scaleX;
-    const chairH = Math.min(h * 0.44, 215);
-    const chairTop = cy - chairH * 0.38;
+    const maxW = Math.min(w * 0.44, 176);
+    const chairH = Math.min(h * 0.42, 205);
+    const chairTop = cy - chairH * 0.34;
+    const seatY = chairTop + chairH * 0.68;
 
-    // Chair shadow on floor
-    ctx.fillStyle = 'rgba(0,0,0,0.72)';
+    // Floor shadow & 5-star swivel base
+    ctx.fillStyle = 'rgba(0,0,0,0.75)';
     ctx.beginPath();
-    ctx.ellipse(cx, chairTop + chairH + 40, Math.min(w * 0.28, 110), 18, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, seatY + 62, maxW * 0.58, 16, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Swivel pedestal
-    ctx.fillStyle = '#0e1319';
-    ctx.fillRect(cx - 8, chairTop + chairH - 4, 16, 44);
-    ctx.fillRect(cx - 46, chairTop + chairH + 34, 92, 9);
-
-    // High-backed leather armchair
-    ctx.fillStyle = facingFront ? '#0d1218' : '#141b22';
-    ctx.strokeStyle = 'rgba(150,190,220,0.22)';
-    ctx.lineWidth = 2;
+    ctx.fillStyle = '#111820';
+    ctx.fillRect(cx - 7, seatY + 14, 14, 42);
+    ctx.strokeStyle = '#1b2530';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(cx - chairW * 0.5, chairTop, chairW, chairH, 18);
-    else ctx.rect(cx - chairW * 0.5, chairTop, chairW, chairH);
-    ctx.fill();
+    ctx.moveTo(cx - 46, seatY + 58); ctx.lineTo(cx, seatY + 46); ctx.lineTo(cx + 46, seatY + 58);
     ctx.stroke();
 
-    // Armrests
-    const armW = Math.min(w * 0.52, 206) * Math.max(0.45, Math.abs(rotCos));
-    ctx.fillStyle = '#11171f';
-    ctx.fillRect(cx - armW * 0.5 - 10, chairTop + chairH * 0.60, 16, chairH * 0.34);
-    ctx.fillRect(cx + armW * 0.5 - 6, chairTop + chairH * 0.60, 16, chairH * 0.34);
+    // True projected chair dimensions (never collapses into a thin stick at 90 degrees!)
+    const backOffsetX = -sinT * (maxW * 0.24);
+    const seatDepthX = sinT * (maxW * 0.32);
+    const backW = Math.max(maxW * 0.24, Math.abs(cosT) * maxW);
+    const frontFactor = Math.max(0, -cosT); // 0 until past 90 deg, ramps to 1 at 180 deg
 
-    // Seated Counterpart
-    const headR = Math.min(w * 0.088, 34);
-    const headY = chairTop + chairH * 0.33;
-    const shoulderW = Math.min(w * 0.36, 146) * Math.max(0.45, Math.abs(rotCos));
-
-    if (!facingFront) {
-      ctx.fillStyle = '#070a0e';
+    // Helper: draw solid leather backrest
+    const drawBackrest = () => {
+      const bx = cx + backOffsetX - backW * 0.5;
+      const backGrad = ctx.createLinearGradient(bx, chairTop, bx + backW, chairTop + chairH);
+      backGrad.addColorStop(0, '#1b242e');
+      backGrad.addColorStop(0.55, '#11171f');
+      backGrad.addColorStop(1, '#090d12');
+      ctx.fillStyle = backGrad;
+      ctx.strokeStyle = 'rgba(150,192,225,0.28)';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(cx, headY - 12, headR * 0.76, Math.PI, Math.PI * 2);
+      if (ctx.roundRect) ctx.roundRect(bx, chairTop, backW, chairH * 0.84, 18);
+      else ctx.rect(bx, chairTop, backW, chairH * 0.84);
       ctx.fill();
-    } else {
-      const revealA = Math.max(0, Math.min(1, (ease - 0.5) * 2));
-      // Shoulders & jacket
-      ctx.fillStyle = '#0c1118';
-      ctx.beginPath();
-      ctx.ellipse(cx, headY + headR * 2.15, shoulderW * 0.5, headR * 1.45, 0, Math.PI, Math.PI * 2);
-      ctx.fill();
+      ctx.stroke();
 
-      // Head silhouette
-      ctx.fillStyle = '#141b24';
-      ctx.beginPath();
-      ctx.ellipse(cx, headY, headR * 0.82, headR, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Half-shadow moonlight across left side of face
-      const faceG = ctx.createLinearGradient(cx - headR, headY - headR, cx + headR * 0.4, headY + headR);
-      faceG.addColorStop(0, 'rgba(175,215,245,' + (0.42 * revealA).toFixed(2) + ')');
-      faceG.addColorStop(0.55, 'rgba(18,26,34,0)');
-      ctx.fillStyle = faceG;
-      ctx.beginPath();
-      ctx.ellipse(cx, headY, headR * 0.82, headR, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Eyes catching moonlight in the dark
-      if (revealA > 0.35) {
-        const ea = Math.min(1, (revealA - 0.35) * 1.6);
-        ctx.fillStyle = 'rgba(215,240,255,' + (0.85 * ea).toFixed(2) + ')';
-        ctx.fillRect(cx - headR * 0.36, headY - 4, 8, 3);
-        ctx.fillRect(cx + headR * 0.14, headY - 4, 8, 3);
+      // Side bolster depth edge visible during side rotation
+      if (sinT > 0.15) {
+        ctx.fillStyle = '#0d131a';
+        ctx.fillRect(bx + backW - 6, chairTop + 14, 10 * sinT, chairH * 0.72);
       }
+    };
 
-      // Faint crimson neural implant scar at temple
-      if (revealA > 0.55) {
-        const sa = (revealA - 0.55) * 2;
-        ctx.strokeStyle = 'rgba(255,95,102,' + (0.78 * sa).toFixed(2) + ')';
+    // Helper: draw seat cushion & curved side armrests
+    const drawSeatAndArms = () => {
+      const seatW = Math.max(maxW * 0.56, Math.abs(cosT) * maxW * 0.94 + sinT * maxW * 0.52);
+      const seatX = cx + seatDepthX * 0.35 - seatW * 0.5;
+      ctx.fillStyle = '#151d26';
+      ctx.strokeStyle = 'rgba(140,180,210,0.22)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(seatX, seatY - 6, seatW, 24, 8);
+      else ctx.rect(seatX, seatY - 6, seatW, 24);
+      ctx.fill();
+      ctx.stroke();
+
+      // Armrests framing the sides (foreground side in profile, both sides from front/back)
+      ctx.fillStyle = '#18212b';
+      const armH = 14;
+      const armY = seatY - 26;
+      if (sinT > 0.45) {
+        // Side-view armrest extending forward from backrest
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(cx - maxW * 0.24, armY, maxW * 0.52, armH, 6);
+        else ctx.rect(cx - maxW * 0.24, armY, maxW * 0.52, armH);
+        ctx.fill();
+        ctx.fillRect(cx + maxW * 0.18, armY + armH - 2, 10, 22);
+      } else {
+        const spread = maxW * 0.48 * Math.max(0.55, Math.abs(cosT));
+        ctx.fillRect(cx - spread - 12, armY, 16, 42);
+        ctx.fillRect(cx + spread - 4, armY, 16, 42);
+      }
+    };
+
+    // Helper: draw seated Counterpart STRICTLY inside the seat cavity (zero back-clipping!)
+    const drawSeatedFigure = () => {
+      const figX = cx + sinT * (maxW * 0.08);
+      const headR = Math.min(w * 0.075, 29);
+      const headY = chairTop + chairH * 0.33;
+      const torsoW = Math.max(maxW * 0.30, maxW * 0.68 * Math.max(0.45, frontFactor));
+
+      // Torso / dark tactical jacket seated firmly inside backrest & above seatY
+      ctx.fillStyle = '#0e141c';
+      ctx.beginPath();
+      ctx.moveTo(figX - torsoW * 0.5, seatY + 2);
+      ctx.quadraticCurveTo(figX - torsoW * 0.52, headY + headR * 1.15, figX - headR * 0.55, headY + headR * 0.92);
+      ctx.lineTo(figX + headR * 0.55, headY + headR * 0.92);
+      ctx.quadraticCurveTo(figX + torsoW * 0.52, headY + headR * 1.15, figX + torsoW * 0.5, seatY + 2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Collar lapel highlight
+      if (frontFactor > 0.2) {
+        ctx.strokeStyle = 'rgba(150,192,225,' + (0.28 * frontFactor).toFixed(2) + ')';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(cx + headR * 0.60, headY - 2);
-        ctx.lineTo(cx + headR * 0.82, headY + 6);
+        ctx.moveTo(figX - headR * 0.55, headY + headR * 0.96);
+        ctx.lineTo(figX, headY + headR * 1.65);
+        ctx.lineTo(figX + headR * 0.55, headY + headR * 0.96);
         ctx.stroke();
       }
+
+      // Neck
+      ctx.fillStyle = '#182029';
+      ctx.fillRect(figX - headR * 0.28, headY + headR * 0.62, headR * 0.56, headR * 0.45);
+
+      // Head & jawline silhouette
+      ctx.fillStyle = '#1b232d';
+      ctx.beginPath();
+      ctx.ellipse(figX, headY, headR * 0.76, headR * 0.95, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Short dark hair cap
+      ctx.fillStyle = '#0a0e14';
+      ctx.beginPath();
+      ctx.arc(figX, headY - headR * 0.14, headR * 0.80, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.fill();
+
+      // Soft directional moonlight across left side of face (keeps right half in noir shadow)
+      if (frontFactor > 0.15) {
+        const lit = Math.min(1, frontFactor * 1.15);
+        const fGrad = ctx.createLinearGradient(figX - headR * 0.8, headY - headR * 0.5, figX + headR * 0.25, headY + headR * 0.6);
+        fGrad.addColorStop(0, 'rgba(182,216,242,' + (0.50 * lit).toFixed(2) + ')');
+        fGrad.addColorStop(0.55, 'rgba(65,88,112,' + (0.16 * lit).toFixed(2) + ')');
+        fGrad.addColorStop(1, 'rgba(12,16,22,0)');
+        ctx.fillStyle = fGrad;
+        ctx.beginPath();
+        ctx.ellipse(figX, headY, headR * 0.75, headR * 0.94, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle brow shadow & understated eyes (no glowing white bars)
+        ctx.fillStyle = 'rgba(6,9,14,' + (0.72 * lit).toFixed(2) + ')';
+        ctx.fillRect(figX - headR * 0.48, headY - headR * 0.16, headR * 0.38, 5);
+        ctx.fillRect(figX + headR * 0.10, headY - headR * 0.16, headR * 0.38, 5);
+
+        if (lit > 0.45) {
+          const ea = (lit - 0.45) / 0.55;
+          ctx.fillStyle = 'rgba(205,232,250,' + (0.65 * ea).toFixed(2) + ')';
+          ctx.beginPath(); ctx.arc(figX - headR * 0.28, headY - headR * 0.06, 2.2, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(figX + headR * 0.28, headY - headR * 0.06, 2.2, 0, Math.PI * 2); ctx.fill();
+
+          // Subtle military neural implant port scar behind right temple
+          ctx.strokeStyle = 'rgba(255,95,102,' + (0.75 * ea).toFixed(2) + ')';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(figX + headR * 0.56, headY - 2);
+          ctx.lineTo(figX + headR * 0.74, headY + 7);
+          ctx.stroke();
+        }
+      }
+    };
+
+    // Strict painter's-algorithm Z-order:
+    // Facing away (theta < PI/2): figure is hidden BEHIND the solid backrest (no clipping through back!).
+    // Turning past side profile (theta >= PI/2): backrest is behind, figure sits in front, armrests frame sides.
+    if (cosT > 0.05) {
+      // Back & three-quarter back view: solid chair occludes the seated figure completely
+      drawSeatAndArms();
+      drawBackrest();
+    } else {
+      // Side profile through front reveal: backrest -> seated figure -> foreground seat/arms
+      drawBackrest();
+      drawSeatedFigure();
+      drawSeatAndArms();
     }
 
     ctx.restore();

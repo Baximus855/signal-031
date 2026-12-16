@@ -12,29 +12,29 @@
   };
 
   S.INTERCEPTS = {
-    alpha: {
-      kicker: 'BLACK-BOX INTERCEPT 01 // RELAY BASE ALPHA',
+    1: {
+      kicker: 'BLACK-BOX INTERCEPT 01 // RELAY ARCHIVE',
       title: 'NOT AUTOMATONS',
       meta: 'OPEN VOICE CHANNEL · FIELD RECORDING',
       body: '"Squad Four, cut your collars! Rip the neural pins out if you have to! That is not a synthetic push, someone is riding the old ONYX carrier wave straight into our implants! They are rolling tanks over our own med-post!"',
-      impact: 'Telemetry override failing. The fortifications you just broke were manned by human resistance fighters, not ONYX machines. Enemy unit callsigns are resolving to human squad designations.',
+      impact: 'Telemetry override failing. The fortifications you just broke were manned by human resistance fighters, not ONYX machines. Enemy unit callsigns are now resolving to human squad designations.',
       comms: 'INTERCEPT 01: Defenders are human resistance fighters, not ONYX drones.'
     },
-    beta: {
-      kicker: 'BLACK-BOX INTERCEPT 02 // RELAY BASE BETA',
+    2: {
+      kicker: 'BLACK-BOX INTERCEPT 02 // TEMPORAL ARCHIVE',
       title: 'ORIGIN OF ONYX',
       meta: 'ARCHIVE CORE · TEMPORAL BREACH AUDIT 00-A',
       body: 'Project ONYX was never built in this universe. First contact arrived through a violent temporal disruption carrying a foreign activation signature from another world: your world. You activated ONYX in your own universe. The breach hurled ONYX across the divide and dropped it onto this planet.',
-      impact: 'The craters around Relay Base Beta are from the first ONYX war, fought against an intelligence that your universe loosed upon them.',
-      comms: 'INTERCEPT 02: You activated ONYX in your universe. The temporal rift sent it here.'
+      impact: 'The craters scarring this valley are from the first ONYX war, fought against an intelligence that your universe loosed upon them. One Relay Base remains before Sector 04.',
+      comms: 'INTERCEPT 02: You activated ONYX in your universe. One Relay Base remains.'
     },
-    gamma: {
-      kicker: 'BLACK-BOX INTERCEPT 03 // RELAY BASE GAMMA',
+    3: {
+      kicker: 'BLACK-BOX INTERCEPT 03 // FINAL RELAY ARCHIVE',
       title: 'THE IMPLANT NETWORK',
       meta: 'DEFENSE MEDICAL LEDGER · POST-WAR RECONSTRUCTION',
       body: 'Humanity in this universe defeated ONYX through sheer desperation, wiring soldiers into a distributed military neural implant network so squads could out-coordinate the machine. Years later, you crossed the rift carrying Needle-Point.wav unknowingly from Part I, and used that exact activation key to hijack the network they bled to build.',
-      impact: 'Anchor Spire defenses in Sector 04 have stood down. Resistance units inside the Spire perimeter are weapons cold. Roll any unit into the Anchor Spire for direct comms.',
-      comms: 'INTERCEPT 03: Humanity beat ONYX with neural implants. Anchor Spire is weapons cold.'
+      impact: 'All three Relay Bases are down. Anchor Spire defenses in Sector 04 have powered down weapons cold. Roll any unit into the Anchor Spire for direct comms.',
+      comms: 'ALL 3 RELAYS DOWN · WEAPONS COLD · ADVANCE TO ANCHOR SPIRE (NORTH)'
     }
   };
 
