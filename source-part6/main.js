@@ -14,6 +14,7 @@
       hudCredits: $('hudCredits'),
       hudRelays: $('hudRelays'),
       hudPower: $('hudPower'),
+      zoomBtn: $('zoomBtn'),
       muteBtn: $('muteBtn'),
       commsStrip: $('commsStrip'),
       commsTag: $('commsTag'),
@@ -84,8 +85,11 @@
     let started = false;
     let spireIdx = 0;
     let lastTs = 0;
-    let viewW = 360;
-    let viewH = 600;
+    const zoomLevels = [0.60, 0.48, 0.82];
+    let zoomIdx = 0;
+    let zoom = zoomLevels[0];
+    let viewW = 600;
+    let viewH = 1000;
     const cam = { x: 720, y: 1200 };
     const placement = { type: null, x: 900, y: 1500, ok: false, reason: '' };
     let lastSideKey = '';
@@ -120,19 +124,19 @@
     }
 
     function resizePlayCanvas() {
-      if (!els.tacCanvas) return { w: 360, h: 600, dpr: 1 };
+      if (!els.tacCanvas) return { w: 600, h: 1000, dpr: 1 };
       const rect = els.tacCanvas.getBoundingClientRect ? els.tacCanvas.getBoundingClientRect() : { width: 360, height: 600 };
       const cw = Math.max(240, Math.floor(rect.width || 360));
       const ch = Math.max(240, Math.floor(rect.height || 600));
       const dpr = Math.min(2, w.devicePixelRatio || 1);
-      viewW = cw;
-      viewH = ch;
+      viewW = cw / zoom;
+      viewH = ch / zoom;
       if (els.tacCanvas.width !== Math.floor(cw * dpr) || els.tacCanvas.height !== Math.floor(ch * dpr)) {
         els.tacCanvas.width = Math.floor(cw * dpr);
         els.tacCanvas.height = Math.floor(ch * dpr);
       }
       clampCam();
-      return { w: cw, h: ch, dpr };
+      return { w: viewW, h: viewH, dpr };
     }
 
     function resizeStingerCanvas() {
@@ -681,7 +685,7 @@
         const dim = resizePlayCanvas();
         const ctx = els.tacCanvas.getContext('2d');
         if (ctx) {
-          if (ctx.setTransform) ctx.setTransform(dim.dpr, 0, 0, dim.dpr, 0, 0);
+          if (ctx.setTransform) ctx.setTransform(dim.dpr * zoom, 0, 0, dim.dpr * zoom, 0, 0);
           S.renderBattlefield(ctx, dim.w, dim.h, sim.state, cam, placement.type ? placement : null, now / 1000);
         }
       }
@@ -719,8 +723,8 @@
         const dy = e.clientY - ptrStartY;
         if (Math.hypot(dx, dy) > 10) ptrDragged = true;
         if (ptrDragged) {
-          cam.x = camStartX - dx;
-          cam.y = camStartY - dy;
+          cam.x = camStartX - dx / zoom;
+          cam.y = camStartY - dy / zoom;
           clampCam();
         }
       });
@@ -729,8 +733,8 @@
         ptrActive = false;
         if (ptrDragged) return;
         const rect = els.tacCanvas.getBoundingClientRect();
-        const wx = cam.x + (e.clientX - rect.left);
-        const wy = cam.y + (e.clientY - rect.top);
+        const wx = cam.x + (e.clientX - rect.left) / zoom;
+        const wy = cam.y + (e.clientY - rect.top) / zoom;
 
         if (placement.type) {
           validatePlacement(wx, wy);
@@ -831,6 +835,18 @@
     });
     if (els.startBtn) els.startBtn.addEventListener('click', startMission);
     if (els.retryDefeatBtn) els.retryDefeatBtn.addEventListener('click', startMission);
+
+    if (els.zoomBtn) els.zoomBtn.addEventListener('click', () => {
+      audio.unlock();
+      audio.sfx('cmd');
+      const cx = cam.x + viewW * 0.5;
+      const cy = cam.y + viewH * 0.5;
+      zoomIdx = (zoomIdx + 1) % zoomLevels.length;
+      zoom = zoomLevels[zoomIdx];
+      els.zoomBtn.textContent = zoom.toFixed(1) + 'x';
+      resizePlayCanvas();
+      centerCamOn(cx, cy);
+    });
 
     if (els.muteBtn) els.muteBtn.addEventListener('click', () => {
       audio.unlock();

@@ -137,7 +137,7 @@
       mode: isCommander ? 'commander' : 'skirmish',
       width: MAP_W,
       height: MAP_H,
-      credits: isCommander ? 1150 : 1400,
+      credits: isCommander ? 1350 : 1600,
       incomePerSec: 16,
       powerGen: 12,
       powerUse: 0,
@@ -161,7 +161,7 @@
       paused: false,
       elapsed: 0,
       waveNumber: 0,
-      waveTimer: isCommander ? 28 : 44,
+      waveTimer: isCommander ? 58 : 78,
       lastComms: 'Establish Extractors on resource pools, build defenses, and crush all 3 Relay Bases.',
       lastCommsTone: 'normal'
     };
@@ -201,7 +201,11 @@
     function addUnit(team, type, x, y, opts) {
       const spec = UNIT_SPECS[type];
       const o = opts || {};
-      const hpScale = (team === 'enemy' && !isCommander) ? 0.82 : 1.0;
+      const isEnemy = team === 'enemy';
+      const hpScale = isEnemy ? (isCommander ? 0.82 : 0.66) : 1.0;
+      const dmgScale = isEnemy ? (isCommander ? 0.68 : 0.54) : 1.0;
+      const rangeScale = isEnemy ? 0.72 : 1.0;
+      const cdScale = isEnemy ? (isCommander ? 1.28 : 1.48) : 1.0;
       const maxHp = Math.round(spec.hp * hpScale);
       const u = {
         id: nextId++,
@@ -214,12 +218,12 @@
         r: spec.r,
         hp: maxHp,
         maxHp,
-        speed: spec.speed,
-        range: spec.range,
-        dmg: spec.dmg,
+        speed: isEnemy ? Math.round(spec.speed * 0.9) : spec.speed,
+        range: Math.round(spec.range * rangeScale),
+        dmg: Math.round(spec.dmg * dmgScale),
         splash: spec.splash || 0,
         cd: 0,
-        fireRate: spec.cd,
+        fireRate: spec.cd * cdScale,
         proj: spec.proj || 'bullet',
         projSpeed: spec.projSpeed || 480,
         isBuilder: !!spec.isBuilder,
@@ -291,7 +295,7 @@
     addUnit('enemy', 'tank', 835, 475, { sector: 'gamma' });
     addUnit('enemy', 'tank', 965, 475, { sector: 'gamma' });
     addUnit('enemy', 'artillery', 900, 310, { sector: 'gamma' });
-    if (isCommander) addUnit('enemy', 'mammoth', 900, 460, { sector: 'gamma' });
+    if (isCommander) addUnit('enemy', 'heavy_inf', 900, 445, { sector: 'gamma' });
 
     // --- SECTOR 04 ANCHOR SPIRE (North Crown - No Boss Fight) ---
     addBuilding('enemy', 'spire', 900, 145, {
@@ -531,17 +535,16 @@
       const src = spawners[(w - 1) % spawners.length];
       const roster = [];
       if (w === 1) {
+        roster.push('rifle', 'rifle');
+        if (isCommander) roster.push('buggy');
+      } else if (w === 2) {
         roster.push('rifle', 'rifle', 'buggy');
         if (isCommander) roster.push('rocket_inf');
-      } else if (w === 2) {
-        roster.push('rifle', 'rocket_inf', 'buggy', 'tank');
-        if (isCommander) roster.push('tank');
       } else if (w === 3) {
-        roster.push('rocket_inf', 'heavy_inf', 'tank', 'tank');
-        if (isCommander) roster.push('artillery');
+        roster.push('rifle', 'rocket_inf', 'buggy', 'tank');
       } else {
-        roster.push('heavy_inf', 'rocket_inf', 'tank', 'tank', 'artillery');
-        if (isCommander) roster.push('mammoth');
+        roster.push('rifle', 'rocket_inf', 'heavy_inf', 'tank');
+        if (isCommander) roster.push('tank');
       }
 
       roster.forEach((ut, idx) => {
@@ -675,7 +678,7 @@
       if (!state.weaponsCold) {
         state.waveTimer -= d;
         if (state.waveTimer <= 0) {
-          state.waveTimer = isCommander ? Math.max(24, 36 - state.waveNumber * 2) : 46;
+          state.waveTimer = isCommander ? Math.max(42, 58 - state.waveNumber * 2) : 70;
           if (spawnAttackWave()) events.push({ type: 'sfx', kind: 'warn' });
         }
       }
@@ -701,19 +704,23 @@
         // Turret combat
         const spec = STRUCT_SPECS[b.type];
         if (b.built && spec && spec.range && !state.weaponsCold) {
-          const mult = b.team === 'player' ? powerMult : 1.0;
+          const isEnemyT = b.team === 'enemy';
+          const mult = isEnemyT ? 1.0 : powerMult;
           if (b.cd > 0) b.cd = Math.max(0, b.cd - d * mult);
           if (b.cd <= 0) {
             let best = null;
-            let bestD = spec.range;
+            let bestD = isEnemyT ? Math.round(spec.range * 0.70) : spec.range;
             for (const u of state.units) {
               if (u.hp <= 0 || u.team === b.team) continue;
               const dd = dist(b.x, b.y, u.x, u.y);
               if (dd <= bestD) { bestD = dd; best = u; }
             }
             if (best) {
-              fireWeapon(b, best, spec, events);
-              b.cd = spec.cd;
+              const effSpec = isEnemyT
+                ? { ...spec, dmg: Math.round(spec.dmg * (isCommander ? 0.68 : 0.54)) }
+                : spec;
+              fireWeapon(b, best, effSpec, events);
+              b.cd = isEnemyT ? spec.cd * (isCommander ? 1.32 : 1.52) : spec.cd;
             }
           }
         }
@@ -785,7 +792,7 @@
           }
 
           if (!target && (u.attackMove || u.team === 'enemy')) {
-            const aggroRange = u.team === 'enemy' ? (u.sector === 'spire' ? 0 : Math.max(u.range + 110, 320)) : u.range + 75;
+            const aggroRange = u.team === 'enemy' ? (u.sector === 'spire' ? 0 : u.range + 50) : u.range + 95;
             let bestD = aggroRange;
             for (const other of state.units) {
               if (other.hp <= 0 || other.team === u.team) continue;
