@@ -1,61 +1,72 @@
 <div id="app">
-  <header class="topHud">
-    <div class="hudLeft">
-      <div class="hudTitle">SIGNAL 031 // VI : THE STANDARD</div>
-      <div class="hudObj" id="hudObj">LOCK RELAYS ALPHA, BETA, GAMMA</div>
-    </div>
-    <div class="hudRight">
-      <div class="pill relays" id="hudRelays">0/3 RELAYS</div>
-      <div class="pill bw" id="hudBw">BW 60</div>
-      <button id="muteBtn" class="iconBtn" type="button">SND ON</button>
-    </div>
-  </header>
+  <div class="playCol">
+    <canvas id="tacCanvas"></canvas>
 
-  <div class="commsBar">
-    <span class="commsTag" id="commsTag">UPLINK</span>
-    <div class="commsText" id="commsText">Needle-Point.wav carrier locked across regional implant relays.</div>
+    <div class="topFloat">
+      <div class="topBar">
+        <div class="resCluster">
+          <div class="credBadge" id="hudCredits">$1200 (+16)</div>
+          <div class="statBadge" id="hudRelays">0/3 BASES</div>
+          <div class="statBadge" id="hudPower">PWR 10/10</div>
+        </div>
+        <button id="muteBtn" class="hudBtn" type="button">SND ON</button>
+      </div>
+      <div class="commsStrip" id="commsStrip">
+        <span class="commsTag" id="commsTag">UPLINK</span>
+        <div class="commsText" id="commsText">Drag to pan map · Tap unit/building · Build Extractors on glowing resource pools.</div>
+      </div>
+    </div>
+
+    <div id="buildInfo" class="buildInfo hidden">
+      <strong id="biName">Extractor ($350)</strong>
+      <div id="biDesc">Generates credits on resource pools.</div>
+      <div class="bStats" id="biStats">HP: 650 | Income: +10/s</div>
+    </div>
+
+    <div id="selBar" class="selBar">
+      <strong id="selName">COMMAND HQ</strong>
+      <span id="selDetail">Tap minimap to jump · Drag battlefield to pan</span>
+    </div>
+
+    <div id="placeBar" class="placeBar hidden">
+      <button id="placeOk" class="roundAct ok" type="button" aria-label="Confirm placement">&#10003;</button>
+      <button id="placeNo" class="roundAct no" type="button" aria-label="Cancel placement">&#10005;</button>
+    </div>
   </div>
 
-  <main class="mapWrap">
-    <canvas id="tacCanvas"></canvas>
-    <div class="mapHint" id="mapHint">SELECT SQUADS BELOW · TAP MAP TO MOVE OR CAPTURE</div>
-  </main>
-
-  <footer class="dock">
-    <div class="dockRow">
-      <button id="selAll" class="chipBtn active" type="button">ALL<span id="cntAll">3</span></button>
-      <button id="selVan" class="chipBtn" type="button">VANGUARD<span id="cntVan">1</span></button>
-      <button id="selSig" class="chipBtn" type="button">SIGNAL<span id="cntSig">1</span></button>
-      <button id="selBrc" class="chipBtn" type="button">BREACH<span id="cntBrc">1</span></button>
+  <aside class="sideCol">
+    <div class="miniWrap">
+      <canvas id="miniCanvas" width="106" height="106"></canvas>
     </div>
-    <div class="dockRow actions">
-      <button id="btnPulse" class="actBtn pulse" type="button">SIGNAL PULSE · 40 BW</button>
-      <button id="btnReinforce" class="actBtn" type="button">REINFORCE · 50 BW</button>
+    <div id="sideActions" class="sideScroll"></div>
+    <div class="groupRow">
+      <button id="grp1" class="grpBtn" type="button">(1)</button>
+      <button id="grp2" class="grpBtn" type="button">(2)</button>
+      <button id="grp3" class="grpBtn" type="button">(3)</button>
     </div>
-  </footer>
+  </aside>
 </div>
 
 <div id="briefOverlay" class="overlay">
   <div class="card">
     <div class="kicker">SIGNAL 031 // CHAPTER VI FINALE</div>
     <h1>VI · THE STANDARD</h1>
-    <p class="lead">You are off the floor and inside the command chair. The Needle-Point.wav signal you carried from Part I has propagated through the military neural grid.</p>
-    <div class="codecBox" id="briefContinuity">
+    <p class="lead">You are in the command seat. Establish your forward base, harvest resource pools, raise defenses against resistance counter-attacks, and roll war machines across three fortified Relay Bases to reach the Anchor Spire.</p>
+    <div class="codecBox">
       <div class="codecMeta">CODEC 031.99 // LINK STATUS</div>
       <div id="briefContText"></div>
     </div>
-    <p class="lead">Direct neural-linked squads across three regional relays to reach the Anchor Spire. No boss fight waits at the top. Only the ledger.</p>
     <div class="modeGrid">
-      <button id="modeTactical" class="modeBtn active" type="button">
-        <strong>TACTICAL</strong>
-        <span>Active resistance jammers and counter-pushes across all relays.</span>
+      <button id="modeCommander" class="modeBtn active" type="button">
+        <strong>COMMANDER</strong>
+        <span>Hard campaign. Relentless mixed armor waves, heavy turrets, full base warfare.</span>
       </button>
-      <button id="modeNarrative" class="modeBtn" type="button">
-        <strong>NARRATIVE</strong>
-        <span>Lighter resistance pressure focused on command flow and the finale.</span>
+      <button id="modeSkirmish" class="modeBtn" type="button">
+        <strong>SKIRMISH</strong>
+        <span>Steadier enemy wave cadence with full base building and combat.</span>
       </button>
     </div>
-    <button id="startBtn" class="primaryBtn" type="button">ENGAGE NEURAL UPLINK</button>
+    <button id="startBtn" class="primaryBtn" type="button">DEPLOY COMMAND HQ</button>
   </div>
 </div>
 
@@ -68,7 +79,16 @@
       <div id="intBody"></div>
     </div>
     <p class="lead" id="intImpact"></p>
-    <button id="intCloseBtn" class="primaryBtn" type="button">RETURN TO TACTICAL GRID</button>
+    <button id="intCloseBtn" class="primaryBtn" type="button">RETURN TO BATTLEFIELD</button>
+  </div>
+</div>
+
+<div id="defeatOverlay" class="overlay hidden">
+  <div class="card crimson">
+    <div class="kicker red">COMMAND HQ DESTROYED</div>
+    <h2>UPLINK SEVERED IN COMBAT</h2>
+    <p class="lead">Resistance forces overran your southern plateau and demolished your Command Center. Build Extractors early, ring your cliff edge with Gun Turrets and Rocket Towers, and push with combined armor.</p>
+    <button id="retryDefeatBtn" class="primaryBtn" type="button">REDEPLOY COMMAND HQ</button>
   </div>
 </div>
 
@@ -117,7 +137,7 @@
       <div class="credMotto" id="endMotto"></div>
     </div>
     <div class="btnStack">
-      <button id="stingerTriggerBtn" class="primaryBtn hidden" type="button">CONTINUE · POST-CREDITS SIGNAL</button>
+      <button id="stingerTriggerBtn" class="primaryBtn hidden" type="button">CONTINUE · POST-CREDITS SCENE</button>
       <button id="replayChoiceBtn" class="secBtn" type="button">REPLAY FINAL PROTOCOL</button>
       <button id="replayPartBtn" class="secBtn" type="button">REPLAY PART VI</button>
       <button id="hubBtn" class="secBtn" type="button">RETURN TO SIGNAL 031 HUB</button>
@@ -129,6 +149,7 @@
   <canvas id="stingerCanvas"></canvas>
   <div class="stingerCaptionWrap">
     <div class="stingerSub" id="stingerSub"></div>
+    <div class="stingerLine" id="stingerLine"></div>
     <div class="stingerQuote" id="stingerQuote"></div>
     <div id="stingerActions" class="btnStack hidden">
       <button id="stingerReplayChoice" class="primaryBtn" type="button">REPLAY FINAL PROTOCOL</button>

@@ -14,8 +14,8 @@
     let mode = 'tactical';
     let needleAudio = null;
     let sideBAudio = null;
-    let stingerOsc = null;
-    let stingerGain = null;
+    let droneOsc = null;
+    let droneGain = null;
 
     function ensure() {
       if (ctx) return ctx;
@@ -31,7 +31,7 @@
       musicBus.connect(master);
       sfxBus.connect(master);
       master.connect(ctx.destination);
-      const len = Math.floor(ctx.sampleRate * 0.4);
+      const len = Math.floor(ctx.sampleRate * 0.6);
       noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
       const ch = noiseBuf.getChannelData(0);
       for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
@@ -45,7 +45,7 @@
       o.type = type || 'sine';
       o.frequency.setValueAtTime(freq, t);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(vol || 0.12, t + 0.015);
+      g.gain.linearRampToValueAtTime(vol || 0.12, t + 0.012);
       g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.03, dur));
       if (cutoff) {
         const f = ctx.createBiquadFilter();
@@ -61,21 +61,43 @@
       o.stop(t + dur + 0.02);
     }
 
+    function noiseHit(bus, t, dur, freq, q, vol) {
+      if (!ctx || !bus || !noiseBuf) return;
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuf;
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.setValueAtTime(freq, t);
+      f.Q.value = q || 2;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(f);
+      f.connect(g);
+      g.connect(bus);
+      src.start(t);
+      src.stop(t + dur + 0.02);
+    }
+
     function tick() {
       if (!ctx || muted || ctx.state !== 'running') return;
       if (mode === 'silent' || mode === 'wav') return;
       const t = ctx.currentTime + 0.02;
       if (mode === 'tactical') {
-        const bass = [55, 55, 65.41, 55, 49, 49, 61.74, 55][step % 8];
-        if (step % 2 === 0) tone(musicBus, bass, t, 0.36, 'sawtooth', 0.16, 260);
-        if (step % 4 === 0) tone(musicBus, 220, t, 0.08, 'triangle', 0.05, 900);
-        if (step % 8 === 6) tone(musicBus, 880, t, 0.05, 'sine', 0.035, 1600);
+        // Driving Red Alert-style industrial march bass
+        const riff = [55, 55, 65.41, 55, 73.42, 55, 61.74, 49];
+        const note = riff[step % riff.length];
+        tone(musicBus, note, t, 0.22, 'sawtooth', 0.16, 320);
+        if (step % 2 === 0) tone(musicBus, 48, t, 0.12, 'triangle', 0.14, 140);
+        if (step % 4 === 2) noiseHit(musicBus, t, 0.09, 1400, 1.5, 0.08);
+        if (step % 8 === 7) tone(musicBus, 110, t, 0.14, 'square', 0.06, 520);
       } else if (mode === 'spire') {
         if (step % 4 === 0) tone(musicBus, 55, t, 0.9, 'sine', 0.18, 180);
         if (step % 8 === 0) tone(musicBus, 82.41, t, 0.7, 'triangle', 0.07, 260);
       } else if (mode === 'endingA') {
-        if (step % 6 === 0) tone(musicBus, 146.83, t, 1.2, 'sine', 0.08, 520);
-        if (step % 12 === 6) tone(musicBus, 220, t, 1.0, 'sine', 0.05, 640);
+        if (step % 6 === 0) tone(musicBus, 146.83, t, 1.1, 'sine', 0.08, 520);
+        if (step % 12 === 6) tone(musicBus, 220, t, 0.95, 'sine', 0.05, 640);
       }
       step++;
     }
@@ -85,8 +107,8 @@
       if (!c) return false;
       if (c.state === 'suspended') c.resume().catch(() => {});
       if (timerId === null && typeof root.setInterval === 'function') {
-        timerId = root.setInterval(tick, 340);
-        if (timerId && typeof timerId.unref === "function") timerId.unref();
+        timerId = root.setInterval(tick, 240);
+        if (timerId && typeof timerId.unref === 'function') timerId.unref();
       }
       return true;
     }
@@ -110,17 +132,14 @@
       if (sideBAudio) { try { sideBAudio.pause(); sideBAudio.currentTime = 0; } catch (_) {} }
     }
 
-    function stopStingerDrone() {
-      if (stingerOsc) {
-        try { stingerOsc.stop(); } catch (_) {}
-        stingerOsc = null;
-      }
-      stingerGain = null;
+    function stopDrone() {
+      if (droneOsc) { try { droneOsc.stop(); } catch (_) {} droneOsc = null; }
+      droneGain = null;
     }
 
     function setMode(nextMode) {
       mode = nextMode;
-      stopStingerDrone();
+      stopDrone();
       if (nextMode === 'tactical' || nextMode === 'spire' || nextMode === 'endingA') {
         stopWav();
         restoreSynthBus(nextMode === 'endingA' ? 0.22 : 0.28);
@@ -131,7 +150,7 @@
 
     function playNeedle() {
       if (sideBAudio) { try { sideBAudio.pause(); sideBAudio.currentTime = 0; } catch (_) {} }
-      stopStingerDrone();
+      stopDrone();
       mode = 'wav';
       zeroSynthBus();
       if (muted || typeof root.Audio !== 'function') return;
@@ -145,7 +164,7 @@
 
     function playSideB() {
       if (needleAudio) { try { needleAudio.pause(); needleAudio.currentTime = 0; } catch (_) {} }
-      stopStingerDrone();
+      stopDrone();
       mode = 'wav';
       zeroSynthBus();
       if (muted || typeof root.Audio !== 'function') return;
@@ -159,60 +178,71 @@
 
     function stopAll() {
       stopWav();
-      stopStingerDrone();
+      stopDrone();
       mode = 'silent';
       zeroSynthBus();
     }
 
-    function startBunkerHum() {
+    function startNightAmbience() {
       stopWav();
-      stopStingerDrone();
+      stopDrone();
       mode = 'silent';
       zeroSynthBus();
       if (muted) return;
       const c = ensure();
       if (!c) return;
       if (c.state === 'suspended') c.resume().catch(() => {});
-      stingerOsc = c.createOscillator();
-      stingerGain = c.createGain();
-      stingerOsc.type = 'sine';
-      stingerOsc.frequency.setValueAtTime(58, c.currentTime);
-      stingerGain.gain.setValueAtTime(0.001, c.currentTime);
-      stingerGain.gain.linearRampToValueAtTime(0.09, c.currentTime + 1.1);
-      stingerOsc.connect(stingerGain);
-      stingerGain.connect(sfxBus);
-      stingerOsc.start(c.currentTime);
+      droneOsc = c.createOscillator();
+      droneGain = c.createGain();
+      droneOsc.type = 'sine';
+      droneOsc.frequency.setValueAtTime(52, c.currentTime);
+      droneGain.gain.setValueAtTime(0.001, c.currentTime);
+      droneGain.gain.linearRampToValueAtTime(0.07, c.currentTime + 1.2);
+      droneOsc.connect(droneGain);
+      droneGain.connect(sfxBus);
+      droneOsc.start(c.currentTime);
+    }
+
+    function playDoorOpen() {
+      if (muted) return;
+      const c = ensure();
+      if (!c) return;
+      const t = c.currentTime;
+      // Brass latch click
+      tone(sfxBus, 1420, t, 0.04, 'square', 0.14, 2400);
+      tone(sfxBus, 860, t + 0.04, 0.05, 'triangle', 0.12, 1600);
+      // Heavy wood door swing creak
+      noiseHit(sfxBus, t + 0.14, 0.55, 290, 9, 0.14);
+      tone(sfxBus, 165, t + 0.16, 0.45, 'sawtooth', 0.05, 310);
+    }
+
+    function playFootstep() {
+      if (muted) return;
+      const c = ensure();
+      if (!c) return;
+      const t = c.currentTime;
+      tone(sfxBus, 78, t, 0.08, 'triangle', 0.16, 180);
+      noiseHit(sfxBus, t, 0.06, 420, 3, 0.09);
     }
 
     function playChairCreak() {
       if (muted) return;
       const c = ensure();
-      if (!c || !noiseBuf) return;
+      if (!c) return;
       const t = c.currentTime;
-      const src = c.createBufferSource();
-      src.buffer = noiseBuf;
-      const f = c.createBiquadFilter();
-      f.type = 'bandpass';
-      f.frequency.setValueAtTime(310, t);
-      f.frequency.linearRampToValueAtTime(190, t + 0.55);
-      f.Q.value = 10;
-      const g = c.createGain();
-      g.gain.setValueAtTime(0.001, t);
-      g.gain.linearRampToValueAtTime(0.18, t + 0.12);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
-      src.connect(f);
-      f.connect(g);
-      g.connect(sfxBus);
-      src.start(t);
-      src.stop(t + 0.62);
-      tone(sfxBus, 155, t + 0.04, 0.45, 'sawtooth', 0.05, 320);
+      noiseHit(sfxBus, t, 0.55, 260, 11, 0.18);
+      tone(sfxBus, 140, t + 0.05, 0.5, 'sawtooth', 0.06, 290);
+      tone(sfxBus, 118, t + 0.35, 0.4, 'sawtooth', 0.05, 240);
     }
 
-    function playPing() {
+    function playRevealSting() {
       if (muted) return;
       const c = ensure();
       if (!c) return;
-      tone(sfxBus, 1320, c.currentTime, 0.24, 'sine', 0.16, 2600);
+      const t = c.currentTime;
+      tone(sfxBus, 55, t, 1.8, 'sawtooth', 0.22, 220);
+      tone(sfxBus, 58.27, t, 1.8, 'sawtooth', 0.18, 220);
+      tone(sfxBus, 220, t + 0.04, 1.4, 'triangle', 0.10, 620);
     }
 
     function sfx(kind) {
@@ -222,16 +252,26 @@
       if (c.state === 'suspended') c.resume().catch(() => {});
       const t = c.currentTime;
       if (kind === 'cmd') {
-        tone(sfxBus, 640, t, 0.05, 'triangle', 0.12, 2200);
-      } else if (kind === 'pulse') {
-        tone(sfxBus, 240, t, 0.25, 'sawtooth', 0.16, 1200);
-        tone(sfxBus, 520, t + 0.04, 0.18, 'sine', 0.12, 1800);
+        tone(sfxBus, 640, t, 0.05, 'triangle', 0.11, 2200);
+      } else if (kind === 'gun') {
+        noiseHit(sfxBus, t, 0.05, 1600, 1.8, 0.07);
+      } else if (kind === 'cannon') {
+        tone(sfxBus, 110, t, 0.16, 'sawtooth', 0.15, 260);
+        noiseHit(sfxBus, t, 0.12, 420, 1.2, 0.12);
+      } else if (kind === 'rocket') {
+        noiseHit(sfxBus, t, 0.18, 950, 2.5, 0.10);
+      } else if (kind === 'boom') {
+        tone(sfxBus, 62, t, 0.32, 'sawtooth', 0.20, 180);
+        noiseHit(sfxBus, t, 0.28, 320, 1.0, 0.18);
+      } else if (kind === 'build') {
+        tone(sfxBus, 440, t, 0.08, 'sine', 0.11, 1800);
+        tone(sfxBus, 660, t + 0.08, 0.12, 'sine', 0.12, 2200);
+      } else if (kind === 'warn') {
+        tone(sfxBus, 520, t, 0.10, 'square', 0.11, 1200);
+        tone(sfxBus, 380, t + 0.12, 0.12, 'square', 0.11, 1000);
       } else if (kind === 'capture') {
         tone(sfxBus, 440, t, 0.1, 'triangle', 0.14, 2400);
         tone(sfxBus, 660, t + 0.1, 0.16, 'triangle', 0.16, 2600);
-      } else if (kind === 'reinforce') {
-        tone(sfxBus, 330, t, 0.08, 'sine', 0.12, 1800);
-        tone(sfxBus, 495, t + 0.08, 0.1, 'sine', 0.12, 2000);
       } else if (kind === 'sever') {
         tone(sfxBus, 220, t, 0.35, 'sine', 0.16, 600);
         tone(sfxBus, 110, t + 0.15, 0.5, 'sine', 0.14, 300);
@@ -247,18 +287,15 @@
       if (muted) {
         if (needleAudio) try { needleAudio.pause(); } catch (_) {}
         if (sideBAudio) try { sideBAudio.pause(); } catch (_) {}
-        stopStingerDrone();
+        stopDrone();
       }
       return muted;
     }
 
-    function getState() {
-      return { muted, mode, hasNeedle: !!needleAudio, hasSideB: !!sideBAudio };
-    }
-
     return {
       unlock, setMode, playNeedle, playSideB, stopAll,
-      startBunkerHum, playChairCreak, playPing, sfx, toggleMute, getState
+      startNightAmbience, playDoorOpen, playFootstep, playChairCreak, playRevealSting,
+      sfx, toggleMute
     };
   }
 

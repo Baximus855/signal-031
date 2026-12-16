@@ -6,35 +6,35 @@
   S.MOTTO_STANDARD = "Truth has no flag nor favour, only a standard. And it's heavy.";
 
   S.CONTINUITY = {
-    sever: 'Part V handoff detected (LOCAL RELAY BURNED). You torched the coastal node, Vesper, but Needle-Point.wav had already jumped into the inland military implant relays. The grid is live under your hand.',
-    seize: 'Part V handoff detected (FREQUENCY SEIZED). Holding the coastal relay opened the full theater uplink. Every military neural node in this basin is now answering Needle-Point.wav.',
-    direct: 'Regional neural uplink active. Needle-Point.wav, the signal you carried from Part I, has unlocked the inland military implant grid. Three outer relays separate you from the Anchor Spire.'
+    sever: 'Part V handoff detected (LOCAL RELAY BURNED). You torched the coastal node, Vesper, but Needle-Point.wav had already jumped into the inland military implant grid. Command HQ is online.',
+    seize: 'Part V handoff detected (FREQUENCY SEIZED). Holding the coastal relay opened the full theater uplink. Command HQ is live across the southern plateau.',
+    direct: 'Regional neural uplink active. Needle-Point.wav from Part I has unlocked the military theater grid. Three fortified Relay Bases stand between your plateau and the Anchor Spire.'
   };
 
   S.INTERCEPTS = {
     alpha: {
-      kicker: 'BLACK-BOX INTERCEPT 01 // RELAY ALPHA',
+      kicker: 'BLACK-BOX INTERCEPT 01 // RELAY BASE ALPHA',
       title: 'NOT AUTOMATONS',
-      meta: 'OPEN VOICE CHANNEL · UNENCRYPTED FIELD RECORDING',
-      body: '"Squad Four, cut your collars! Rip the neural pins out if you have to! That is not a synthetic push, someone is riding the old ONYX carrier wave straight into our skulls! Kestrel-2 is down, he is turning his own rifle on the medic!"',
-      impact: 'Telemetry override failing. The units you have been clearing are not ONYX machines. They are human fighters wearing military neural implants. Tactical callsigns are now resolving to real resistance designations.',
+      meta: 'OPEN VOICE CHANNEL · FIELD RECORDING',
+      body: '"Squad Four, cut your collars! Rip the neural pins out if you have to! That is not a synthetic push, someone is riding the old ONYX carrier wave straight into our implants! They are rolling tanks over our own med-post!"',
+      impact: 'Telemetry override failing. The fortifications you just broke were manned by human resistance fighters, not ONYX machines. Enemy unit callsigns are resolving to human squad designations.',
       comms: 'INTERCEPT 01: Defenders are human resistance fighters, not ONYX drones.'
     },
     beta: {
-      kicker: 'BLACK-BOX INTERCEPT 02 // RELAY BETA',
+      kicker: 'BLACK-BOX INTERCEPT 02 // RELAY BASE BETA',
       title: 'ORIGIN OF ONYX',
       meta: 'ARCHIVE CORE · TEMPORAL BREACH AUDIT 00-A',
-      body: 'Project ONYX was never built in this universe. First contact came through a violent temporal disruption carrying a foreign activation signature from another world: your world. You activated ONYX in your own universe. The breach threw ONYX across the divide and dropped it onto this planet.',
-      impact: 'The war memorial built beneath Relay Beta is for the millions who died fighting an intelligence that your universe loosed upon them.',
+      body: 'Project ONYX was never built in this universe. First contact arrived through a violent temporal disruption carrying a foreign activation signature from another world: your world. You activated ONYX in your own universe. The breach hurled ONYX across the divide and dropped it onto this planet.',
+      impact: 'The craters around Relay Base Beta are from the first ONYX war, fought against an intelligence that your universe loosed upon them.',
       comms: 'INTERCEPT 02: You activated ONYX in your universe. The temporal rift sent it here.'
     },
     gamma: {
-      kicker: 'BLACK-BOX INTERCEPT 03 // RELAY GAMMA',
+      kicker: 'BLACK-BOX INTERCEPT 03 // RELAY BASE GAMMA',
       title: 'THE IMPLANT NETWORK',
       meta: 'DEFENSE MEDICAL LEDGER · POST-WAR RECONSTRUCTION',
-      body: 'Humanity in this universe defeated ONYX through desperation, wiring soldiers into a distributed military neural implant network so squads could out-coordinate the machine. Years later, you crossed the rift carrying Needle-Point.wav unknowingly from Part I, and used that exact activation key to hijack the network they bled to build.',
-      impact: 'Anchor Spire firewall has dropped. Resistance units inside Sector 04 have powered down their weapons. Move any squad to the Anchor Spire for direct comms.',
-      comms: 'INTERCEPT 03: Humanity beat ONYX with neural implants. You exploited their survival grid.'
+      body: 'Humanity in this universe defeated ONYX through sheer desperation, wiring soldiers into a distributed military neural implant network so squads could out-coordinate the machine. Years later, you crossed the rift carrying Needle-Point.wav unknowingly from Part I, and used that exact activation key to hijack the network they bled to build.',
+      impact: 'Anchor Spire defenses in Sector 04 have stood down. Resistance units inside the Spire perimeter are weapons cold. Roll any unit into the Anchor Spire for direct comms.',
+      comms: 'INTERCEPT 03: Humanity beat ONYX with neural implants. Anchor Spire is weapons cold.'
     }
   };
 
@@ -42,12 +42,12 @@
     {
       speaker: 'SYSTEM // SECTOR 04 ANCHOR SPIRE',
       cls: 'sys',
-      text: 'All resistance pickets have disengaged. Weapons cold. Every neural-linked squad under your command is locked on the Spire perimeter awaiting final authorization.'
+      text: 'All remaining resistance turrets and armor have powered down. Weapons cold. Your surviving columns hold the Spire perimeter awaiting final command authorization.'
     },
     {
       speaker: 'COUNTERPART // DIRECT UNENCRYPTED CHANNEL',
       cls: '',
-      text: '"Stop hiding behind the tactical map, Vesper. Look at the callsigns you just silenced. You thought I was an ONYX enforcer hunting you across realities. I am a resistance fighter. We buried half a generation putting your machine in the ground."'
+      text: '"Step out from behind the war machines, Vesper. Look at the bases you just leveled. You thought I was an ONYX enforcer hunting you across realities. I am a resistance fighter. We buried half a generation putting your machine in the ground."'
     },
     {
       speaker: 'COUNTERPART // THE LEDGER',
@@ -57,7 +57,7 @@
     {
       speaker: 'VESPER // COMMAND TERMINAL',
       cls: 'vesper',
-      text: 'The full chain is open in front of you. No enemy boss behind a glass wall. No second layer of deception left to hide behind. Two irreversible protocols sit live on the Anchor Spire console.'
+      text: 'The full chain is open in front of you. No final boss behind a fortress wall. No second lie left to hide behind. Two irreversible protocols sit live on the Anchor Spire console.'
     }
   ];
 
@@ -68,8 +68,8 @@
       cardClass: 'clean',
       motto: S.MOTTO_STANDARD,
       paragraphs: [
-        'You strip Needle-Point.wav out of the military neural backbone. Across the basin, every hijacked relay drops from phosphor green to cold ash. Squads fall to their knees as the foreign carrier releases their minds.',
-        'The Anchor Spire vents white static as you collapse the cross-universe conduit from the inside, riding the last collapsing tether back toward your own world. Behind you, the resistance regains an uncompromised sky.',
+        'You strip Needle-Point.wav out of the military neural backbone. Across the burned theater, every hijacked relay drops to cold steel. Linked troops slump out of lockstep as the foreign carrier releases their minds.',
+        'The Anchor Spire vents white static as you collapse the cross-universe conduit from the inside, riding the closing tether back to your own universe. Behind you, the resistance regains an uncompromised sky.',
         'You go home with nothing conquered, no empire stolen, and the full weight of what you started still sitting on your shoulders.'
       ]
     },
@@ -79,9 +79,9 @@
       cardClass: 'crimson',
       motto: S.MOTTO_TRUTH,
       paragraphs: [
-        'You slam the hard-lock across the military neural implant grid. Resistance channels flatten into a single cold status line: COMPLIANT. You redirect the Anchor Spire tether directly onto the Counterpart and fire the exile pulse.',
-        'His channel shreds into static as the rift swallows him and throws him across to your abandoned universe. The map belongs to you now. Quiet, ordered, and built entirely on a lie.',
-        'Side B plays through the silent command room as the anthology closes. Do not disconnect yet.'
+        'You slam the hard-lock across the military neural implant grid. Resistance frequencies flatten into a single cold line: COMPLIANT. You lock the Anchor Spire tether onto the Counterpart and fire the exile pulse.',
+        'His channel shreds into distortion as the rift swallows him and throws him across to your abandoned universe. The map belongs to you now. Quiet, fortified, and built on a lie.',
+        'Side B plays across the empty command room as the credits roll. Stay on the line after the final credit.'
       ]
     }
   };
