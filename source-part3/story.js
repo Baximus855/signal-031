@@ -28,7 +28,7 @@ function down(){
  tone(130,29,.8,.3,'sawtooth');
  panel('down','CARRIER LOST / 103.1 MHz','Out of range',
  '<p>The last relay is still open. Everything you disabled stays down.</p><p>Sidestep the red pulses. Tap the map to face your target.</p>',
- [['Retry here',()=>{S.x=entries[S.stage];S.y=7.5;S.a=0;S.hp=100;S.hurt=S.kick=S.flash=S.cool=0;S.inv=2;S.balls=[];S.bits=[];for(const b of drones()){b.wait=2+(b.i%4)*.5;b.x=b.spawnX;b.y=b.spawnY;b.phase=0;b.absorbed=0;b.shield=false;b.lock=null;b.lane=null}resume();say('Signal restored.',2)}],['Title',home]])
+ [['Retry here',()=>{S.x=entries[S.stage];S.y=7.5;S.a=0;S.hp=100;S.hurt=S.kick=S.flash=S.cool=0;S.inv=2;S.balls=[];S.bits=[];for(const b of drones()){b.wait=2+(b.i%4)*.5;b.x=b.spawnX;b.y=b.spawnY;b.phase=0;b.absorbed=0;b.shield=false;b.lock=null;b.lane=null;b.burst=0;b.burstT=0;b.dashT=0;b.lastAtk=-1;b.atkPlan=0}resume();say('Signal restored.',2)}],['Title',home]])
 }
 function lamp(){
  S.secret=true;S.hp=100;checkpoint();ring(0);ring(2,.31);

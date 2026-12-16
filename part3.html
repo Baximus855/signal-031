@@ -387,7 +387,7 @@ pre{padding:12px;border-left:3px solid var(--mint);white-space:pre-wrap;font:cla
 <div id="brand"><svg viewBox="0 0 34 26"><path d="M1 11h3v5H1zM7 6h3v14H7zM13 0h3v26h-3zM19 6h3v14h-3zM25 9h3v8h-3zM31 12h3v3h-3z"/></svg><span>SIGNAL 031</span> <b>/ III</b></div>
 <div id="tools">
 <button class="tool" id="sound" aria-label="Play music" aria-pressed="false"><span class="playLabel">MUSIC</span><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
-<button class="tool" id="full" aria-label="Toggle fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+<button class="tool" id="full" aria-label="Toggle fullscreen"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11 0h5v-5"/></svg></button>
 <button class="tool" id="pause" hidden aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 4v16m8-16v16"/></svg></button>
 </div>
 <section id="front" aria-label="Gone East">
@@ -983,7 +983,7 @@ function scene3(t,s){
  let things=[];
  for(let bot of drones()){
   if(bot.echo){
-   things.push({x:bot.x,y:bot.y,pic:bot.shield?art.guarded:bot.phase<1.1?art.warning:art.man,size:.65,alt:0,mode:bot.blink?'hit':''});continue
+   things.push({x:bot.x,y:bot.y,pic:bot.shield?art.guarded:(bot.phase<1.15||(bot.p3&&bot.phase<1.65))?art.warning:art.man,size:.65,alt:0,mode:bot.blink?'hit':''});continue
   }
   if(bot.skater){
    things.push({x:bot.x,y:bot.y,pic:art.skater,size:.64,alt:.09+.06*sin(t*6),mode:bot.blink?'hit':'bot'});continue
@@ -996,7 +996,7 @@ function scene3(t,s){
   let q=ports[i];if(s.first!==i&&!s.answered&&distance(q,s)>1.3)things.push({...q,pic:art.flare,size:.23,alt:.53+.07*sin(4*t)})
  }
  
- for(let q of s.balls)things.push({...q,pic:art.pulse,size:.24,alt:.39});
+ for(let q of s.balls)things.push({...q,pic:q.kind==='rocket'?art.flare:art.pulse,size:q.kind==='rocket'?.46:q.kind==='scatter'?.19:.25,alt:q.kind==='rocket'?.35:.39,mode:q.kind==='rocket'?'hit':''});
  for(let q of s.packs)if(!q.used)things.push({...q,pic:art.pack,size:.47,alt:0});
  if(s.stage===5&&!drones().length)things.push({x:69.93,y:7.5,pic:art.man,size:.58,alt:0,mode:'echo'});
  if(s.stage===3){
@@ -1075,7 +1075,7 @@ function tone(f,to,d=.12,volume=.12,kind='sine',wait=0){
 function call(){for(let j=0;j<3;j++){let f=j===2?164.81:220;tone(f,f,j===2?.74:.26,.16,'sine',j*.39);tone(f*2,f*2,j===2?.73:.28,.08,'triangle',j*.39)}}
 function fresh(){
  const bots=[[5.35,7.46,0],[11.22,7.55,1],[13.5,4.55,1],[15.7,8.5,1],[22.9,7.42,2],[25.5,5.4,2],[26.7,9.4,2],[30,7.5,2],[47.3,7.5,4],[50.3,5.3,4],[54.2,9,4],[66,7.5,5]];
- S={x:1.83,y:7.5,a:0,hp:100,stage:0,clock:0,shots:0,kills:0,flash:0,kick:0,hurt:0,inv:0,time:0,balls:[],bots:bots.map(([x,y,stage],i)=>({x,y,spawnX:x,spawnY:y,stage,hp:i===11?14:i===7?7:i===9?3:2,boss:i===7,echo:i===11,absorbed:0,skater:[5,8,10].includes(i),phase:0,shield:false,wait:2+(i%4)*.42,blink:0,i})),packs:[{x:9.78,y:7.5},{x:16.8,y:7.52},{x:21.2,y:8.5},{x:27.4,y:5.3},{x:28,y:8.65},{x:46.5,y:9.5},{x:53.6,y:5.45},{x:60,y:5.4},{x:60,y:9.6},{x:69.1,y:7.52}],bits:[],sway:0,step:0,bob:0,move:0,lag:0,moving:false,cool:0,song:[],first:-1,answered:false,beat:.25,beats:0,eye:0,secret:false,seen:false,alert:0,assist:0,ghost:0,echoes:[],chase:0,fuses:0,files:0,route:null,log:[],victory:false,join:0};
+ S={x:1.83,y:7.5,a:0,hp:100,stage:0,clock:0,shots:0,kills:0,flash:0,kick:0,hurt:0,inv:0,time:0,balls:[],bots:bots.map(([x,y,stage],i)=>({x,y,spawnX:x,spawnY:y,stage,hp:i===11?30:i===9?18:i===7?15:2,maxHp:i===11?30:i===9?18:i===7?15:2,boss:i===7||i===9,echo:i===11,absorbed:0,skater:[5,8,10].includes(i),phase:0,shield:false,wait:1.5+(i%4)*.35,blink:0,lastAtk:-1,burst:0,burstT:0,burstKind:"burst",dashT:0,dashX:0,dashY:0,enraged:false,p2:false,p3:false,atkPlan:0,i})),packs:[{x:9.78,y:7.5},{x:16.8,y:7.52},{x:21.2,y:8.5},{x:27.4,y:5.3},{x:28,y:8.65},{x:46.5,y:9.5},{x:53.6,y:5.45},{x:60,y:5.4},{x:60,y:9.6},{x:69.1,y:7.52}],bits:[],sway:0,step:0,bob:0,move:0,lag:0,moving:false,cool:0,song:[],first:-1,answered:false,beat:.25,beats:0,eye:0,secret:false,seen:false,alert:0,assist:0,ghost:0,echoes:[],chase:0,fuses:0,files:0,route:null,log:[],victory:false,join:0};
  history=[];sync=280;deckPlan();fit()
 }
 function clearKeys(){
@@ -1242,7 +1242,7 @@ function down(){
  tone(130,29,.8,.3,'sawtooth');
  panel('down','CARRIER LOST / 103.1 MHz','Out of range',
  '<p>The last relay is still open. Everything you disabled stays down.</p><p>Sidestep the red pulses. Tap the map to face your target.</p>',
- [['Retry here',()=>{S.x=entries[S.stage];S.y=7.5;S.a=0;S.hp=100;S.hurt=S.kick=S.flash=S.cool=0;S.inv=2;S.balls=[];S.bits=[];for(const b of drones()){b.wait=2+(b.i%4)*.5;b.x=b.spawnX;b.y=b.spawnY;b.phase=0;b.absorbed=0;b.shield=false;b.lock=null;b.lane=null}resume();say('Signal restored.',2)}],['Title',home]])
+ [['Retry here',()=>{S.x=entries[S.stage];S.y=7.5;S.a=0;S.hp=100;S.hurt=S.kick=S.flash=S.cool=0;S.inv=2;S.balls=[];S.bits=[];for(const b of drones()){b.wait=2+(b.i%4)*.5;b.x=b.spawnX;b.y=b.spawnY;b.phase=0;b.absorbed=0;b.shield=false;b.lock=null;b.lane=null;b.burst=0;b.burstT=0;b.dashT=0;b.lastAtk=-1;b.atkPlan=0}resume();say('Signal restored.',2)}],['Title',home]])
 }
 function lamp(){
  S.secret=true;S.hp=100;checkpoint();ring(0);ring(2,.31);
@@ -1559,7 +1559,7 @@ function fire(){
   if(S.stage===3){S.echoes.push(S.clock+.31);if(!S.seen){S.seen=true;say('He copies every pulse. 310 ms late.',2.7)}}
   return
  }
- if(b.echo&&(b.shield||b.absorbed>=5)){
+ if(b.echo&&(b.shield||b.absorbed>=(b.p3?5:6))){
   sparks(b.x,b.y,10,'#80fcff');tone(916,315,.15,.085);return
  }
  if(b.boss&&!eyeOpen()){
@@ -1569,40 +1569,107 @@ function fire(){
  }
  if(b.echo){
   b.absorbed++;
-  if(b.absorbed>=5)b.shield=true
+  if(b.absorbed>=(b.p3?5:6))b.shield=true
  }
  b.hp--;b.blink=.12;sparks(b.x,b.y,b.hp>0?12:30,'#ef6d39');tone(176,69,.26,.25,'square');
  if(b.hp===0){
   S.kills++;tone(84,24,.53,.21,'sawtooth');
+    if(b.boss){S.packs.push({x:b.x,y:b.y,used:false});sparks(b.x,b.y,26,'#ff9d3c');}
   if(!drones().length){S.balls=[];S.files=Math.max(S.files,S.stage+1);checkpoint();say(['The TV has your badge number.','Pick a radio. A or B.','Route the power at the east gate.','','Use the numbered breakers. Draw 13 MW.','He’s down. His link is still live.'][S.stage],2.8)}
  }
 }
 
-function eyeOpen(){return S.eye>=1.75}
+function eyeOpen(){return S.eye>=1.25}
 function ghostPosition(s){
  const x=Math.max(36.7,Math.min(42.17,s.x+2.6));
  return {x,y:7.5+clamp(s.lag*.72,-.92,.92)}
 }
-function shootBall(b,x,y,turn=0){
- const u=x*cos(turn)-y*sin(turn),v=x*sin(turn)+y*cos(turn),f=b.boss?2.15:1.65;
- S.balls.push({x:b.x,y:b.y,vx:u*f,vy:v*f,life:7});
+function shootBall(b,x,y,turn=0,opts){
+  const o=opts||{};
+  const u=x*cos(turn)-y*sin(turn),v=x*sin(turn)+y*cos(turn);
+  const f=o.speed||(b.echo?3.15:b.boss?2.45:1.65);
+  S.balls.push({x:b.x,y:b.y,vx:u*f,vy:v*f,life:o.life||7,kind:o.kind||'bolt',dmg:o.dmg||0,splash:o.splash||0});
 }
 function ai(s,dt){
- const before=s.eye;s.eye=(s.eye+dt)%4.15;
+ const before=s.eye;s.eye=(s.eye+dt)%3.45;
  for(let b of drones()){
   b.blink=Math.max(0,b.blink-dt);b.wait-=dt;
   let dx=s.x-b.x,dy=s.y-b.y,d=Math.max(.01,hypot(dx,dy)),x=dx/d,y=dy/d;
   const visible=direct(b,s);
   if(b.echo){counterpart(s,b,dt,visible);continue}
   if(b.boss){
-   b.y=7.43+sin(s.clock*1.25)*.78;
-   if(visible&&((before>1.75&&s.eye<1.75)||(before<1&&s.eye>=1))){
-    tone(245,54,.45,.18,'sawtooth');
-    for(const shift of [-.22,0,.22])shootBall(b,x,y,shift)
-   }
-   if(before<1.75&&s.eye>=1.75)tone(274,665,.3,.09);
-   continue
-  }
+      if(!b.enraged&&b.hp<=b.maxHp*.5){
+        b.enraged=true;
+        tone(140,560,.42,.22,'sawtooth');
+        say('EYE OVERDRIVE! WATCH FOR ROCKETS!',1.8);
+      }
+      const fast=b.enraged?1.35:1;
+      if(b.dashT>0){
+        b.dashT=Math.max(0,b.dashT-dt);
+        move(b,b.dashX*dt*4.1*fast,b.dashY*dt*4.1*fast,.32);
+      }else if(!visible){
+        const path=route(b,s),goal=path.find(q=>distance(q,b)>.25)||s;
+        const dir=atan2(goal.y-b.y,goal.x-b.x);
+        move(b,cos(dir)*dt*1.35*fast,sin(dir)*dt*1.35*fast,.32);
+      }else{
+        const strafe=Math.sin(s.clock*(b.enraged?2.9:1.95)+b.i)*1.35*fast;
+        const push=clamp((d-3.4)*.65,-.95,1.15)*fast;
+        move(b,dt*(x*push-y*strafe),dt*(y*push+x*strafe),.32);
+      }
+      if(b.burst>0){
+        b.burstT-=dt;
+        if(b.burstT<=0){
+          b.burst--;
+          b.burstT=b.burstKind==='rocket'?.28:(b.enraged?.14:.19);
+          if(visible){
+            if(b.burstKind==='rocket'){
+              tone(130,42,.32,.22,'sawtooth');
+              shootBall(b,x,y,(Math.random()-.5)*.08,{kind:'rocket',speed:b.enraged?3.75:3.25,dmg:b.enraged?22:18,splash:1.3,life:6});
+            }else{
+              tone(310,120,.14,.14,'sawtooth');
+              shootBall(b,x,y,(Math.random()-.5)*.12,{kind:'burst',speed:b.enraged?3.3:2.85,dmg:13,life:6});
+            }
+          }
+        }
+      }
+      if(visible&&b.wait<=0){
+        const pool=b.enraged?[0,1,2,3,4]:[0,1,2,3];
+        let pick=pool[Math.floor(Math.random()*pool.length)];
+        if(pick===b.lastAtk)pick=pool[(pool.indexOf(pick)+1)%pool.length];
+        b.lastAtk=pick;
+        b.wait=(b.enraged?1.25:1.75)+Math.random()*.55;
+        if(pick===0){
+          tone(160,52,.36,.24,'sawtooth');
+          if(S.alert<=0){say('EYE: ROCKET LOCK!',1.0);S.alert=1.4}
+          shootBall(b,x,y,0,{kind:'rocket',speed:b.enraged?3.75:3.25,dmg:b.enraged?22:18,splash:1.35,life:6});
+          if(b.enraged){b.burst=1;b.burstT=.30;b.burstKind='rocket';}
+        }else if(pick===1){
+          tone(280,74,.28,.20,'sawtooth');
+          if(S.alert<=0){say('EYE: SCATTERSHOT!',1.0);S.alert=1.4}
+          const spread=b.enraged?[-.48,-.32,-.16,0,.16,.32,.48]:[-.38,-.19,0,.19,.38];
+          for(const sh of spread){
+            shootBall(b,x,y,sh+(Math.random()-.5)*.07,{kind:'scatter',speed:2.1+Math.random()*.9,dmg:11,life:5.5});
+          }
+        }else if(pick===2){
+          const side=Math.random()<.5?1:-1;
+          b.dashX=-y*side;b.dashY=x*side;b.dashT=.46;
+          tone(420,860,.24,.18,'triangle');
+          if(S.alert<=0){say('EYE: PHASE FLANK!',1.0);S.alert=1.4}
+          b.burst=b.enraged?4:3;b.burstT=.16;b.burstKind='burst';
+        }else if(pick===3){
+          tone(245,62,.30,.18,'sawtooth');
+          b.burst=b.enraged?4:3;b.burstT=.12;b.burstKind='burst';
+        }else{
+          tone(110,690,.42,.24,'sawtooth');
+          s.flash=Math.max(s.flash,.26);
+          if(S.alert<=0){say('EYE: CHAOS BARRAGE!',1.1);S.alert=1.5}
+          shootBall(b,x,y,0,{kind:'rocket',speed:3.65,dmg:21,splash:1.35,life:6});
+          for(const sh of [-.34,-.17,.17,.34])shootBall(b,x,y,sh,{kind:'scatter',speed:2.75,dmg:11,life:5.5});
+        }
+      }
+      if(before<1.25&&s.eye>=1.25)tone(274,665,.3,.09);
+      continue
+    }
   if(!visible){
    const path=route(b,s),goal=path.find(q=>distance(q,b)>.2)||s;
    let dir=atan2(goal.y-b.y,goal.x-b.x);move(b,cos(dir)*dt*.72,sin(dir)*dt*.72,.2)
@@ -1660,14 +1727,29 @@ function step(dt,display=true){
  ai(s,dt);
  for(const b of s.balls){
   b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
-  if(!clear(b.x,b.y)){b.life=0;sparks(b.x,b.y,4,'#ff9d3c')}
-  else if(hypot(b.x-s.x,b.y-s.y)<.28){
-   b.life=0;if(s.inv<=0){
-    s.hp=Math.max(0,s.hp-(s.stage===0?8:s.stage===5?14:11));s.hurt=1;s.inv=.58;tone(129,23,.36,.23,'square');
-    if(s.hp<=0){down();return}
-   }
+  if(b.kind==='rocket'&&Math.random()<.55)sparks(b.x,b.y,1,'#ff8c2b');
+  const hitWall=!clear(b.x,b.y),dPlayer=hypot(b.x-s.x,b.y-s.y),hitPlayer=dPlayer<(b.kind==='rocket'?.35:.28);
+  if(hitWall||hitPlayer){
+    b.life=0;
+    if(b.kind==='rocket'){
+      sparks(b.x,b.y,18,'#ff6a24');tone(92,26,.38,.28,'sawtooth');
+      if(dPlayer<(b.splash||1.35)){
+        s.kick=Math.max(s.kick,.55);
+        if(s.inv<=0){
+          const dmg=hitPlayer?(b.dmg||22):Math.round((b.dmg||22)*.58);
+          s.hp=Math.max(0,s.hp-dmg);s.hurt=1;s.inv=s.stage===5?.44:.44;tone(129,23,.36,.26,'square');
+          if(s.hp<=0){down();return}
+        }
+      }
+    }else if(hitWall){
+      sparks(b.x,b.y,4,'#ff9d3c');
+    }else if(s.inv<=0){
+      const dmg=b.dmg||(s.stage===0?8:s.stage===5?15:11);
+      s.hp=Math.max(0,s.hp-dmg);s.hurt=1;s.inv=s.stage===5?.44:(s.stage===2||s.stage===4?.44:.56);tone(129,23,.36,.23,'square');
+      if(s.hp<=0){down();return}
+    }
   }
- }
+}
  s.balls=s.balls.filter(b=>b.life>0);
  for(let q of s.packs)if(!q.used&&s.hp<100&&hypot(s.x-q.x,s.y-q.y)<.54){
   q.used=true;s.hp=Math.min(100,s.hp+40);tone(380,900,.3,.12);say('Link restored.',1.3)
@@ -1796,30 +1878,78 @@ function meeting(){
  pen($('face')).drawImage(art.portrait,0,0)
 }
 function counterpart(s,b,dt,visible){
- // He commits his aim before firing, then shifts lanes behind a visible shield.
- const prev=b.phase;b.phase+=dt;
- if(b.phase>=5.1){b.phase-=5.1;b.lock=null;b.lane=null;b.absorbed=0}
- if(!b.lock){
-  b.lock=atan2(s.y-b.y,s.x-b.x);b.side=-(b.side||1);
-  b.lane={x:clamp(s.x+((s.x>65)?-4.5:5.3),59.3,68.6),y:b.side>0?9.52:5.48};
-  tone(344,777,.56,.11,'triangle')
- }
- b.shield=b.phase>=3.1||b.absorbed>=5;
- const late=b.hp<=7;
- if(visible)for(let f of [1.08,1.46,late?1.86:9]){
-  if(prev<f&&b.phase>=f){
-   const a=b.lock;tone(182,47,.23,.18,'sawtooth');
-   for(let off of (late?[-.19,0,.19]:[-.14,.14,0]))shootBall(b,cos(a),sin(a),off)
+  // Three-phase endgame duel before line severance: rapid bursts, rockets, scatter sweeps & flanking rushes
+  if(!b.p2&&b.hp<=20){
+    b.p2=true;
+    tone(120,620,.48,.24,'sawtooth');
+    say('COUNTERPART OVERDRIVE! ROCKETS INBOUND!',2.2);
+    const usedRoom6=s.packs.find(q=>q.used&&q.x>58);
+    if(usedRoom6)usedRoom6.used=false;
   }
- }
- if(!b.shield&&visible&&distance(b,s)>1.85)return;
- let dest=b.shield?b.lane:s;
- if(distance(s,b)<1.7)dest={x:b.x+Math.sign(b.x-s.x)*2,y:7.5};
- if(distance(b,dest)<.18)return;
- let p=dest;
- if(!openPath(b,dest)){const path=route(b,dest);p=path.find(q=>distance(q,b)>.22)||dest}
- const theta=atan2(p.y-b.y,p.x-b.x),v=dt*(late?2.6:2.25);
- move(b,v*cos(theta),v*sin(theta),.17)
+  if(!b.p3&&b.hp<=10){
+    b.p3=true;
+    s.flash=Math.max(s.flash,.35);
+    tone(95,780,.55,.26,'sawtooth');
+    say('COUNTERPART CRITICAL: ALL OUT ASSAULT!',2.4);
+    const usedP3=s.packs.find(q=>q.used&&q.x>58);
+    if(usedP3)usedP3.used=false;
+  }
+  const cycle=b.p3?3.55:b.p2?3.95:4.3;
+  const shieldAt=b.p3?2.35:b.p2?2.55:2.75;
+  const prev=b.phase;b.phase+=dt;
+  if(b.phase>=cycle){b.phase-=cycle;b.lock=null;b.lane=null;b.absorbed=0;b.atkPlan=(b.atkPlan+1+(Math.random()<.45?1:0))%3}
+  if(!b.lock){
+    b.lock=atan2(s.y-b.y,s.x-b.x);b.side=-(b.side||1);
+    b.lane={x:clamp(s.x+((s.x>65)?-5.0:5.5),59.3,68.6),y:b.side>0?9.52:5.48};
+    tone(344,777,.46,.12,'triangle');
+  }
+  b.shield=b.phase>=shieldAt||b.absorbed>=(b.p3?5:6);
+  const aim=atan2(s.y-b.y,s.x-b.x);
+  if(visible){
+    const burstTimes=b.p3?[0.58,0.74,0.90]:b.p2?[0.62,0.78,0.94]:[0.68,0.86,1.04];
+    for(const ft of burstTimes){
+      if(prev<ft&&b.phase>=ft){
+        const a=b.p2||b.p3?aim:b.lock;
+        tone(220,58,.18,.18,'sawtooth');
+        const offs=b.p3?[-.16,0,.16]:b.p2?[-.11,.11]:[0];
+        for(const off of offs)shootBall(b,cos(a),sin(a),off,{kind:'burst',speed:b.p3?3.55:b.p2?3.35:3.1,dmg:b.p3?15:14,life:6});
+      }
+    }
+    const specT=b.p3?1.52:b.p2?1.58:1.68;
+    if(prev<specT&&b.phase>=specT){
+      if(!b.p2&&!b.p3){
+        tone(182,47,.25,.20,'sawtooth');
+        for(const off of [-.30,-.15,0,.15,.30])shootBall(b,cos(aim),sin(aim),off,{kind:'scatter',speed:2.65,dmg:11,life:5.5});
+      }else if(b.atkPlan===0){
+        tone(110,36,.38,.26,'sawtooth');
+        shootBall(b,cos(aim),sin(aim),0,{kind:'rocket',speed:b.p3?3.6:3.35,dmg:b.p3?20:18,splash:1.15,life:6});
+        if(b.p3){
+          shootBall(b,cos(aim),sin(aim),-.25,{kind:'rocket',speed:3.45,dmg:18,splash:1.05,life:6});
+          shootBall(b,cos(aim),sin(aim),.25,{kind:'rocket',speed:3.45,dmg:18,splash:1.05,life:6});
+        }
+      }else if(b.atkPlan===1){
+        tone(260,52,.28,.22,'sawtooth');
+        const fan=b.p3?[-.45,-.30,-.15,0,.15,.30,.45]:[-.36,-.21,-.07,.07,.21,.36];
+        for(const off of fan)shootBall(b,cos(aim),sin(aim),off+(Math.random()-.5)*.05,{kind:'scatter',speed:2.55+Math.random()*.65,dmg:11,life:5.5});
+      }else{
+        tone(135,44,.34,.24,'sawtooth');
+        shootBall(b,cos(aim),sin(aim),0,{kind:'rocket',speed:3.45,dmg:19,splash:1.15,life:6});
+        for(const off of [-.24,.24])shootBall(b,cos(aim),sin(aim),off,{kind:'burst',speed:3.3,dmg:14,life:5.5});
+      }
+    }
+    if(b.p3&&prev<2.02&&b.phase>=2.02){
+      tone(240,68,.16,.18,'sawtooth');
+      for(const off of [-.17,.17])shootBall(b,cos(aim),sin(aim),off,{kind:'burst',speed:3.5,dmg:14,life:5.5});
+    }
+  }
+  if(!b.shield&&visible&&distance(b,s)>3.0&&!b.p2)return;
+  let dest=b.shield?b.lane:{x:clamp(s.x+(b.side>0?3.4:-3.4),59.3,68.6),y:b.side>0?9.4:5.6};
+  if(distance(s,b)<2.8)dest={x:clamp(b.x+Math.sign(b.x-s.x)*3.0,59.3,68.6),y:b.side>0?9.4:5.6};
+  if(distance(b,dest)<.22)return;
+  let p=dest;
+  if(!openPath(b,dest)){const path=route(b,dest);p=path.find(q=>distance(q,b)>.22)||dest}
+  const theta=atan2(p.y-b.y,p.x-b.x),v=dt*(b.p3?3.55:b.p2?3.2:2.75);
+  move(b,v*cos(theta),v*sin(theta),.17);
 }
 function anchor(){
  S.mask=0;panel('anchor','06 / TEMPORAL TETHER','Release the visitor',

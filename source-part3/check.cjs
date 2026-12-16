@@ -33,15 +33,44 @@ function auditMap(){
  for(let b of S.packs)assert(canWalk(b.x,b.y),'pack');
 }
 function combat(){
- let tries=0;
- while(drones().length&&mode==='play'&&tries++<1800){
-  if(tries%10===1)face();
-  const {dest,next}=guidance();const close=direct(S,dest);
-  if(!close)keys.add('KeyW');else keys.clear();
-  firing=close;step(.025)
- }
- firing=false;keys.clear();console.log('room',S.stage+1,'HP',S.hp,'hits',S.kills,'time',tries/40,'s',mode);
- eq(mode,'play');eq(drones().length,0);
+  let tries=0;
+  while(drones().length&&mode==='play'&&tries++<4800){
+    const target=drones()[0];
+    const {dest}=guidance();const close=direct(S,dest);
+    const lowPack=S.hp<75&&S.packs.find(q=>!q.used&&hypot(q.x-S.x,q.y-S.y)<14&&route(S,q).length>0);
+    keys.clear();
+    if(lowPack){
+      const rp=route(S,lowPack),wp=rp.find(p=>distance(p,S)>.28)||lowPack;
+      S.a=atan2(wp.y-S.y,wp.x-S.x);
+      keys.add('KeyW');
+      firing=false;
+    }else{
+      if(tries%3===1)face();
+      const dTarget=target?hypot(target.x-S.x,target.y-S.y):9;
+      if(!close)keys.add('KeyW');
+      else if(target&&target.echo&&dTarget<3.4)keys.add('KeyS');
+      let lat=0,hasThreat=false,nearRocket=false;
+      for(const b of S.balls){
+        const bd=hypot(b.x-S.x,b.y-S.y);
+        if(bd<5.5){
+          hasThreat=true;
+          if(b.kind==='rocket'&&bd<3.8)nearRocket=true;
+          const w=(b.kind==='rocket'?2.5:1)/(bd+.4);
+          lat+=((b.x-S.x)*(-sin(S.a))+(b.y-S.y)*cos(S.a))*w;
+        }
+      }
+      if(nearRocket)keys.add('KeyS');
+      if(hasThreat){
+        keys.add(lat>=0?'KeyA':'KeyD');
+      }else if(S.stage===2||S.stage===4||S.stage===5){
+        keys.add((Math.floor(tries/24)%2===0)?'KeyD':'KeyA');
+      }
+      firing=close&&!(target&&target.echo&&target.shield);
+    }
+    step(.025);
+  }
+  firing=false;keys.clear();console.log('room',S.stage+1,'HP',S.hp,'hits',S.kills,'time',tries/40,'s',mode);
+  eq(mode,'play');eq(drones().length,0);
 }
 function run(){
  auditMap();sel();eq(mode,'play');eq(S.stage,0);scene3(0,S);combat();
@@ -66,7 +95,20 @@ function run(){
   fresh();S.stage=1;S.bots.forEach(b=>b.hp=0);
   let a=[n%3,Math.floor(n/3)%3,Math.floor(n/9)];radio(j);a.forEach(enterNote);sendCall();radio(1-j);a.reverse().forEach(enterNote);sendCall();eq(mode,'voice');assert(anchorGoal()>0&&anchorGoal()<7)
  }
- console.log('Passed. All six rooms, 54 calls, checkpoint, boss defence, retry, sever and Part IV transition.')
+ 
+// Verify upgraded Eye under-bosses (15/18 HP, random rockets/scatter) and 30 HP Counterpart phases
+fresh();
+assert(S.bots[7].boss&&S.bots[7].hp===15,'Room 3 Eye must be 15 HP boss');
+assert(S.bots[9].boss&&S.bots[9].hp===18,'Room 5 Eye must be 18 HP boss');
+assert(S.bots[11].echo&&S.bots[11].hp===30,'Counterpart must be 30 HP');
+S.stage=2;S.x=27.5;S.y=6.5;S.bots[7].x=30.7;S.bots[7].y=6.5;S.bots[7].wait=0;
+const kinds=new Set();
+for(let k=0;k<18;k++){S.bots[7].wait=0;step(.05);for(const b of S.balls)kinds.add(b.kind);}
+assert(kinds.has('rocket')&&kinds.has('scatter'),'Eye boss must fire both rockets and scattershot');
+fresh();S.stage=5;S.x=61.5;S.y=7.5;S.bots[11].hp=18;step(.05);assert(S.bots[11].p2,'Counterpart Phase 2 trigger');
+S.bots[11].hp=8;step(.05);assert(S.bots[11].p3,'Counterpart Phase 3 trigger');
+console.log('BOSS UPGRADE TESTS PASSED');
+console.log('Passed. All six rooms, 54 calls, checkpoint, boss defence, retry, sever and Part IV transition.')
 }
 run();
 function follow(){

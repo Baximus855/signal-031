@@ -115,30 +115,78 @@ function meeting(){
  pen($('face')).drawImage(art.portrait,0,0)
 }
 function counterpart(s,b,dt,visible){
- // He commits his aim before firing, then shifts lanes behind a visible shield.
- const prev=b.phase;b.phase+=dt;
- if(b.phase>=5.1){b.phase-=5.1;b.lock=null;b.lane=null;b.absorbed=0}
- if(!b.lock){
-  b.lock=atan2(s.y-b.y,s.x-b.x);b.side=-(b.side||1);
-  b.lane={x:clamp(s.x+((s.x>65)?-4.5:5.3),59.3,68.6),y:b.side>0?9.52:5.48};
-  tone(344,777,.56,.11,'triangle')
- }
- b.shield=b.phase>=3.1||b.absorbed>=5;
- const late=b.hp<=7;
- if(visible)for(let f of [1.08,1.46,late?1.86:9]){
-  if(prev<f&&b.phase>=f){
-   const a=b.lock;tone(182,47,.23,.18,'sawtooth');
-   for(let off of (late?[-.19,0,.19]:[-.14,.14,0]))shootBall(b,cos(a),sin(a),off)
+  // Three-phase endgame duel before line severance: rapid bursts, rockets, scatter sweeps & flanking rushes
+  if(!b.p2&&b.hp<=20){
+    b.p2=true;
+    tone(120,620,.48,.24,'sawtooth');
+    say('COUNTERPART OVERDRIVE! ROCKETS INBOUND!',2.2);
+    const usedRoom6=s.packs.find(q=>q.used&&q.x>58);
+    if(usedRoom6)usedRoom6.used=false;
   }
- }
- if(!b.shield&&visible&&distance(b,s)>1.85)return;
- let dest=b.shield?b.lane:s;
- if(distance(s,b)<1.7)dest={x:b.x+Math.sign(b.x-s.x)*2,y:7.5};
- if(distance(b,dest)<.18)return;
- let p=dest;
- if(!openPath(b,dest)){const path=route(b,dest);p=path.find(q=>distance(q,b)>.22)||dest}
- const theta=atan2(p.y-b.y,p.x-b.x),v=dt*(late?2.6:2.25);
- move(b,v*cos(theta),v*sin(theta),.17)
+  if(!b.p3&&b.hp<=10){
+    b.p3=true;
+    s.flash=Math.max(s.flash,.35);
+    tone(95,780,.55,.26,'sawtooth');
+    say('COUNTERPART CRITICAL: ALL OUT ASSAULT!',2.4);
+    const usedP3=s.packs.find(q=>q.used&&q.x>58);
+    if(usedP3)usedP3.used=false;
+  }
+  const cycle=b.p3?3.55:b.p2?3.95:4.3;
+  const shieldAt=b.p3?2.35:b.p2?2.55:2.75;
+  const prev=b.phase;b.phase+=dt;
+  if(b.phase>=cycle){b.phase-=cycle;b.lock=null;b.lane=null;b.absorbed=0;b.atkPlan=(b.atkPlan+1+(Math.random()<.45?1:0))%3}
+  if(!b.lock){
+    b.lock=atan2(s.y-b.y,s.x-b.x);b.side=-(b.side||1);
+    b.lane={x:clamp(s.x+((s.x>65)?-5.0:5.5),59.3,68.6),y:b.side>0?9.52:5.48};
+    tone(344,777,.46,.12,'triangle');
+  }
+  b.shield=b.phase>=shieldAt||b.absorbed>=(b.p3?5:6);
+  const aim=atan2(s.y-b.y,s.x-b.x);
+  if(visible){
+    const burstTimes=b.p3?[0.58,0.74,0.90]:b.p2?[0.62,0.78,0.94]:[0.68,0.86,1.04];
+    for(const ft of burstTimes){
+      if(prev<ft&&b.phase>=ft){
+        const a=b.p2||b.p3?aim:b.lock;
+        tone(220,58,.18,.18,'sawtooth');
+        const offs=b.p3?[-.16,0,.16]:b.p2?[-.11,.11]:[0];
+        for(const off of offs)shootBall(b,cos(a),sin(a),off,{kind:'burst',speed:b.p3?3.55:b.p2?3.35:3.1,dmg:b.p3?15:14,life:6});
+      }
+    }
+    const specT=b.p3?1.52:b.p2?1.58:1.68;
+    if(prev<specT&&b.phase>=specT){
+      if(!b.p2&&!b.p3){
+        tone(182,47,.25,.20,'sawtooth');
+        for(const off of [-.30,-.15,0,.15,.30])shootBall(b,cos(aim),sin(aim),off,{kind:'scatter',speed:2.65,dmg:11,life:5.5});
+      }else if(b.atkPlan===0){
+        tone(110,36,.38,.26,'sawtooth');
+        shootBall(b,cos(aim),sin(aim),0,{kind:'rocket',speed:b.p3?3.6:3.35,dmg:b.p3?20:18,splash:1.15,life:6});
+        if(b.p3){
+          shootBall(b,cos(aim),sin(aim),-.25,{kind:'rocket',speed:3.45,dmg:18,splash:1.05,life:6});
+          shootBall(b,cos(aim),sin(aim),.25,{kind:'rocket',speed:3.45,dmg:18,splash:1.05,life:6});
+        }
+      }else if(b.atkPlan===1){
+        tone(260,52,.28,.22,'sawtooth');
+        const fan=b.p3?[-.45,-.30,-.15,0,.15,.30,.45]:[-.36,-.21,-.07,.07,.21,.36];
+        for(const off of fan)shootBall(b,cos(aim),sin(aim),off+(Math.random()-.5)*.05,{kind:'scatter',speed:2.55+Math.random()*.65,dmg:11,life:5.5});
+      }else{
+        tone(135,44,.34,.24,'sawtooth');
+        shootBall(b,cos(aim),sin(aim),0,{kind:'rocket',speed:3.45,dmg:19,splash:1.15,life:6});
+        for(const off of [-.24,.24])shootBall(b,cos(aim),sin(aim),off,{kind:'burst',speed:3.3,dmg:14,life:5.5});
+      }
+    }
+    if(b.p3&&prev<2.02&&b.phase>=2.02){
+      tone(240,68,.16,.18,'sawtooth');
+      for(const off of [-.17,.17])shootBall(b,cos(aim),sin(aim),off,{kind:'burst',speed:3.5,dmg:14,life:5.5});
+    }
+  }
+  if(!b.shield&&visible&&distance(b,s)>3.0&&!b.p2)return;
+  let dest=b.shield?b.lane:{x:clamp(s.x+(b.side>0?3.4:-3.4),59.3,68.6),y:b.side>0?9.4:5.6};
+  if(distance(s,b)<2.8)dest={x:clamp(b.x+Math.sign(b.x-s.x)*3.0,59.3,68.6),y:b.side>0?9.4:5.6};
+  if(distance(b,dest)<.22)return;
+  let p=dest;
+  if(!openPath(b,dest)){const path=route(b,dest);p=path.find(q=>distance(q,b)>.22)||dest}
+  const theta=atan2(p.y-b.y,p.x-b.x),v=dt*(b.p3?3.55:b.p2?3.2:2.75);
+  move(b,v*cos(theta),v*sin(theta),.17);
 }
 function anchor(){
  S.mask=0;panel('anchor','06 / TEMPORAL TETHER','Release the visitor',

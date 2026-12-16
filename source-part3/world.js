@@ -85,7 +85,7 @@ function scene3(t,s){
  let things=[];
  for(let bot of drones()){
   if(bot.echo){
-   things.push({x:bot.x,y:bot.y,pic:bot.shield?art.guarded:bot.phase<1.1?art.warning:art.man,size:.65,alt:0,mode:bot.blink?'hit':''});continue
+   things.push({x:bot.x,y:bot.y,pic:bot.shield?art.guarded:(bot.phase<1.15||(bot.p3&&bot.phase<1.65))?art.warning:art.man,size:.65,alt:0,mode:bot.blink?'hit':''});continue
   }
   if(bot.skater){
    things.push({x:bot.x,y:bot.y,pic:art.skater,size:.64,alt:.09+.06*sin(t*6),mode:bot.blink?'hit':'bot'});continue
@@ -98,7 +98,7 @@ function scene3(t,s){
   let q=ports[i];if(s.first!==i&&!s.answered&&distance(q,s)>1.3)things.push({...q,pic:art.flare,size:.23,alt:.53+.07*sin(4*t)})
  }
  
- for(let q of s.balls)things.push({...q,pic:art.pulse,size:.24,alt:.39});
+ for(let q of s.balls)things.push({...q,pic:q.kind==='rocket'?art.flare:art.pulse,size:q.kind==='rocket'?.46:q.kind==='scatter'?.19:.25,alt:q.kind==='rocket'?.35:.39,mode:q.kind==='rocket'?'hit':''});
  for(let q of s.packs)if(!q.used)things.push({...q,pic:art.pack,size:.47,alt:0});
  if(s.stage===5&&!drones().length)things.push({x:69.93,y:7.5,pic:art.man,size:.58,alt:0,mode:'echo'});
  if(s.stage===3){
