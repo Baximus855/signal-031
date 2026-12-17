@@ -827,23 +827,6 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
       ctx.lineWidth = 9;
       ctx.strokeRect(dx - 4, dy - 4, dw + 8, dh + 8);
       ctx.restore();
-
-      if (typeof drawPovArm === 'function') {
-        ctx.save();
-        ctx.globalAlpha = fadeIn * fadeOut;
-        const rStartX = w * 0.88;
-        const rStartY = h + 28;
-        const rEndX = w * 0.74 + (knobX - w * 0.74) * reach;
-        const rEndY = h * 0.86 + (knobY - h * 0.86) * reach;
-        drawPovArm(ctx, rStartX, rStartY, rEndX, rEndY, w * 0.15, w * 0.085, 13, true);
-
-        const lStartX = w * 0.12;
-        const lStartY = h + 30;
-        const lEndX = w * 0.24 + reach * (w * 0.06);
-        const lEndY = h * 0.90 - reach * (h * 0.14) - openAmt * 18;
-        drawPovArm(ctx, lStartX, lStartY, lEndX, lEndY, w * 0.14, w * 0.08, 12, false);
-        ctx.restore();
-      }
       return;
     }
 

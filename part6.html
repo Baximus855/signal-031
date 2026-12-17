@@ -131,6 +131,35 @@ h2{font-size:16px}
   border: 1px solid #637082;
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 2px 4px rgba(0,0,0,0.4);
 }
+
+/* MOBILE_ANTI_CLIP_V27 */
+.modal, .modalCard, .endCard, .endingCard, [role="dialog"] {
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  box-sizing: border-box;
+}
+.sidebar, .panel, .command-panel, #sidebar, aside {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  max-height: 100vh;
+  max-height: 100dvh;
+}
+@media (max-width: 720px) and (orientation: portrait) {
+  .sidebar, .panel, .command-panel, #sidebar, aside {
+    font-size: 11px;
+    padding: 6px;
+  }
+  .sidebar button, .panel button, #sidebar button, .cardBtn, .buildBtn, .orderBtn {
+    min-height: 30px;
+    padding: 4px 6px;
+    font-size: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
 </style>
 </head>
 <body>
@@ -2647,23 +2676,6 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
       ctx.lineWidth = 9;
       ctx.strokeRect(dx - 4, dy - 4, dw + 8, dh + 8);
       ctx.restore();
-
-      if (typeof drawPovArm === 'function') {
-        ctx.save();
-        ctx.globalAlpha = fadeIn * fadeOut;
-        const rStartX = w * 0.88;
-        const rStartY = h + 28;
-        const rEndX = w * 0.74 + (knobX - w * 0.74) * reach;
-        const rEndY = h * 0.86 + (knobY - h * 0.86) * reach;
-        drawPovArm(ctx, rStartX, rStartY, rEndX, rEndY, w * 0.15, w * 0.085, 13, true);
-
-        const lStartX = w * 0.12;
-        const lStartY = h + 30;
-        const lEndX = w * 0.24 + reach * (w * 0.06);
-        const lEndY = h * 0.90 - reach * (h * 0.14) - openAmt * 18;
-        drawPovArm(ctx, lStartX, lStartY, lEndX, lEndY, w * 0.14, w * 0.08, 12, false);
-        ctx.restore();
-      }
       return;
     }
 
