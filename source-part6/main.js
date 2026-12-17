@@ -1018,3 +1018,22 @@
     }
   }
 })(typeof window !== 'undefined' ? window : globalThis);
+// ORIENTATION_RESIZE_STATE_GUARD
+(function () {
+  if (typeof window === 'undefined') return;
+  function syncViewportOnly() {
+    if (typeof resizePlayCanvas === 'function') {
+      try { resizePlayCanvas(); } catch (_) {}
+    }
+    if (typeof resizeStingerCanvas === 'function') {
+      try { resizeStingerCanvas(); } catch (_) {}
+    }
+    if (typeof render === 'function') {
+      try { render(); } catch (_) {}
+    }
+  }
+  window.addEventListener('orientationchange', function () {
+    setTimeout(syncViewportOnly, 60);
+    setTimeout(syncViewportOnly, 240);
+  }, { passive: true });
+})();

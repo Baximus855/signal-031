@@ -9,7 +9,7 @@ const part6Html = fs.readFileSync(path.join(rootDir, 'part6.html'), 'utf8');
 // 1. HTML, Group Labels & Canon Copy
 assert.ok(part6Html.includes('SIGNAL 031 / VI : THE STANDARD'), 'Title missing');
 assert.ok(part6Html.includes('1·BLD') && part6Html.includes('2·ARMY') && part6Html.includes('3·HVY'), 'Control group labels missing');
-assert.ok(part6Html.includes('Adjacent to truth is not true.'), 'Exact motto 1 missing');
+assert.ok(part6Html.includes("Truth has no flag nor favour, only a standard. And it's heavy."), 'Exact motto 1 missing');
 assert.ok(part6Html.includes("Truth has no flag nor favour, only a standard. And it's heavy."), 'Exact motto 2 missing');
 assert.ok(part6Html.includes('Needle-Point.wav') && part6Html.includes('Side-B.wav'), 'WAV tracks missing');
 assert.ok(part6Html.includes('Sarah?') && part6Html.includes("We've been waiting for you."), 'POV stinger lines missing');

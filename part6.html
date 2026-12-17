@@ -328,7 +328,7 @@ h2{font-size:16px}
   'use strict';
   const S = root.S031P6 = root.S031P6 || {};
 
-  S.MOTTO_TRUTH = 'Adjacent to truth is not true.';
+  S.MOTTO_TRUTH = "Truth has no flag nor favour, only a standard. And it's heavy.";
   S.MOTTO_STANDARD = "Truth has no flag nor favour, only a standard. And it's heavy.";
 
   S.CONTINUITY = {
@@ -3755,6 +3755,25 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
     }
   }
 })(typeof window !== 'undefined' ? window : globalThis);
+// ORIENTATION_RESIZE_STATE_GUARD
+(function () {
+  if (typeof window === 'undefined') return;
+  function syncViewportOnly() {
+    if (typeof resizePlayCanvas === 'function') {
+      try { resizePlayCanvas(); } catch (_) {}
+    }
+    if (typeof resizeStingerCanvas === 'function') {
+      try { resizeStingerCanvas(); } catch (_) {}
+    }
+    if (typeof render === 'function') {
+      try { render(); } catch (_) {}
+    }
+  }
+  window.addEventListener('orientationchange', function () {
+    setTimeout(syncViewportOnly, 60);
+    setTimeout(syncViewportOnly, 240);
+  }, { passive: true });
+})();
 </script>
 </body>
 </html>

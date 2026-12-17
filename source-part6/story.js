@@ -2,7 +2,7 @@
   'use strict';
   const S = root.S031P6 = root.S031P6 || {};
 
-  S.MOTTO_TRUTH = 'Adjacent to truth is not true.';
+  S.MOTTO_TRUTH = "Truth has no flag nor favour, only a standard. And it's heavy.";
   S.MOTTO_STANDARD = "Truth has no flag nor favour, only a standard. And it's heavy.";
 
   S.CONTINUITY = {
