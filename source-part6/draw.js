@@ -24,7 +24,7 @@
       factory: 'assets-part6/bldg-factory-enemy.webp',
       turret: 'assets-part6/bldg-turret-enemy.webp',
       rocket: 'assets-part6/bldg-rocket-enemy.webp',
-      relay: 'assets-part6/bldg-relay.webp',
+      relay: 'assets-part6/bldg-relay-enemy.webp',
       spire: 'assets-part6/bldg-spire-enemy.webp'
     },
     unit_player: {
@@ -302,79 +302,95 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
         ctx.strokeRect(b.x - b.r - 5, b.y - b.r - 5, (b.r + 5) * 2, (b.r + 5) * 2);
       }
 
-      ctx.globalAlpha = b.built ? 1 : 0.62;
-      ctx.fillStyle = '#323a3d';
-      ctx.fillRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
-      ctx.strokeStyle = '#161a1c';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
-
-      ctx.fillStyle = darkCol;
-      ctx.fillRect(b.x - b.r + 4, b.y - b.r + 4, b.r * 2 - 8, b.r * 2 - 8);
-      ctx.fillStyle = baseCol;
-
-      if (b.type === 'hq') {
-        ctx.fillRect(b.x - 25, b.y - 25, 50, 50);
-        ctx.fillStyle = '#1c2225';
-        ctx.fillRect(b.x - 14, b.y - 14, 28, 28);
-        ctx.fillStyle = '#8fffae';
-        ctx.beginPath(); ctx.arc(b.x, b.y, 11, 0, Math.PI * 2); ctx.fill();
-        // Radar dish
-        ctx.fillStyle = '#cbd8de';
-        ctx.beginPath(); ctx.arc(b.x - 12, b.y - 12, 6, 0, Math.PI * 2); ctx.fill();
-      } else if (b.type === 'extractor') {
-        ctx.beginPath(); ctx.arc(b.x, b.y, 16, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#83ff9d';
-        ctx.beginPath(); ctx.arc(b.x, b.y, 7 + Math.sin(timeSec * 6) * 2, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#454f54';
-        ctx.fillRect(b.x - 4, b.y - 15, 8, 30);
-      } else if (b.type === 'power') {
-        // Cooling towers
-        ctx.fillStyle = '#5c6468';
-        ctx.fillRect(b.x - 16, b.y - 15, 13, 30);
-        ctx.fillRect(b.x + 3, b.y - 15, 13, 30);
-        ctx.fillStyle = '#222628';
-        ctx.fillRect(b.x - 14, b.y - 15, 9, 4);
-        ctx.fillRect(b.x + 5, b.y - 15, 9, 4);
-        ctx.fillStyle = '#ffd645';
-        ctx.fillRect(b.x - 3, b.y - 3, 6, 6);
-      } else if (b.type === 'barracks') {
-        ctx.fillRect(b.x - 22, b.y - 17, 44, 34);
-        ctx.fillStyle = '#414d43'; // camo net roof
-        ctx.fillRect(b.x - 16, b.y - 12, 32, 24);
-        ctx.fillStyle = '#c0d4dc';
-        ctx.fillRect(b.x - 10, b.y - 4, 20, 8);
-      } else if (b.type === 'factory') {
-        ctx.fillRect(b.x - 28, b.y - 21, 56, 42);
-        ctx.fillStyle = '#1e2326';
-        ctx.fillRect(b.x - 16, b.y - 11, 32, 24);
-        ctx.fillStyle = '#ffe159'; // hazard stripes
-        ctx.fillRect(b.x - 15, b.y + 11, 30, 3);
-      } else if (b.type === 'turret' || b.type === 'rocket') {
-        ctx.beginPath(); ctx.arc(b.x, b.y, 13, 0, Math.PI * 2); ctx.fill();
+      // RA2_BLDG_BODY_SWAP
+      const bSpr = getRa2Sprite(b.team === 'player' ? 'bldg_player' : 'bldg_enemy', b.type);
+      if (bSpr) {
+        const bwPx = Math.max(46, (b.r || 36) * 2.35);
+        const bhPx = bwPx;
         ctx.save();
-        ctx.translate(b.x, b.y);
-        ctx.rotate(b.turretAngle);
-        ctx.fillStyle = '#d3dfe5';
-        if (b.type === 'turret') {
-          ctx.fillRect(0, -3.5, 24, 7);
-        } else {
-          ctx.fillRect(-3, -8, 20, 5);
-          ctx.fillRect(-3, 3, 20, 5);
-        }
+        ctx.globalAlpha = b.built ? 1 : 0.62;
+        ctx.imageSmoothingEnabled = false;
+        ctx.fillStyle = 'rgba(0,0,0,0.32)';
+        ctx.beginPath();
+        ctx.ellipse(b.x, b.y + (b.r || 32) * 0.42, bwPx * 0.42, bhPx * 0.19, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.drawImage(bSpr, Math.round(b.x - bwPx * 0.5), Math.round(b.y - bhPx * 0.58), Math.round(bwPx), Math.round(bhPx));
         ctx.restore();
-      } else if (b.type === 'relay') {
-        ctx.beginPath(); ctx.arc(b.x, b.y, 24, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#fcae38';
-        ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(b.x, b.y, 30 + Math.sin(timeSec * 4) * 3, 0, Math.PI * 2); ctx.stroke();
-      } else if (b.type === 'spire') {
-        ctx.beginPath(); ctx.arc(b.x, b.y, 30, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = st.spireUnlocked ? '#ffcb45' : '#7298ae';
-        ctx.lineWidth = 3.5;
-        ctx.beginPath(); ctx.arc(b.x, b.y, 40 + Math.sin(timeSec * 5) * 5, 0, Math.PI * 2); ctx.stroke();
+      } else {
+        ctx.globalAlpha = b.built ? 1 : 0.62;
+        ctx.fillStyle = '#323a3d';
+        ctx.fillRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
+        ctx.strokeStyle = '#161a1c';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
+  
+        ctx.fillStyle = darkCol;
+        ctx.fillRect(b.x - b.r + 4, b.y - b.r + 4, b.r * 2 - 8, b.r * 2 - 8);
+        ctx.fillStyle = baseCol;
+  
+        if (b.type === 'hq') {
+          ctx.fillRect(b.x - 25, b.y - 25, 50, 50);
+          ctx.fillStyle = '#1c2225';
+          ctx.fillRect(b.x - 14, b.y - 14, 28, 28);
+          ctx.fillStyle = '#8fffae';
+          ctx.beginPath(); ctx.arc(b.x, b.y, 11, 0, Math.PI * 2); ctx.fill();
+          // Radar dish
+          ctx.fillStyle = '#cbd8de';
+          ctx.beginPath(); ctx.arc(b.x - 12, b.y - 12, 6, 0, Math.PI * 2); ctx.fill();
+        } else if (b.type === 'extractor') {
+          ctx.beginPath(); ctx.arc(b.x, b.y, 16, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#83ff9d';
+          ctx.beginPath(); ctx.arc(b.x, b.y, 7 + Math.sin(timeSec * 6) * 2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#454f54';
+          ctx.fillRect(b.x - 4, b.y - 15, 8, 30);
+        } else if (b.type === 'power') {
+          // Cooling towers
+          ctx.fillStyle = '#5c6468';
+          ctx.fillRect(b.x - 16, b.y - 15, 13, 30);
+          ctx.fillRect(b.x + 3, b.y - 15, 13, 30);
+          ctx.fillStyle = '#222628';
+          ctx.fillRect(b.x - 14, b.y - 15, 9, 4);
+          ctx.fillRect(b.x + 5, b.y - 15, 9, 4);
+          ctx.fillStyle = '#ffd645';
+          ctx.fillRect(b.x - 3, b.y - 3, 6, 6);
+        } else if (b.type === 'barracks') {
+          ctx.fillRect(b.x - 22, b.y - 17, 44, 34);
+          ctx.fillStyle = '#414d43'; // camo net roof
+          ctx.fillRect(b.x - 16, b.y - 12, 32, 24);
+          ctx.fillStyle = '#c0d4dc';
+          ctx.fillRect(b.x - 10, b.y - 4, 20, 8);
+        } else if (b.type === 'factory') {
+          ctx.fillRect(b.x - 28, b.y - 21, 56, 42);
+          ctx.fillStyle = '#1e2326';
+          ctx.fillRect(b.x - 16, b.y - 11, 32, 24);
+          ctx.fillStyle = '#ffe159'; // hazard stripes
+          ctx.fillRect(b.x - 15, b.y + 11, 30, 3);
+        } else if (b.type === 'turret' || b.type === 'rocket') {
+          ctx.beginPath(); ctx.arc(b.x, b.y, 13, 0, Math.PI * 2); ctx.fill();
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.rotate(b.turretAngle);
+          ctx.fillStyle = '#d3dfe5';
+          if (b.type === 'turret') {
+            ctx.fillRect(0, -3.5, 24, 7);
+          } else {
+            ctx.fillRect(-3, -8, 20, 5);
+            ctx.fillRect(-3, 3, 20, 5);
+          }
+          ctx.restore();
+        } else if (b.type === 'relay') {
+          ctx.beginPath(); ctx.arc(b.x, b.y, 24, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#fcae38';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(b.x, b.y, 30 + Math.sin(timeSec * 4) * 3, 0, Math.PI * 2); ctx.stroke();
+        } else if (b.type === 'spire') {
+          ctx.beginPath(); ctx.arc(b.x, b.y, 30, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = st.spireUnlocked ? '#ffcb45' : '#7298ae';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.arc(b.x, b.y, 40 + Math.sin(timeSec * 5) * 5, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
       }
-      ctx.globalAlpha = 1;
 
       const pct = b.built ? (b.hp / b.maxHp) : b.progress;
       ctx.fillStyle = 'rgba(0,0,0,0.75)';
@@ -415,28 +431,6 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
           ctx.fillText(st.spireUnlocked ? 'WEAPONS COLD · MOVE UNIT HERE' : 'DESTROY 3 RELAY BASES FIRST', b.x, b.y + b.r + 30);
         }
       }
-
-      const bSpr = getRa2Sprite(b.team === 'player' ? 'bldg_player' : 'bldg_enemy', b.type);
-      if (bSpr) {
-        const bwPx = Math.max(44, (b.r || 36) * 2.35);
-        const bhPx = bwPx;
-        ctx.save();
-        ctx.imageSmoothingEnabled = false;
-        ctx.fillStyle = 'rgba(0,0,0,0.34)';
-        ctx.beginPath();
-        ctx.ellipse(b.x, b.y + (b.r || 32) * 0.42, bwPx * 0.44, bhPx * 0.2, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.drawImage(bSpr, Math.round(b.x - bwPx * 0.5), Math.round(b.y - bhPx * 0.62), Math.round(bwPx), Math.round(bhPx));
-        if (b.hp < b.maxHp) {
-          const barW = Math.max(32, (b.r || 34) * 1.4);
-          const pct = Math.max(0, Math.min(1, b.hp / Math.max(1, b.maxHp)));
-          ctx.fillStyle = 'rgba(10,14,18,0.85)';
-          ctx.fillRect(Math.round(b.x - barW * 0.5), Math.round(b.y - bhPx * 0.72), Math.round(barW), 5);
-          ctx.fillStyle = b.team === 'player' ? '#49d17d' : '#ef4444';
-          ctx.fillRect(Math.round(b.x - barW * 0.5 + 1), Math.round(b.y - bhPx * 0.71), Math.round((barW - 2) * pct), 3);
-        }
-        ctx.restore();
-      }
     }
 
     // Green construction beams
@@ -462,50 +456,68 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
         ctx.beginPath(); ctx.arc(u.x, u.y, u.r + 6, 0, Math.PI * 2); ctx.stroke();
       }
 
-      ctx.save();
-      ctx.translate(u.x, u.y);
-      ctx.rotate(u.angle);
-
-      if (u.type === 'rifle' || u.type === 'rocket_inf' || u.type === 'heavy_inf') {
-        ctx.fillStyle = '#161a1c';
-        ctx.beginPath(); ctx.arc(0, 0, u.r, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = teamCol;
-        ctx.beginPath(); ctx.arc(0, 0, u.r - 2, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#dfe8ed';
-        ctx.fillRect(2, -2, u.r + 4, 4);
+      // RA2_UNIT_BODY_SWAP
+      const uSpr = getRa2Sprite(u.team === 'player' ? 'unit_player' : 'unit_enemy', u.type);
+      if (uSpr) {
+        const usz = Math.max(28, (u.r || 14) * 2.55);
+        const aimAngle = typeof u.aim === 'number' ? u.aim : (typeof u.angle === 'number' ? u.angle : 0);
+        const faceLeft = Math.cos(aimAngle) < -0.35;
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.translate(Math.round(u.x), Math.round(u.y));
+        ctx.fillStyle = 'rgba(0,0,0,0.32)';
+        ctx.beginPath();
+        ctx.ellipse(0, Math.round((u.r || 12) * 0.45), Math.round(usz * 0.36), Math.round(usz * 0.16), 0, 0, Math.PI * 2);
+        ctx.fill();
+        if (faceLeft) ctx.scale(-1, 1);
+        ctx.drawImage(uSpr, Math.round(-usz * 0.5), Math.round(-usz * 0.58), Math.round(usz), Math.round(usz));
+        ctx.restore();
       } else {
-        // Tank dual treads & chassis
-        ctx.fillStyle = '#131618';
-        ctx.fillRect(-u.r, -u.r * 0.82, u.r * 2, u.r * 0.28);
-        ctx.fillRect(-u.r, u.r * 0.54, u.r * 2, u.r * 0.28);
-        ctx.fillStyle = '#1a2022';
-        ctx.fillRect(-u.r, -u.r * 0.54, u.r * 2, u.r * 1.08);
-        ctx.fillStyle = teamCol;
-        ctx.fillRect(-u.r + 3, -u.r * 0.44, u.r * 2 - 6, u.r * 0.88);
-      }
-      ctx.restore();
-
-      if (u.type === 'tank' || u.type === 'artillery' || u.type === 'mammoth' || u.type === 'buggy' || u.type === 'builder') {
         ctx.save();
         ctx.translate(u.x, u.y);
-        ctx.rotate(u.turretAngle);
-        ctx.fillStyle = isPlayer ? '#56e074' : (st.weaponsCold ? '#9ec4d9' : '#ff6161');
-        ctx.beginPath(); ctx.arc(0, 0, u.r * 0.52, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#e4edf2';
-        if (u.type === 'mammoth') {
-          ctx.fillRect(0, -6.5, u.r + 8, 4);
-          ctx.fillRect(0, 2.5, u.r + 8, 4);
-        } else if (u.type === 'artillery') {
-          ctx.fillRect(-2, -3.5, u.r + 14, 7);
-        } else if (u.type === 'builder') {
-          ctx.fillStyle = '#76ffa8';
-          ctx.fillRect(2, -3.5, u.r + 3, 7);
+        ctx.rotate(u.angle);
+  
+        if (u.type === 'rifle' || u.type === 'rocket_inf' || u.type === 'heavy_inf') {
+          ctx.fillStyle = '#161a1c';
+          ctx.beginPath(); ctx.arc(0, 0, u.r, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = teamCol;
+          ctx.beginPath(); ctx.arc(0, 0, u.r - 2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#dfe8ed';
+          ctx.fillRect(2, -2, u.r + 4, 4);
         } else {
-          ctx.fillRect(0, -2.5, u.r + 7, 5);
+          // Tank dual treads & chassis
+          ctx.fillStyle = '#131618';
+          ctx.fillRect(-u.r, -u.r * 0.82, u.r * 2, u.r * 0.28);
+          ctx.fillRect(-u.r, u.r * 0.54, u.r * 2, u.r * 0.28);
+          ctx.fillStyle = '#1a2022';
+          ctx.fillRect(-u.r, -u.r * 0.54, u.r * 2, u.r * 1.08);
+          ctx.fillStyle = teamCol;
+          ctx.fillRect(-u.r + 3, -u.r * 0.44, u.r * 2 - 6, u.r * 0.88);
         }
         ctx.restore();
+  
+        if (u.type === 'tank' || u.type === 'artillery' || u.type === 'mammoth' || u.type === 'buggy' || u.type === 'builder') {
+          ctx.save();
+          ctx.translate(u.x, u.y);
+          ctx.rotate(u.turretAngle);
+          ctx.fillStyle = isPlayer ? '#56e074' : (st.weaponsCold ? '#9ec4d9' : '#ff6161');
+          ctx.beginPath(); ctx.arc(0, 0, u.r * 0.52, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#e4edf2';
+          if (u.type === 'mammoth') {
+            ctx.fillRect(0, -6.5, u.r + 8, 4);
+            ctx.fillRect(0, 2.5, u.r + 8, 4);
+          } else if (u.type === 'artillery') {
+            ctx.fillRect(-2, -3.5, u.r + 14, 7);
+          } else if (u.type === 'builder') {
+            ctx.fillStyle = '#76ffa8';
+            ctx.fillRect(2, -3.5, u.r + 3, 7);
+          } else {
+            ctx.fillRect(0, -2.5, u.r + 7, 5);
+          }
+          ctx.restore();
+        }
+  
       }
-
       if (u.hp < u.maxHp || isSelected) {
         const bw = u.r * 2;
         ctx.fillStyle = 'rgba(0,0,0,0.72)';
@@ -522,23 +534,6 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
         ctx.textAlign = 'center';
         ctx.fillStyle = st.weaponsCold ? '#9ec4d9' : (st.truthLevel >= 1 ? '#ffd88a' : '#ffb8b0');
         ctx.fillText(tag, u.x, u.y + u.r + 13);
-      }
-
-      const uSpr = getRa2Sprite(u.team === 'player' ? 'unit_player' : 'unit_enemy', u.type);
-      if (uSpr) {
-        const usz = Math.max(28, (u.r || 14) * 2.55);
-        const aimAngle = typeof u.aim === 'number' ? u.aim : (typeof u.angle === 'number' ? u.angle : 0);
-        const faceLeft = Math.cos(aimAngle) < -0.35;
-        ctx.save();
-        ctx.imageSmoothingEnabled = false;
-        ctx.translate(Math.round(u.x), Math.round(u.y));
-        ctx.fillStyle = 'rgba(0,0,0,0.32)';
-        ctx.beginPath();
-        ctx.ellipse(0, Math.round((u.r || 12) * 0.45), Math.round(usz * 0.36), Math.round(usz * 0.16), 0, 0, Math.PI * 2);
-        ctx.fill();
-        if (faceLeft) ctx.scale(-1, 1);
-        ctx.drawImage(uSpr, Math.round(-usz * 0.5), Math.round(-usz * 0.58), Math.round(usz), Math.round(usz));
-        ctx.restore();
       }
     }
 

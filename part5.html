@@ -130,7 +130,6 @@ button.lethal{background:linear-gradient(180deg,#7a1c18,#420d0b);border-color:#f
     <button id="objBtn">Obj</button>
     <button id="mute" aria-pressed="true">BGM ON</button>
     <button id="hand">R-Hand</button>
-    <a id="continuePart6" class="choiceBtn seize hidden" href="part6.html?v5=sever">CONTINUE TO PART VI<span>Carry Vesper into The Standard</span></a>
       <button id="restart">Reset</button>
   </div>
 </div>
@@ -284,7 +283,8 @@ button.lethal{background:linear-gradient(180deg,#7a1c18,#420d0b);border-color:#f
       </div>
     </div>
     <div id="endActions" class="endBtns">
-      <button id="toTitle" class="sec" type="button">SECTORS</button>
+      <a id="continuePart6" class="big hidden" href="part6.html?v5=sever" style="text-decoration:none;text-align:center;">CONTINUE TO PART VI</a>
+        <button id="toTitle" class="sec" type="button">SECTORS</button>
       <button id="again" class="big" type="button">RETRY STAGE</button>
     </div>
   </div>
@@ -2569,7 +2569,6 @@ void main() {
     const textEl = document.getElementById('endText');
     const kickEl = document.getElementById('endKicker');
     const againEl = document.getElementById('again');
-      const cont6El = document.getElementById('continuePart6');
     const choiceWrap = document.getElementById('choiceWrap');
     const finaleWrap = document.getElementById('finaleWrap');
     const endActions = document.getElementById('endActions');
@@ -2590,9 +2589,11 @@ void main() {
       if (choiceWrap) choiceWrap.classList.add('hidden');
       if (finaleWrap) finaleWrap.classList.add('hidden');
       if (endActions) endActions.classList.remove('hidden');
+      const cp6 = document.getElementById('continuePart6'); if (cp6) { cp6.href = 'part6.html?v5=' + (choice === 'seize' ? 'seize' : 'sever'); cp6.classList.remove('hidden'); }
       syncTrack();
     }
     if (endEl) endEl.classList.remove('hidden');
+      const cp6Hide = document.getElementById('continuePart6'); if (cp6Hide) cp6Hide.classList.add('hidden');
   }
 
   function resolveFinale(choice) {

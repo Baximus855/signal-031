@@ -1017,23 +1017,97 @@
       initApp(root.document, root);
     }
   }
-})(typeof window !== 'undefined' ? window : globalThis);
-// ORIENTATION_RESIZE_STATE_GUARD
-(function () {
-  if (typeof window === 'undefined') return;
-  function syncViewportOnly() {
-    if (typeof resizePlayCanvas === 'function') {
-      try { resizePlayCanvas(); } catch (_) {}
-    }
-    if (typeof resizeStingerCanvas === 'function') {
-      try { resizeStingerCanvas(); } catch (_) {}
-    }
-    if (typeof render === 'function') {
-      try { render(); } catch (_) {}
-    }
+
+  // LIVE_PERSIST_AND_VIEWPORT_V2
+  const LIVE_SAVE_KEY = 's031_part6_live_v1';
+
+  function isLiveMatchScreen() {
+    if (!started || !sim || typeof sim.exportSnapshot !== 'function') return false;
+    if (els.briefOverlay && !els.briefOverlay.classList.contains('hidden')) return false;
+    if (els.endingOverlay && !els.endingOverlay.classList.contains('hidden')) return false;
+    if (els.defeatOverlay && !els.defeatOverlay.classList.contains('hidden')) return false;
+    if (els.stingerOverlay && !els.stingerOverlay.classList.contains('hidden')) return false;
+    return true;
   }
-  window.addEventListener('orientationchange', function () {
-    setTimeout(syncViewportOnly, 60);
-    setTimeout(syncViewportOnly, 240);
-  }, { passive: true });
-})();
+
+  function saveLiveSnapshot() {
+    try {
+      if (isLiveMatchScreen()) {
+        const payload = {
+          ts: Date.now(),
+          selectedMode: selectedMode,
+          zoomIdx: zoomIdx,
+          zoom: zoom,
+          cam: { x: cam.x, y: cam.y },
+          snap: sim.exportSnapshot()
+        };
+        localStorage.setItem(LIVE_SAVE_KEY, JSON.stringify(payload));
+      } else if (
+        (els.endingOverlay && !els.endingOverlay.classList.contains('hidden')) ||
+        (els.defeatOverlay && !els.defeatOverlay.classList.contains('hidden')) ||
+        (els.stingerOverlay && !els.stingerOverlay.classList.contains('hidden'))
+      ) {
+        localStorage.removeItem(LIVE_SAVE_KEY);
+      }
+    } catch (_) {}
+  }
+
+  function syncViewportOnly() {
+    try { resizePlayCanvas(); } catch (_) {}
+    try { resizeStingerCanvas(); } catch (_) {}
+    try { updateHud(); } catch (_) {}
+  }
+
+  function restoreLiveSnapshot() {
+    try {
+      const raw = localStorage.getItem(LIVE_SAVE_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (!data || !data.snap || !data.snap.state) return;
+      if (Date.now() - (data.ts || 0) > 12 * 3600 * 1000) {
+        localStorage.removeItem(LIVE_SAVE_KEY);
+        return;
+      }
+      selectedMode = data.selectedMode || selectedMode;
+      sim = S.createSim(selectedMode);
+      if (!sim.importSnapshot(data.snap)) return;
+      started = true;
+      if (typeof data.zoomIdx === 'number') zoomIdx = data.zoomIdx;
+      if (typeof data.zoom === 'number') zoom = data.zoom;
+      if (els.zoomBtn) els.zoomBtn.textContent = zoom.toFixed(1) + 'x';
+      if (els.briefOverlay) els.briefOverlay.classList.add('hidden');
+      if (els.endingOverlay) els.endingOverlay.classList.add('hidden');
+      if (els.spireOverlay) els.spireOverlay.classList.add('hidden');
+      if (els.stingerOverlay) els.stingerOverlay.classList.add('hidden');
+      if (els.defeatOverlay) els.defeatOverlay.classList.add('hidden');
+      stopStingerLoop();
+      resizePlayCanvas();
+      if (data.cam && typeof data.cam.x === 'number' && typeof data.cam.y === 'number') {
+        cam.x = data.cam.x;
+        cam.y = data.cam.y;
+      }
+      lastSideKey = '';
+      updateHud();
+      document.addEventListener('pointerdown', function () {
+        try { audio.unlock(); audio.setMode('tactical'); } catch (_) {}
+      }, { once: true, passive: true });
+    } catch (_) {}
+  }
+
+  if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+    window.addEventListener('resize', syncViewportOnly, { passive: true });
+    window.addEventListener('orientationchange', function () {
+      setTimeout(syncViewportOnly, 80);
+      setTimeout(syncViewportOnly, 260);
+    }, { passive: true });
+    window.addEventListener('pagehide', saveLiveSnapshot);
+    window.addEventListener('beforeunload', saveLiveSnapshot);
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) saveLiveSnapshot();
+    });
+    setInterval(saveLiveSnapshot, 1500);
+    restoreLiveSnapshot();
+  }
+  // END_LIVE_PERSIST_AND_VIEWPORT_V2
+
+})(typeof window !== 'undefined' ? window : globalThis);

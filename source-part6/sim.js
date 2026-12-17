@@ -1083,6 +1083,21 @@
     }
 
     return {
+    exportSnapshot: function () {
+      return {
+        mode: state.mode,
+        nextId: nextId,
+        callIdx: callIdx,
+        state: JSON.parse(JSON.stringify(state))
+      };
+    },
+    importSnapshot: function (snap) {
+      if (!snap || !snap.state) return false;
+      Object.assign(state, snap.state);
+      if (typeof snap.nextId === 'number') nextId = snap.nextId;
+      if (typeof snap.callIdx === 'number') callIdx = snap.callIdx;
+      return true;
+    },
       state,
       STRUCT_SPECS,
       UNIT_SPECS,
