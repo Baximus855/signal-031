@@ -181,7 +181,7 @@
       paused: false,
       elapsed: 0,
       waveNumber: 0,
-      waveTimer: isCommander ? 42 : 54,
+      waveTimer: isCommander ? 37 : 48,
       lastComms: 'Select a Builder (1·BLD) to construct Extractors, Barracks, War Factory, and Turrets.',
       lastCommsTone: 'normal'
     };
@@ -222,8 +222,8 @@
       const spec = UNIT_SPECS[type];
       const o = opts || {};
       const isEnemy = team === 'enemy';
-      const hpScale = isEnemy ? (isCommander ? 0.95 : 0.82) : 1.0;
-      const dmgScale = isEnemy ? (isCommander ? 0.86 : 0.74) : 1.0;
+      const hpScale = isEnemy ? (isCommander ? 1.05 : 0.90) : 1.0;
+      const dmgScale = isEnemy ? (isCommander ? 0.95 : 0.82) : 1.0;
       const rangeScale = isEnemy ? 0.80 : 1.0;
       const cdScale = isEnemy ? (isCommander ? 1.10 : 1.22) : 1.0;
       const maxHp = Math.round(spec.hp * hpScale);
@@ -652,7 +652,7 @@
         roster.push('rifle', 'rifle', 'buggy');
         if (isCommander) roster.push('rocket_inf');
       } else if (w === 2) {
-        roster.push('rifle', 'rocket_inf', 'buggy', 'tank');
+        roster.push('rifle', 'rocket_inf', 'buggy', 'tank'); if (isCommander) roster.push('heavy_inf');
         if (isCommander) roster.push('buggy');
       } else if (w === 3) {
         roster.push('rifle', 'rocket_inf', 'heavy_inf', 'tank');
