@@ -119,6 +119,18 @@ h2{font-size:16px}
 .stingerSub{font-size:10px;letter-spacing:.16em;color:#89b8c7;min-height:16px;margin-bottom:6px}
 .stingerLine{font-size:15px;font-weight:700;line-height:1.45;letter-spacing:.04em;color:#f5fbff;min-height:44px;margin-bottom:10px}
 .stingerQuote{font-size:12px;font-style:italic;letter-spacing:.06em;color:#ff8f94;min-height:18px;margin-bottom:10px}
+
+/* RA2_GUNMETAL_SIDEBAR */
+.sidebar, .panel, .command-panel, #sidebar, aside {
+  background: linear-gradient(180deg, #2b313a 0%, #1d2229 52%, #15191f 100%);
+  border-left: 2px solid #535e6e;
+  box-shadow: inset 1px 0 0 rgba(255,255,255,0.08), -4px 0 18px rgba(0,0,0,0.45);
+}
+.sidebar button, .panel button, #sidebar button, .cardBtn, .buildBtn, .orderBtn {
+  background: linear-gradient(180deg, #3c4552 0%, #252b34 100%);
+  border: 1px solid #637082;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 2px 4px rgba(0,0,0,0.4);
+}
 </style>
 </head>
 <body>
@@ -1811,7 +1823,88 @@ h2{font-size:16px}
   const S = root.S031P6 = root.S031P6 || {};
 
   // Red Alert 2 isometric dithered pixel textures
-  function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
+    // RA2_SPRITES_START
+  const RA2_SPRITE_PATHS = {
+    bldg_player: {
+      hq: 'assets-part6/bldg-hq.webp',
+      extractor: 'assets-part6/bldg-extractor.webp',
+      power: 'assets-part6/bldg-power.webp',
+      barracks: 'assets-part6/bldg-barracks.webp',
+      factory: 'assets-part6/bldg-factory.webp',
+      turret: 'assets-part6/bldg-turret.webp',
+      rocket: 'assets-part6/bldg-rocket.webp',
+      relay: 'assets-part6/bldg-relay.webp',
+      spire: 'assets-part6/bldg-spire.webp'
+    },
+    bldg_enemy: {
+      hq: 'assets-part6/bldg-hq-enemy.webp',
+      extractor: 'assets-part6/bldg-extractor-enemy.webp',
+      power: 'assets-part6/bldg-power-enemy.webp',
+      barracks: 'assets-part6/bldg-barracks-enemy.webp',
+      factory: 'assets-part6/bldg-factory-enemy.webp',
+      turret: 'assets-part6/bldg-turret-enemy.webp',
+      rocket: 'assets-part6/bldg-rocket-enemy.webp',
+      relay: 'assets-part6/bldg-relay.webp',
+      spire: 'assets-part6/bldg-spire-enemy.webp'
+    },
+    unit_player: {
+      builder: 'assets-part6/unit-builder.webp',
+      rifle: 'assets-part6/unit-rifle.webp',
+      rocket_inf: 'assets-part6/unit-rocket_inf.webp',
+      heavy_inf: 'assets-part6/unit-heavy_inf.webp',
+      buggy: 'assets-part6/unit-buggy.webp',
+      tank: 'assets-part6/unit-tank.webp',
+      artillery: 'assets-part6/unit-artillery.webp',
+      mammoth: 'assets-part6/unit-mammoth.webp'
+    },
+    unit_enemy: {
+      builder: 'assets-part6/unit-builder-enemy.webp',
+      rifle: 'assets-part6/unit-rifle-enemy.webp',
+      rocket_inf: 'assets-part6/unit-rocket_inf-enemy.webp',
+      heavy_inf: 'assets-part6/unit-heavy_inf-enemy.webp',
+      buggy: 'assets-part6/unit-buggy-enemy.webp',
+      tank: 'assets-part6/unit-tank-enemy.webp',
+      artillery: 'assets-part6/unit-artillery-enemy.webp',
+      mammoth: 'assets-part6/unit-mammoth-enemy.webp'
+    }
+  };
+  const ra2ImgCache = {};
+
+  function getRa2Sprite(group, key) {
+    const map = RA2_SPRITE_PATHS[group];
+    const url = map && map[key];
+    if (!url || typeof Image === 'undefined') return null;
+    if (!ra2ImgCache[url]) {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = url;
+      ra2ImgCache[url] = img;
+    }
+    const img = ra2ImgCache[url];
+    return (img && img.complete && img.naturalWidth > 0) ? img : null;
+  }
+
+  function warmRa2Sprites() {
+    if (typeof Image === 'undefined') return;
+    for (const grp in RA2_SPRITE_PATHS) {
+      const m = RA2_SPRITE_PATHS[grp];
+      for (const k in m) {
+        const u = m[k];
+        if (!ra2ImgCache[u]) {
+          const im = new Image();
+          im.decoding = 'async';
+          im.src = u;
+          ra2ImgCache[u] = im;
+        }
+      }
+    }
+  }
+  warmRa2Sprites();
+  // RA2_SPRITES_END
+
+function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
+    warmRa2Sprites();
+    ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, w, h);
 
     // Deep military terrain base
@@ -2142,6 +2235,28 @@ h2{font-size:16px}
           ctx.fillText(st.spireUnlocked ? 'WEAPONS COLD · MOVE UNIT HERE' : 'DESTROY 3 RELAY BASES FIRST', b.x, b.y + b.r + 30);
         }
       }
+
+      const bSpr = getRa2Sprite(b.team === 'player' ? 'bldg_player' : 'bldg_enemy', b.type);
+      if (bSpr) {
+        const bwPx = Math.max(44, (b.r || 36) * 2.35);
+        const bhPx = bwPx;
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.fillStyle = 'rgba(0,0,0,0.34)';
+        ctx.beginPath();
+        ctx.ellipse(b.x, b.y + (b.r || 32) * 0.42, bwPx * 0.44, bhPx * 0.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.drawImage(bSpr, Math.round(b.x - bwPx * 0.5), Math.round(b.y - bhPx * 0.62), Math.round(bwPx), Math.round(bhPx));
+        if (b.hp < b.maxHp) {
+          const barW = Math.max(32, (b.r || 34) * 1.4);
+          const pct = Math.max(0, Math.min(1, b.hp / Math.max(1, b.maxHp)));
+          ctx.fillStyle = 'rgba(10,14,18,0.85)';
+          ctx.fillRect(Math.round(b.x - barW * 0.5), Math.round(b.y - bhPx * 0.72), Math.round(barW), 5);
+          ctx.fillStyle = b.team === 'player' ? '#49d17d' : '#ef4444';
+          ctx.fillRect(Math.round(b.x - barW * 0.5 + 1), Math.round(b.y - bhPx * 0.71), Math.round((barW - 2) * pct), 3);
+        }
+        ctx.restore();
+      }
     }
 
     // Green construction beams
@@ -2227,6 +2342,23 @@ h2{font-size:16px}
         ctx.textAlign = 'center';
         ctx.fillStyle = st.weaponsCold ? '#9ec4d9' : (st.truthLevel >= 1 ? '#ffd88a' : '#ffb8b0');
         ctx.fillText(tag, u.x, u.y + u.r + 13);
+      }
+
+      const uSpr = getRa2Sprite(u.team === 'player' ? 'unit_player' : 'unit_enemy', u.type);
+      if (uSpr) {
+        const usz = Math.max(28, (u.r || 14) * 2.55);
+        const aimAngle = typeof u.aim === 'number' ? u.aim : (typeof u.angle === 'number' ? u.angle : 0);
+        const faceLeft = Math.cos(aimAngle) < -0.35;
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.translate(Math.round(u.x), Math.round(u.y));
+        ctx.fillStyle = 'rgba(0,0,0,0.32)';
+        ctx.beginPath();
+        ctx.ellipse(0, Math.round((u.r || 12) * 0.45), Math.round(usz * 0.36), Math.round(usz * 0.16), 0, 0, Math.PI * 2);
+        ctx.fill();
+        if (faceLeft) ctx.scale(-1, 1);
+        ctx.drawImage(uSpr, Math.round(-usz * 0.5), Math.round(-usz * 0.58), Math.round(usz), Math.round(usz));
+        ctx.restore();
       }
     }
 

@@ -130,7 +130,8 @@ button.lethal{background:linear-gradient(180deg,#7a1c18,#420d0b);border-color:#f
     <button id="objBtn">Obj</button>
     <button id="mute" aria-pressed="true">BGM ON</button>
     <button id="hand">R-Hand</button>
-    <button id="restart">Reset</button>
+    <a id="continuePart6" class="choiceBtn seize hidden" href="part6.html?v5=sever">CONTINUE TO PART VI<span>Carry Vesper into The Standard</span></a>
+      <button id="restart">Reset</button>
   </div>
 </div>
 <div id="hud">
@@ -2568,11 +2569,13 @@ void main() {
     const textEl = document.getElementById('endText');
     const kickEl = document.getElementById('endKicker');
     const againEl = document.getElementById('again');
+      const cont6El = document.getElementById('continuePart6');
     const choiceWrap = document.getElementById('choiceWrap');
     const finaleWrap = document.getElementById('finaleWrap');
     const endActions = document.getElementById('endActions');
 
     if (state.won) {
+        if (cont6El) { const ch = (window.finaleChoice || (new URLSearchParams(location.search).get('v5')) || 'sever'); cont6El.href = 'part6.html?v5=' + encodeURIComponent(ch); cont6El.classList.remove('hidden'); }
       if (kickEl) kickEl.textContent = 'SIGNAL KEY ENGAGED // NEEDLE-POINT.WAV';
       if (titleEl) titleEl.textContent = 'THE OTHER SHORE';
       if (textEl) textEl.textContent = 'Vesper, the ONYX neural relay is unlocked under your fingers. Issue the final directive.';
