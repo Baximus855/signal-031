@@ -653,11 +653,11 @@
         stingerFlags.line1 = true;
         audio.playRevealSting();
         if (els.stingerSub) els.stingerSub.textContent = 'COUNTERPART';
-        if (els.stingerLine) els.stingerLine.textContent = '"You thought you were the only one..."';
+        if (els.stingerLine) els.stingerLine.textContent = "\"We've been waiting for you.\"";
       }
       if (elapsed >= 18.8 && !stingerFlags.line2) {
         stingerFlags.line2 = true;
-        if (els.stingerLine) els.stingerLine.textContent = "\"You thought you were the only one... We've been waiting for you.\"";
+        if (els.stingerLine) els.stingerLine.textContent = "\"You thought you were the only one...\"";
       }
       if (elapsed >= 20.8 && !stingerFlags.endBlack) {
         stingerFlags.endBlack = true;
