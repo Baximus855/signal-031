@@ -1492,9 +1492,7 @@ h2{font-size:16px}
       if (!state.weaponsCold) {
         state.waveTimer -= d;
         if (state.waveTimer <= 0) {
-          state.waveTimer = isCommander
-            ? Math.max(30, 44 - state.waveNumber * 2)
-            : Math.max(40, 56 - state.waveNumber * 2);
+          state.waveTimer = isCommander ? Math.max(26, 38 - state.waveNumber * 2) : Math.max(35, 50 - state.waveNumber * 2);
           if (spawnAttackWave()) events.push({ type: 'sfx', kind: 'warn' });
         }
       }
@@ -2386,25 +2384,82 @@ h2{font-size:16px}
   }
 
   // MASSIVE MAKEOVER: Full adult human male (#3 orange tactical jacket) seated commandingly
+  // ENDING_B_ASSETS_START
+  const STINGER_ASSETS = {
+    hallway: 'assets-part6/ending-hallway.webp',
+    reveal: 'assets-part6/ending-reveal.webp'
+  };
+  const stingerImgs = {};
+
+  function preloadStingerAssets() {
+    if (typeof Image === 'undefined') return;
+    for (const key in STINGER_ASSETS) {
+      if (!stingerImgs[key]) {
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = STINGER_ASSETS[key];
+        stingerImgs[key] = img;
+      }
+    }
+  }
+  preloadStingerAssets();
+
+  function drawStingerFrameImg(ctx, img, w, h, zoom, focalX, focalY, ox, oy, alpha, vigAlpha) {
+    if (!img || !img.complete || !img.naturalWidth) return false;
+    const iw = img.naturalWidth;
+    const ih = img.naturalHeight;
+    const baseScale = Math.min(w / iw, h / ih);
+    const frameW = iw * baseScale;
+    const frameH = ih * baseScale;
+    const fx = (w - frameW) * 0.5;
+    const fy = (h - frameH) * 0.5;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(fx, fy, frameW, frameH);
+    ctx.clip();
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+
+    const dw = frameW * zoom;
+    const dh = frameH * zoom;
+    const dx = fx + frameW * 0.5 - dw * focalX + (ox || 0);
+    const dy = fy + frameH * 0.5 - dh * focalY + (oy || 0);
+    ctx.drawImage(img, dx, dy, dw, dh);
+
+    const vig = ctx.createRadialGradient(
+      fx + frameW * 0.5, fy + frameH * 0.48, frameW * 0.22,
+      fx + frameW * 0.5, fy + frameH * 0.5, Math.max(frameW, frameH) * 0.68
+    );
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(2,4,7,' + (vigAlpha || 0.55).toFixed(2) + ')');
+    ctx.fillStyle = vig;
+    ctx.fillRect(fx, fy, frameW, frameH);
+    ctx.restore();
+    return true;
+  }
+  // ENDING_B_ASSETS_END
+
   function renderStinger(ctx, w, h, elapsed) {
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = '#020305';
     ctx.fillRect(0, 0, w, h);
 
     if (elapsed >= 20.8) return;
+    preloadStingerAssets();
 
     const cx = w * 0.5;
     const cy = h * 0.49;
 
     // Scene 1 (0.0s - 4.3s): Front Door at Night
     if (elapsed < 4.3) {
-      const fade = Math.min(1, elapsed / 0.7);
+      const fadeIn = Math.min(1, elapsed / 0.7);
+      const fadeOut = elapsed > 3.7 ? Math.max(0, 1 - (elapsed - 3.7) / 0.6) : 1;
       const reach = Math.max(0, Math.min(1, (elapsed - 0.55) / 1.25));
       const openAmt = Math.max(0, Math.min(1, (elapsed - 1.85) / 2.2));
       const stepFwd = 1 + openAmt * 0.08;
 
       ctx.save();
-      ctx.globalAlpha = fade;
+      ctx.globalAlpha = fadeIn * fadeOut;
       ctx.translate(cx, cy);
       ctx.scale(stepFwd, stepFwd);
       ctx.translate(-cx, -cy);
@@ -2423,7 +2478,7 @@ h2{font-size:16px}
       ctx.fillStyle = '#030507';
       ctx.fillRect(dx, dy, dw, dh);
       const hallGrad = ctx.createLinearGradient(dx + dw * 0.3, dy + dh * 0.2, dx + dw, dy + dh);
-      hallGrad.addColorStop(0, 'rgba(62,88,112,' + (0.24 * openAmt).toFixed(2) + ')');
+      hallGrad.addColorStop(0, 'rgba(62,88,112,' + (0.28 * openAmt).toFixed(2) + ')');
       hallGrad.addColorStop(1, 'rgba(4,6,10,0)');
       ctx.fillStyle = hallGrad;
       ctx.fillRect(dx, dy, dw, dh);
@@ -2461,407 +2516,73 @@ h2{font-size:16px}
       ctx.strokeRect(dx - 4, dy - 4, dw + 8, dh + 8);
       ctx.restore();
 
-      ctx.save();
-      ctx.globalAlpha = fade;
-      const rStartX = w * 0.88;
-      const rStartY = h + 28;
-      const rEndX = w * 0.74 + (knobX - w * 0.74) * reach;
-      const rEndY = h * 0.86 + (knobY - h * 0.86) * reach;
-      drawPovArm(ctx, rStartX, rStartY, rEndX, rEndY, w * 0.15, w * 0.085, 13, true);
-
-      const lStartX = w * 0.12;
-      const lStartY = h + 30;
-      const lEndX = w * 0.24 + reach * (w * 0.06);
-      const lEndY = h * 0.90 - reach * (h * 0.14) - openAmt * 18;
-      drawPovArm(ctx, lStartX, lStartY, lEndX, lEndY, w * 0.14, w * 0.08, 12, false);
-      ctx.restore();
-      return;
-    }
-
-    // Scene 2 (4.3s - 9.6s): Walking Down the Dark Hallway (Paintings & Window)
-    if (elapsed < 9.6) {
-      const t = (elapsed - 4.3) / 5.3;
-      const bobY = Math.sin(elapsed * 6.0) * 6;
-      const bobX = Math.cos(elapsed * 3.0) * 3.5;
-
-      ctx.save();
-      ctx.translate(bobX, bobY);
-
-      const openW = w * (0.28 + t * 0.44);
-      const openH = h * (0.35 + t * 0.39);
-      const ox = cx - openW * 0.5;
-      const oy = cy - openH * 0.48;
-
-      ctx.fillStyle = '#06090e';
-      ctx.fillRect(-20, -20, w + 40, h + 40);
-
-      ctx.fillStyle = '#121822';
-      ctx.beginPath();
-      ctx.moveTo(0, 0); ctx.lineTo(ox, oy); ctx.lineTo(ox, oy + openH); ctx.lineTo(0, h);
-      ctx.closePath(); ctx.fill();
-
-      ctx.fillStyle = '#0d131b';
-      ctx.beginPath();
-      ctx.moveTo(w, 0); ctx.lineTo(ox + openW, oy); ctx.lineTo(ox + openW, oy + openH); ctx.lineTo(w, h);
-      ctx.closePath(); ctx.fill();
-
-      ctx.fillStyle = '#161210';
-      ctx.beginPath();
-      ctx.moveTo(0, h); ctx.lineTo(ox, oy + openH); ctx.lineTo(ox + openW, oy + openH); ctx.lineTo(w, h);
-      ctx.closePath(); ctx.fill();
-
-      ctx.strokeStyle = '#1f2833';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(0, h * 0.92); ctx.lineTo(ox, oy + openH * 0.94);
-      ctx.moveTo(w, h * 0.92); ctx.lineTo(ox + openW, oy + openH * 0.94);
-      ctx.stroke();
-
-      const p1a = Math.max(0.06, 0.22 - t * 0.14);
-      const p1b = p1a + 0.24;
-      const f1 = drawWallQuad(ctx, 0, ox, 0, oy, h, oy + openH, p1a, p1b, 0.26, 0.56, '#1a1512', '#4a3a28');
-      drawWallQuad(ctx, 0, ox, 0, oy, h, oy + openH, p1a + 0.03, p1b - 0.03, 0.30, 0.52, '#222d38', null);
-
-      const p2a = Math.max(0.42, 0.62 - t * 0.14);
-      const p2b = Math.min(0.92, p2a + 0.22);
-      drawWallQuad(ctx, 0, ox, 0, oy, h, oy + openH, p2a, p2b, 0.28, 0.54, '#1a1512', '#443525');
-      drawWallQuad(ctx, 0, ox, 0, oy, h, oy + openH, p2a + 0.03, p2b - 0.03, 0.32, 0.50, '#2a2420', null);
-
-      const wa = Math.max(0.18, 0.38 - t * 0.14);
-      const wb = Math.min(0.84, wa + 0.32);
-      const winQ = drawWallQuad(ctx, w, ox + openW, 0, oy, h, oy + openH, wa, wb, 0.20, 0.62, 'rgba(130,175,215,0.28)', '#2c3b4a');
-      ctx.strokeStyle = '#18222c';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo((winQ.x0 + winQ.x1) * 0.5, (winQ.p0y + winQ.p1y) * 0.5);
-      ctx.lineTo((winQ.x0 + winQ.x1) * 0.5, (winQ.p3y + winQ.p2y) * 0.5);
-      ctx.moveTo(winQ.x0, (winQ.p0y + winQ.p3y) * 0.5);
-      ctx.lineTo(winQ.x1, (winQ.p1y + winQ.p2y) * 0.5);
-      ctx.stroke();
-
-      ctx.fillStyle = 'rgba(135,180,220,0.10)';
-      ctx.beginPath();
-      ctx.moveTo(winQ.x0, h - (h - (oy + openH)) * wa);
-      ctx.lineTo(winQ.x1, h - (h - (oy + openH)) * wb);
-      ctx.lineTo(ox + openW * 0.22, oy + openH + (h - (oy + openH)) * (1 - wb));
-      ctx.lineTo(ox + openW * 0.08, oy + openH + (h - (oy + openH)) * (1 - wa));
-      ctx.closePath();
-      ctx.fill();
-
-      const roomGrad = ctx.createRadialGradient(cx, oy + openH * 0.52, 8, cx, oy + openH * 0.52, openW * 0.9);
-      roomGrad.addColorStop(0, 'rgba(135,175,205,0.28)');
-      roomGrad.addColorStop(1, 'rgba(5,8,12,0.96)');
-      ctx.fillStyle = roomGrad;
-      ctx.fillRect(ox, oy, openW, openH);
-
-      // Large imposing chair silhouette in distant room
-      const chW = openW * 0.38;
-      const chH = openH * 0.56;
-      ctx.fillStyle = '#05070a';
-      ctx.fillRect(cx - chW * 0.5, oy + openH - chH, chW, chH);
-
-      ctx.restore();
-      return;
-    }
-
-    // Scene 3 (9.6s - 20.8s): Dark Living Room -> The Counterpart Reveal (Adult Male #3)
-    const roomT = elapsed - 9.6;
-    const stepIn = Math.min(1, roomT / 3.0);
-    const zoom = 1 + stepIn * 0.14;
-
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(zoom, zoom);
-    ctx.translate(-cx, -cy);
-
-    ctx.fillStyle = '#05070b';
-    ctx.fillRect(0, 0, w, h);
-
-    const moonGrad = ctx.createRadialGradient(w * 0.16, h * 0.24, 10, cx, cy, Math.max(w, h) * 0.72);
-    moonGrad.addColorStop(0, 'rgba(150,192,225,0.24)');
-    moonGrad.addColorStop(0.55, 'rgba(38,58,78,0.12)');
-    moonGrad.addColorStop(1, 'rgba(2,4,6,0)');
-    ctx.fillStyle = moonGrad;
-    ctx.fillRect(0, 0, w, h);
-
-    ctx.fillStyle = 'rgba(160,200,232,0.09)';
-    for (let i = 0; i < 6; i++) {
-      ctx.fillRect(w * 0.05, h * 0.14 + i * 24, w * 0.23, 9);
-    }
-
-    // Glowing surveillance computer monitor on right
-    ctx.fillStyle = '#030508';
-    ctx.fillRect(w * 0.78, h * 0.22, 65, 52);
-    ctx.strokeStyle = '#18242e';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(w * 0.78, h * 0.22, 65, 52);
-    ctx.fillStyle = 'rgba(40,180,90,0.24)';
-    ctx.fillRect(w * 0.80, h * 0.25, 53, 40);
-    ctx.strokeStyle = 'rgba(50,220,100,0.55)';
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.arc(w * 0.85, h * 0.40, 14, 0, Math.PI * 2); ctx.stroke();
-
-    ctx.fillStyle = '#0a0d12';
-    ctx.fillRect(0, h * 0.69, w, h * 0.34);
-
-    const swivel = Math.max(0, Math.min(1, (elapsed - 13.5) / 3.4));
-    const ease = swivel < 0.5 ? 2 * swivel * swivel : 1 - Math.pow(-2 * swivel + 2, 2) / 2;
-    const theta = ease * Math.PI;
-    const cosT = Math.cos(theta);
-    const sinT = Math.sin(theta);
-
-    // Large adult proportions
-    const maxW = Math.min(w * 0.54, 218);
-    const chairH = Math.min(h * 0.48, 238);
-    const chairTop = cy - chairH * 0.42;
-    const seatY = chairTop + chairH * 0.68;
-    const floorY = seatY + 76;
-
-    ctx.fillStyle = 'rgba(0,0,0,0.75)';
-    ctx.beginPath();
-    ctx.ellipse(cx, floorY, maxW * 0.62, 18, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#111820';
-    ctx.fillRect(cx - 9, seatY + 14, 18, 48);
-    ctx.strokeStyle = '#1b2530';
-    ctx.lineWidth = 7;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(cx - 56, floorY - 4); ctx.lineTo(cx, seatY + 54); ctx.lineTo(cx + 56, floorY - 4);
-    ctx.stroke();
-
-    const backOffsetX = -sinT * (maxW * 0.25);
-    const seatDepthX = sinT * (maxW * 0.28);
-    const backW = Math.max(maxW * 0.32, Math.abs(cosT) * maxW);
-    const frontFactor = Math.max(0, -cosT);
-
-    const drawBackrest = () => {
-      const bx = cx + backOffsetX - backW * 0.5;
-      const backGrad = ctx.createLinearGradient(bx, chairTop, bx + backW, chairTop + chairH);
-      backGrad.addColorStop(0, '#1c2630');
-      backGrad.addColorStop(0.55, '#121820');
-      backGrad.addColorStop(1, '#090d12');
-      ctx.fillStyle = backGrad;
-      ctx.strokeStyle = 'rgba(150,192,225,0.28)';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(bx, chairTop, backW, chairH * 0.84, 18);
-      else ctx.rect(bx, chairTop, backW, chairH * 0.84);
-      ctx.fill();
-      ctx.stroke();
-
-      if (sinT > 0.15) {
-        ctx.fillStyle = '#0d131a';
-        ctx.fillRect(bx + backW - 6, chairTop + 14, 10 * sinT, chairH * 0.72);
-      }
-    };
-
-    const drawSeatCushion = () => {
-      const seatW = Math.max(maxW * 0.62, Math.abs(cosT) * maxW * 0.94 + sinT * maxW * 0.52);
-      const seatX = cx + seatDepthX * 0.35 - seatW * 0.5;
-      ctx.fillStyle = '#151d26';
-      ctx.strokeStyle = 'rgba(140,180,210,0.22)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(seatX, seatY - 6, seatW, 26, 8);
-      else ctx.rect(seatX, seatY - 6, seatW, 26);
-      ctx.fill();
-      ctx.stroke();
-    };
-
-    const drawArmrests = () => {
-      ctx.fillStyle = '#18212b';
-      const armH = 15;
-      const armY = seatY - 26;
-      if (sinT > 0.45) {
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(cx - maxW * 0.24, armY, maxW * 0.54, armH, 6);
-        else ctx.rect(cx - maxW * 0.24, armY, maxW * 0.54, armH);
-        ctx.fill();
-        ctx.fillRect(cx + maxW * 0.20, armY + armH - 2, 10, 22);
-      } else {
-        const spread = maxW * 0.48 * Math.max(0.55, Math.abs(cosT));
-        ctx.fillRect(cx - spread - 12, armY, 18, 44);
-        ctx.fillRect(cx + spread - 4, armY, 18, 44);
-      }
-    };
-
-    // Adult male seated figure (broad shoulders, full torso, long legs, boots)
-    const drawSeatedFigure = () => {
-      const figX = cx + sinT * (maxW * 0.06);
-      const headR = Math.min(w * 0.082, 34);
-      const headY = chairTop + chairH * 0.28;
-      const sideAmt = Math.max(0, sinT);
-      const torsoW = Math.max(maxW * 0.42, maxW * 0.74 * Math.max(0.48, frontFactor));
-
-      // Adult Legs & Boots firmly on the floor
-      const kneeX = figX + sideAmt * (maxW * 0.36);
-      const kneeY = seatY + 14;
-      const legSpread = maxW * 0.20 * frontFactor;
-
-      ctx.strokeStyle = '#0a0e14';
-      ctx.lineWidth = Math.max(17, maxW * 0.12);
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-
-      if (frontFactor < 0.35) {
-        // Side profile seated legs
-        ctx.beginPath();
-        ctx.moveTo(figX - 6, seatY + 4);
-        ctx.lineTo(kneeX, kneeY);
-        ctx.lineTo(kneeX - 4, floorY - 8);
-        ctx.stroke();
-        ctx.fillStyle = '#06080c';
-        ctx.beginPath();
-        ctx.ellipse(kneeX + 7, floorY - 5, 18, 9, 0, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        // Front / three-quarter adult legs
-        for (const dir of [-1, 1]) {
-          const lx = figX + dir * legSpread + sideAmt * (maxW * 0.18);
-          ctx.beginPath();
-          ctx.moveTo(figX + dir * (legSpread * 0.6), seatY + 4);
-          ctx.lineTo(lx, kneeY + 4);
-          ctx.lineTo(lx + dir * 4, floorY - 8);
-          ctx.stroke();
-          ctx.fillStyle = '#06080c';
-          ctx.beginPath();
-          ctx.ellipse(lx + dir * 6, floorY - 5, 16, 9, 0, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      // Torso: Heavy Weathered Orange Tactical Jacket with "3" Emblem on Chest
-      const lit = Math.min(1, frontFactor * 1.15);
-      const baseJacket = lit > 0.15 ? '#b85422' : '#3d1c0c'; // Weathered orange
-      const darkJacket = lit > 0.15 ? '#7a3212' : '#221108';
-
-      ctx.fillStyle = darkJacket;
-      ctx.beginPath();
-      ctx.moveTo(figX - torsoW * 0.52, seatY + 2);
-      ctx.quadraticCurveTo(figX - torsoW * 0.54, headY + headR * 1.15, figX - headR * 0.56, headY + headR * 0.90);
-      ctx.lineTo(figX + headR * 0.56, headY + headR * 0.90);
-      ctx.quadraticCurveTo(figX + torsoW * 0.54, headY + headR * 1.15, figX + torsoW * 0.52, seatY + 2);
-      ctx.closePath();
-      ctx.fill();
-
-      // Orange coat shoulders and bulk
-      ctx.fillStyle = baseJacket;
-      ctx.beginPath();
-      ctx.moveTo(figX - torsoW * 0.46, seatY - 4);
-      ctx.quadraticCurveTo(figX - torsoW * 0.48, headY + headR * 1.18, figX - headR * 0.50, headY + headR * 0.95);
-      ctx.lineTo(figX + headR * 0.50, headY + headR * 0.95);
-      ctx.quadraticCurveTo(figX + torsoW * 0.48, headY + headR * 1.18, figX + torsoW * 0.46, seatY - 4);
-      ctx.closePath();
-      ctx.fill();
-
-      // Broad adult collar and jacket zipper lines
-      ctx.fillStyle = '#1c1816';
-      ctx.fillRect(figX - headR * 0.44, headY + headR * 0.86, headR * 0.88, headR * 0.42);
-
-      // Forearms on armrests
-      ctx.strokeStyle = baseJacket;
-      ctx.lineWidth = 15;
-      ctx.lineCap = 'round';
-      if (frontFactor < 0.35) {
-        ctx.beginPath();
-        ctx.moveTo(figX, headY + headR * 1.4);
-        ctx.lineTo(kneeX - 10, seatY - 8);
-        ctx.stroke();
-      } else {
-        ctx.beginPath();
-        ctx.moveTo(figX - torsoW * 0.36, headY + headR * 1.4);
-        ctx.lineTo(figX - maxW * 0.20, seatY - 6);
-        ctx.moveTo(figX + torsoW * 0.36, headY + headR * 1.4);
-        ctx.lineTo(figX + maxW * 0.20, seatY - 6);
-        ctx.stroke();
-      }
-
-      // Large Adult Hands resting on armrests
-      ctx.fillStyle = '#5c483c';
-      if (frontFactor >= 0.35) {
-        ctx.beginPath(); ctx.ellipse(figX - maxW * 0.20, seatY - 5, 10, 7, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(figX + maxW * 0.20, seatY - 5, 10, 7, 0, 0, Math.PI * 2); ctx.fill();
-      }
-
-      // THE PROMINENT NUMBER 3 ON THE ORANGE JACKET
-      if (frontFactor > 0.30) {
+      if (typeof drawPovArm === 'function') {
         ctx.save();
-        ctx.fillStyle = 'rgba(10,12,14,' + (0.85 * frontFactor).toFixed(2) + ')';
-        ctx.font = 'bold 22px "Arial Black", Impact, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('3', figX + torsoW * 0.20, headY + headR * 1.75);
+        ctx.globalAlpha = fadeIn * fadeOut;
+        const rStartX = w * 0.88;
+        const rStartY = h + 28;
+        const rEndX = w * 0.74 + (knobX - w * 0.74) * reach;
+        const rEndY = h * 0.86 + (knobY - h * 0.86) * reach;
+        drawPovArm(ctx, rStartX, rStartY, rEndX, rEndY, w * 0.15, w * 0.085, 13, true);
+
+        const lStartX = w * 0.12;
+        const lStartY = h + 30;
+        const lEndX = w * 0.24 + reach * (w * 0.06);
+        const lEndY = h * 0.90 - reach * (h * 0.14) - openAmt * 18;
+        drawPovArm(ctx, lStartX, lStartY, lEndX, lEndY, w * 0.14, w * 0.08, 12, false);
         ctx.restore();
       }
-
-      // Neck & Rugged Adult Head
-      ctx.fillStyle = '#182029';
-      ctx.fillRect(figX - headR * 0.28, headY + headR * 0.58, headR * 0.56, headR * 0.45);
-
-      ctx.fillStyle = '#1b232d';
-      ctx.beginPath();
-      ctx.ellipse(figX + sideAmt * 5, headY, headR * 0.74, headR * 0.94, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      if (sideAmt > 0.45 && frontFactor < 0.75) {
-        ctx.fillStyle = '#1b232d';
-        ctx.beginPath();
-        ctx.moveTo(figX + sideAmt * 5 + headR * 0.62, headY - 6);
-        ctx.lineTo(figX + sideAmt * 5 + headR * 0.96, headY + 4);
-        ctx.lineTo(figX + sideAmt * 5 + headR * 0.58, headY + 12);
-        ctx.closePath();
-        ctx.fill();
-      }
-
-      ctx.fillStyle = '#0a0e14';
-      ctx.beginPath();
-      ctx.arc(figX + sideAmt * 4, headY - headR * 0.14, headR * 0.78, Math.PI * 1.04, Math.PI * 1.96);
-      ctx.fill();
-
-      // Facial features & Moonlight illumination
-      if (frontFactor > 0.15) {
-        const fGrad = ctx.createLinearGradient(figX - headR * 0.8, headY - headR * 0.5, figX + headR * 0.25, headY + headR * 0.6);
-        fGrad.addColorStop(0, 'rgba(182,216,242,' + (0.50 * lit).toFixed(2) + ')');
-        fGrad.addColorStop(0.55, 'rgba(65,88,112,' + (0.16 * lit).toFixed(2) + ')');
-        fGrad.addColorStop(1, 'rgba(12,16,22,0)');
-        ctx.fillStyle = fGrad;
-        ctx.beginPath();
-        ctx.ellipse(figX + sideAmt * 5, headY, headR * 0.73, headR * 0.92, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = 'rgba(6,9,14,' + (0.72 * lit).toFixed(2) + ')';
-        ctx.fillRect(figX - headR * 0.44, headY - headR * 0.16, headR * 0.32, 5);
-        ctx.fillRect(figX + headR * 0.12, headY - headR * 0.16, headR * 0.32, 5);
-
-        if (lit > 0.45) {
-          const ea = (lit - 0.45) / 0.55;
-          ctx.fillStyle = 'rgba(205,232,250,' + (0.65 * ea).toFixed(2) + ')';
-          ctx.beginPath(); ctx.arc(figX - headR * 0.26, headY - headR * 0.06, 2.2, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(figX + headR * 0.28, headY - headR * 0.06, 2.2, 0, Math.PI * 2); ctx.fill();
-
-          ctx.strokeStyle = 'rgba(255,95,102,' + (0.75 * ea).toFixed(2) + ')';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(figX + headR * 0.55, headY - 2);
-          ctx.lineTo(figX + headR * 0.73, headY + 7);
-          ctx.stroke();
-        }
-      }
-    };
-
-    if (cosT > 0.35) {
-      drawSeatCushion();
-      drawArmrests();
-      drawBackrest();
-    } else {
-      drawBackrest();
-      drawSeatCushion();
-      drawSeatedFigure();
-      drawArmrests();
+      return;
     }
 
-    ctx.restore();
+    // Scene 2 (4.3s - 9.4s): Illustrated Moonlit Hallway Push-In
+    if (elapsed < 9.4) {
+      const t = (elapsed - 4.3) / 5.1;
+      const fadeIn = Math.min(1, (elapsed - 4.3) / 0.55);
+      const bobY = Math.sin((elapsed - 4.3) * 6.28) * 5.0 * (1 - t * 0.25);
+      const bobX = Math.cos((elapsed - 4.3) * 3.14) * 2.5;
+      const zoom = 1.02 + t * 0.44;
+      drawStingerFrameImg(ctx, stingerImgs.hallway, w, h, zoom, 0.50, 0.48, bobX, bobY, fadeIn, 0.52);
+      return;
+    }
+
+    // Scene 3 (9.4s - 13.5s): Pushing Into the Dark Room Toward the Chair Back
+    if (elapsed < 13.5) {
+      const t = (elapsed - 9.4) / 4.1;
+      const bobY = Math.sin((elapsed - 9.4) * 5.2) * 3.0 * (1 - t);
+      const zoom = 1.46 + t * 0.84;
+      drawStingerFrameImg(ctx, stingerImgs.hallway, w, h, zoom, 0.50, 0.48, 0, bobY, 1, 0.62 + t * 0.18);
+      return;
+    }
+
+    // Scene 4 (13.5s - 16.9s): Chair Creaks & Turns in the Shadows
+    if (elapsed < 16.9) {
+      const t = (elapsed - 13.5) / 3.4;
+      const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      if (ease < 0.65) {
+        const hallA = Math.max(0, 1 - ease / 0.65);
+        drawStingerFrameImg(ctx, stingerImgs.hallway, w, h, 2.30 + ease * 0.25, 0.50, 0.48, 0, 0, hallA, 0.82);
+      }
+      const revA = Math.max(0, (ease - 0.25) / 0.75);
+      if (revA > 0) {
+        drawStingerFrameImg(ctx, stingerImgs.reveal, w, h, 1.0 + ease * 0.04, 0.50, 0.48, 0, 0, revA, 0.72);
+      }
+      const shadowVeil = 0.82 - ease * 0.24;
+      ctx.fillStyle = 'rgba(2,4,8,' + shadowVeil.toFixed(3) + ')';
+      ctx.fillRect(0, 0, w, h);
+      return;
+    }
+
+    // Scene 5 (16.9s - 20.8s): Counterpart Reveal (#3 Orange Jacket)
+    const revT = (elapsed - 16.9) / 3.9;
+    const zoom = 1.04 + revT * 0.08;
+    const endFade = elapsed > 20.25 ? Math.max(0, 1 - (elapsed - 20.25) / 0.55) : 1;
+    drawStingerFrameImg(ctx, stingerImgs.reveal, w, h, zoom, 0.50, 0.48, 0, 0, endFade, 0.48);
+    if (elapsed < 17.45) {
+      const lift = 1 - (elapsed - 16.9) / 0.55;
+      ctx.fillStyle = 'rgba(2,4,8,' + (lift * 0.58).toFixed(3) + ')';
+      ctx.fillRect(0, 0, w, h);
+    }
   }
 
   S.renderBattlefield = renderBattlefield;

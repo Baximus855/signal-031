@@ -793,9 +793,7 @@
       if (!state.weaponsCold) {
         state.waveTimer -= d;
         if (state.waveTimer <= 0) {
-          state.waveTimer = isCommander
-            ? Math.max(30, 44 - state.waveNumber * 2)
-            : Math.max(40, 56 - state.waveNumber * 2);
+          state.waveTimer = isCommander ? Math.max(26, 38 - state.waveNumber * 2) : Math.max(35, 50 - state.waveNumber * 2);
           if (spawnAttackWave()) events.push({ type: 'sfx', kind: 'warn' });
         }
       }
