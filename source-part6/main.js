@@ -268,30 +268,41 @@
       if (!els.sideActions) return;
       const st = sim.state;
       const sel = getSelectionSummary();
+      const hasHq = st.buildings.some(b => b.team === 'player' && b.type === 'hq' && b.built && b.hp > 0);
       const hasBks = st.buildings.some(b => b.team === 'player' && b.type === 'barracks' && b.built && b.hp > 0);
       const hasFac = st.buildings.some(b => b.team === 'player' && b.type === 'factory' && b.built && b.hp > 0);
+      const needWorkCount = st.buildings.filter(b => b.team === 'player' && b.hp > 0 && (!b.built || b.hp < b.maxHp)).length;
       const bId = sel.building ? sel.building.id : 0;
       const bType = sel.building ? sel.building.type : '';
       const bBuilt = sel.building ? (sel.building.built ? 1 : 0) : 0;
+      const bDamaged = sel.building ? (sel.building.hp < sel.building.maxHp ? 1 : 0) : 0;
       const bQueue = sel.building ? sel.building.queue.length : 0;
       const credBucket = Math.floor(st.credits / 50);
-      const key = [sel.mode, bId, bType, bBuilt, bQueue, placement.type || '', credBucket, hasBks ? 1 : 0, hasFac ? 1 : 0, st.spireUnlocked ? 1 : 0].join('|');
+      const key = [sel.mode, bId, bType, bBuilt, bDamaged, bQueue, placement.type || '', credBucket, hasHq ? 1 : 0, hasBks ? 1 : 0, hasFac ? 1 : 0, needWorkCount, st.spireUnlocked ? 1 : 0].join('|');
       if (key === lastSideKey) return;
       lastSideKey = key;
 
       els.sideActions.innerHTML = '';
 
-      if (sel.mode === 'building' && sel.building.built && S.STRUCT_SPECS[sel.building.type].produces) {
+      if (sel.mode === 'building') {
         const b = sel.building;
-        const prod = S.STRUCT_SPECS[b.type].produces;
         addSideHead(S.STRUCT_SPECS[b.type].name.toUpperCase());
-        prod.forEach(ut => {
-          const uSpec = S.UNIT_SPECS[ut];
-          const inQ = b.queue.filter(x => x === ut).length;
-          addSideButton(
-            uSpec.name + (inQ ? ' [' + inQ + ']' : ''),
-            '$' + uSpec.cost,
-            {
+        if (!b.built || b.hp < b.maxHp) {
+          addSideButton(b.built ? 'REPAIR' : 'RESUME BUILD', 'SEND BUILDER', {
+            active: true,
+            onClick: () => {
+              const r = sim.dispatchBuilder(b.id);
+              audio.sfx(r.ok ? 'cmd' : 'warn');
+              lastSideKey = '';
+              updateHud();
+            }
+          });
+        }
+        if (b.built && S.STRUCT_SPECS[b.type].produces) {
+          S.STRUCT_SPECS[b.type].produces.forEach(ut => {
+            const uSpec = S.UNIT_SPECS[ut];
+            const inQ = b.queue.filter(x => x === ut).length;
+            addSideButton(uSpec.name + (inQ ? ' [' + inQ + ']' : ''), '$' + uSpec.cost, {
               disabled: st.credits < uSpec.cost || b.queue.length >= 5,
               onClick: () => {
                 const r = sim.queueUnit(b.id, ut);
@@ -299,35 +310,84 @@
                 lastSideKey = '';
                 updateHud();
               }
-            }
-          );
-        });
+            });
+          });
+        }
       }
 
       if (sel.mode === 'army') {
-        addSideHead('ORDERS');
+        addSideHead('ARMY ORDERS');
         addSideButton(st.spireUnlocked ? 'TO SPIRE' : 'ATTACK RELAY', st.spireUnlocked ? 'SECTOR 04' : 'PUSH NORTH', {
           cmd: true,
           onClick: () => {
             const target = st.spireUnlocked
               ? st.buildings.find(b => b.type === 'spire')
               : st.buildings.find(b => b.team === 'enemy' && b.type === 'relay' && b.hp > 0);
-            if (target) {
-              sim.issueOrder(target.x, target.y);
-              audio.sfx('cmd');
-            }
+            if (target) { sim.issueOrder(target.x, target.y); audio.sfx('cmd'); }
           }
         });
         addSideButton('DEFEND HQ', 'SOUTH RAMP', {
           cmd: true,
+          onClick: () => { sim.issueOrder(900, 1360); audio.sfx('cmd'); }
+        });
+      }
+
+      if (sel.mode === 'builder') {
+        addSideHead('BUILDER');
+        addSideButton('REPAIR / FINISH', needWorkCount > 0 ? (needWorkCount + ' SITES') : 'ALL FULL', {
+          cmd: true,
+          disabled: needWorkCount === 0,
           onClick: () => {
-            sim.issueOrder(900, 1360);
-            audio.sfx('cmd');
+            const r = sim.sendBuildersToRepair();
+            audio.sfx(r.ok ? 'cmd' : 'warn');
+            if (r.ok && r.target) centerCamOn(r.target.x, r.target.y);
+            lastSideKey = '';
+            updateHud();
           }
+        });
+        addSideHead('BUILD');
+        ['extractor', 'power', 'barracks', 'factory', 'turret', 'rocket'].forEach(bt => {
+          const sp = S.STRUCT_SPECS[bt];
+          addSideButton(sp.name, '$' + sp.cost, {
+            active: placement.type === bt,
+            disabled: st.credits < sp.cost,
+            onClick: () => {
+              audio.sfx('cmd');
+              if (placement.type === bt) exitPlacement();
+              else enterPlacement(bt);
+            }
+          });
         });
       }
 
       addSideHead('BASE');
+      if (sel.mode !== 'builder') {
+        addSideButton('BUILDERS', 'BUILD MENU', {
+          cmd: true,
+          onClick: () => {
+            exitPlacement();
+            const ids = sim.selectGroup(1);
+            if (ids.length) {
+              const ent = sim.findEntity(ids[0]);
+              if (ent) centerCamOn(ent.x, ent.y);
+            }
+            audio.sfx('cmd');
+            lastSideKey = '';
+            updateHud();
+          }
+        });
+      }
+      if (hasHq) {
+        addSideButton('CMD HQ', 'BUILDERS', {
+          cmd: true,
+          active: bType === 'hq',
+          onClick: () => {
+            exitPlacement();
+            const b = sim.selectByType('hq');
+            if (b) { centerCamOn(b.x, b.y); audio.sfx('cmd'); lastSideKey = ''; updateHud(); }
+          }
+        });
+      }
       if (hasBks) {
         addSideButton('BARRACKS', 'INFANTRY', {
           cmd: true,
@@ -335,7 +395,7 @@
           onClick: () => {
             exitPlacement();
             const b = sim.selectByType('barracks');
-            if (b) { centerCamOn(b.x, b.y); audio.sfx('cmd'); updateHud(); }
+            if (b) { centerCamOn(b.x, b.y); audio.sfx('cmd'); lastSideKey = ''; updateHud(); }
           }
         });
       }
@@ -346,25 +406,10 @@
           onClick: () => {
             exitPlacement();
             const b = sim.selectByType('factory');
-            if (b) { centerCamOn(b.x, b.y); audio.sfx('cmd'); updateHud(); }
+            if (b) { centerCamOn(b.x, b.y); audio.sfx('cmd'); lastSideKey = ''; updateHud(); }
           }
         });
       }
-
-      addSideHead('BUILD');
-      const buildOrder = ['extractor', 'power', 'barracks', 'factory', 'turret', 'rocket'];
-      buildOrder.forEach(bt => {
-        const sp = S.STRUCT_SPECS[bt];
-        addSideButton(sp.name, '$' + sp.cost, {
-          active: placement.type === bt,
-          disabled: st.credits < sp.cost,
-          onClick: () => {
-            audio.sfx('cmd');
-            if (placement.type === bt) exitPlacement();
-            else enterPlacement(bt);
-          }
-        });
-      });
     }
 
     function updateHud() {
@@ -388,22 +433,26 @@
       }
 
       const sel = getSelectionSummary();
+      if (els.grp1) els.grp1.classList.toggle('active', sel.mode === 'builder');
+      if (els.grp2) els.grp2.classList.toggle('active', sel.mode === 'army' && sel.units.some(u => u.group === 2));
+      if (els.grp3) els.grp3.classList.toggle('active', sel.mode === 'army' && sel.units.every(u => u.group === 3));
+
       if (els.selName && els.selDetail) {
         if (sel.mode === 'army') {
           els.selName.textContent = sel.units.length + ' COMBAT UNITS';
-          els.selDetail.textContent = 'Tap enemy/ground to attack-move · Drag to pan';
+          els.selDetail.textContent = 'Tap anywhere to move/attack · Drag to pan';
         } else if (sel.mode === 'builder') {
           els.selName.textContent = sel.units.length + ' BUILDER';
-          els.selDetail.textContent = 'Pick a building on right · Tap damaged structure to repair';
+          els.selDetail.textContent = 'Pick a building on right · Tap damaged site to repair';
         } else if (sel.mode === 'building') {
           const sp = S.STRUCT_SPECS[sel.building.type];
           els.selName.textContent = sp.name.toUpperCase();
           els.selDetail.textContent = sel.building.built
-            ? ('HP ' + Math.ceil(sel.building.hp) + '/' + sel.building.maxHp + (sp.produces ? ' · Tap map to set rally' : ''))
-            : ('BUILDING ' + Math.round(sel.building.progress * 100) + '%');
+            ? ('HP ' + Math.ceil(sel.building.hp) + '/' + sel.building.maxHp + (sp.produces ? ' · Tap map for RALLY · Tap 2·ARMY to move tanks' : ''))
+            : ('UNFINISHED ' + Math.round(sel.building.progress * 100) + '% · Tap RESUME BUILD');
         } else {
           els.selName.textContent = 'NO SELECTION';
-          els.selDetail.textContent = 'Tap unit/building or press (1) Builders / (2) Army / (3) Armor';
+          els.selDetail.textContent = 'Tap 1·BLD (Builders), 2·ARMY (All), or 3·HVY (Armor)';
         }
       }
 
@@ -755,7 +804,7 @@
         if (!ptrActive) return;
         const dx = e.clientX - ptrStartX;
         const dy = e.clientY - ptrStartY;
-        if (Math.hypot(dx, dy) > 10) ptrDragged = true;
+        if (Math.hypot(dx, dy) > 16) ptrDragged = true;
         if (ptrDragged) {
           cam.x = camStartX - dx / zoom;
           cam.y = camStartY - dy / zoom;
@@ -780,8 +829,8 @@
 
         const sel = getSelectionSummary();
         const tappedEnemy = !sim.state.weaponsCold && (
-          sim.state.units.some(u => u.team === 'enemy' && u.hp > 0 && Math.hypot(wx - u.x, wy - u.y) <= u.r + 24) ||
-          sim.state.buildings.some(b => b.team === 'enemy' && b.hp > 0 && b.type !== 'spire' && Math.hypot(wx - b.x, wy - b.y) <= b.r + 24)
+          sim.state.units.some(u => u.team === 'enemy' && u.hp > 0 && Math.hypot(wx - u.x, wy - u.y) <= u.r + 26) ||
+          sim.state.buildings.some(b => b.team === 'enemy' && b.hp > 0 && b.type !== 'spire' && Math.hypot(wx - b.x, wy - b.y) <= b.r + 26)
         );
         if (sel.mode === 'army' && tappedEnemy) {
           sim.issueOrder(wx, wy);
@@ -789,14 +838,36 @@
           return;
         }
 
-        const tappedWork = sim.state.buildings.some(b => b.team === 'player' && b.hp > 0 && (!b.built || b.hp < b.maxHp) && Math.hypot(wx - b.x, wy - b.y) <= b.r + 22);
+        const tappedWork = sim.state.buildings.some(b => b.team === 'player' && b.hp > 0 && (!b.built || b.hp < b.maxHp) && Math.hypot(wx - b.x, wy - b.y) <= b.r + 24);
         if (sel.mode === 'builder' && tappedWork) {
           sim.issueOrder(wx, wy);
           audio.sfx('cmd');
           return;
         }
 
-        const picked = sim.selectAt(wx, wy);
+        if (sel.mode === 'army' && sel.units.length > 1) {
+          const directBuilding = sim.state.buildings.find(b => b.team === 'player' && b.hp > 0 && Math.hypot(wx - b.x, wy - b.y) <= b.r + 4);
+          if (directBuilding) {
+            sim.state.selectedIds = [directBuilding.id];
+            audio.sfx('cmd');
+            lastSideKey = '';
+            updateHud();
+            return;
+          }
+          const directBuilder = sim.state.units.find(u => u.team === 'player' && u.isBuilder && u.hp > 0 && Math.hypot(wx - u.x, wy - u.y) <= u.r + 8);
+          if (directBuilder) {
+            sim.state.selectedIds = [directBuilder.id];
+            audio.sfx('cmd');
+            lastSideKey = '';
+            updateHud();
+            return;
+          }
+          const ordArmy = sim.issueOrder(wx, wy);
+          if (ordArmy.ok) audio.sfx('cmd');
+          return;
+        }
+
+        const picked = sim.selectAt(wx, wy, false);
         if (picked) {
           const nowMs = Date.now();
           if (picked.kind === 'unit' && lastTapId === picked.entity.id && (nowMs - lastTapTime) < 380) {
@@ -848,9 +919,6 @@
           const ent = sim.findEntity(ids[0]);
           if (ent) centerCamOn(ent.x, ent.y);
         }
-        [els.grp1, els.grp2, els.grp3].forEach((b, idx) => {
-          if (b) b.classList.toggle('active', idx + 1 === num);
-        });
         lastSideKey = '';
         updateHud();
       });

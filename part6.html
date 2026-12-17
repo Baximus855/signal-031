@@ -61,7 +61,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;height:100dvh;background:#0a
 .sideBtn:disabled{opacity:.42;cursor:not-allowed}
 
 .groupRow{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));background:#11171a;border-top:2px solid #2d3940;flex-shrink:0}
-.grpBtn{padding:7px 2px;border-radius:3px;border:1px solid #304538;background:#152019;color:#66ff7a;font-family:inherit;font-size:10px;font-weight:800;cursor:pointer}
+.grpBtn{padding:7px 2px;border-radius:3px;border:1px solid #304538;background:#152019;color:#66ff7a;font-family:inherit;font-size:8.5px;font-weight:800;cursor:pointer;white-space:nowrap}
 .grpBtn.active{background:#1f4a2a;border-color:#8cff9d;color:#fff}
 
 .overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(4,8,11,.92)}
@@ -164,9 +164,9 @@ h2{font-size:16px}
     </div>
     <div id="sideActions" class="sideScroll"></div>
     <div class="groupRow">
-      <button id="grp1" class="grpBtn" type="button">(1)</button>
-      <button id="grp2" class="grpBtn" type="button">(2)</button>
-      <button id="grp3" class="grpBtn" type="button">(3)</button>
+      <button id="grp1" class="grpBtn" type="button">1·BLD</button>
+      <button id="grp2" class="grpBtn" type="button">2·ARMY</button>
+      <button id="grp3" class="grpBtn" type="button">3·HVY</button>
     </div>
   </aside>
 </div>
@@ -750,42 +750,42 @@ h2{font-size:16px}
 
   const UNIT_SPECS = {
     builder: {
-      name: 'Builder', cost: 250, hp: 280, r: 15, speed: 118, buildTime: 5,
-      range: 125, dmg: 0, cd: 0.5, isBuilder: true, group: 1,
-      desc: 'Constructs buildings with a green beam and auto-repairs base.'
+      name: 'Builder', cost: 250, hp: 280, r: 15, speed: 124, buildTime: 5,
+      range: 130, dmg: 0, cd: 0.5, isBuilder: true, group: 1,
+      desc: 'Constructs buildings with a green beam and repairs damaged structures.'
     },
     rifle: {
-      name: 'Rifle Squad', cost: 120, hp: 145, r: 10, speed: 98, buildTime: 3.5,
+      name: 'Rifle Squad', cost: 120, hp: 145, r: 10, speed: 102, buildTime: 3.5,
       range: 175, dmg: 14, cd: 0.40, proj: 'bullet', projSpeed: 520, group: 2,
       desc: 'Fast frontline infantry. Effective in packs.'
     },
     rocket_inf: {
-      name: 'Rocket Trooper', cost: 220, hp: 170, r: 11, speed: 84, buildTime: 5,
+      name: 'Rocket Trooper', cost: 220, hp: 170, r: 11, speed: 88, buildTime: 5,
       range: 235, dmg: 44, splash: 22, cd: 1.25, proj: 'rocket', projSpeed: 340, group: 2,
       desc: 'Anti-armor infantry. Punches through tanks and turrets.'
     },
     heavy_inf: {
-      name: 'Heavy Gunner', cost: 320, hp: 290, r: 12, speed: 76, buildTime: 6.5,
+      name: 'Heavy Gunner', cost: 320, hp: 290, r: 12, speed: 80, buildTime: 6.5,
       range: 205, dmg: 26, cd: 0.38, proj: 'bullet', projSpeed: 540, group: 2,
       desc: 'Armored suppression trooper with rapid heavy cannon.'
     },
     buggy: {
-      name: 'Scout Buggy', cost: 240, hp: 260, r: 14, speed: 148, buildTime: 4.5,
+      name: 'Scout Buggy', cost: 240, hp: 260, r: 14, speed: 152, buildTime: 4.5,
       range: 195, dmg: 18, cd: 0.42, proj: 'bullet', projSpeed: 540, group: 2,
       desc: 'High-speed wheeled raider for flanking and interception.'
     },
     tank: {
-      name: 'Battle Tank', cost: 450, hp: 560, r: 18, speed: 92, buildTime: 7.5,
-      range: 250, dmg: 64, splash: 20, cd: 1.22, proj: 'shell', projSpeed: 430, group: 2,
+      name: 'Battle Tank', cost: 450, hp: 560, r: 18, speed: 98, buildTime: 7.5,
+      range: 250, dmg: 64, splash: 20, cd: 1.22, proj: 'shell', projSpeed: 430, group: 3,
       desc: 'Tracked main battle tank with rotating cannon turret.'
     },
     artillery: {
-      name: 'Siege Artillery', cost: 650, hp: 380, r: 19, speed: 68, buildTime: 10,
+      name: 'Siege Artillery', cost: 650, hp: 380, r: 19, speed: 74, buildTime: 10,
       range: 410, dmg: 110, splash: 62, cd: 2.35, proj: 'artillery', projSpeed: 310, group: 3,
       desc: 'Long-range siege cannon. Outranges turrets and levels bunkers.'
     },
     mammoth: {
-      name: 'Mammoth Tank', cost: 900, hp: 1180, r: 23, speed: 62, buildTime: 13,
+      name: 'Mammoth Tank', cost: 900, hp: 1180, r: 23, speed: 68, buildTime: 13,
       range: 275, dmg: 96, splash: 34, cd: 1.18, proj: 'shell', projSpeed: 440, group: 3,
       desc: 'Twin-cannon super-heavy war machine built to break bases.'
     }
@@ -825,12 +825,26 @@ h2{font-size:16px}
 
   function isPassable(x, y) {
     if (x < 32 || x > MAP_W - 32 || y < 32 || y > MAP_H - 32) return false;
-    // River horizontal band y: 835..915 except 3 bridges
     if (y > 835 && y < 915) {
       const onBridge = (x >= 320 && x <= 480) || (x >= 820 && x <= 980) || (x >= 1320 && x <= 1480);
       if (!onBridge) return false;
     }
     return true;
+  }
+
+  function sanitizeGroundTarget(x, y) {
+    let tx = clamp(x, 45, MAP_W - 45);
+    let ty = clamp(y, 45, MAP_H - 45);
+    if (ty > 830 && ty < 920 && !isPassable(tx, ty)) {
+      const bridges = [400, 900, 1400];
+      let best = bridges[0];
+      for (const b of bridges) {
+        if (Math.abs(tx - b) < Math.abs(tx - best)) best = b;
+      }
+      if (Math.abs(tx - best) < 110) tx = best;
+      else ty = ty < 875 ? 815 : 935;
+    }
+    return { x: tx, y: ty };
   }
 
   function createSim(mode) {
@@ -867,14 +881,14 @@ h2{font-size:16px}
       elapsed: 0,
       waveNumber: 0,
       waveTimer: isCommander ? 42 : 54,
-      lastComms: 'Establish Extractors on resource pools, build defenses, and crush all 3 Relay Bases.',
+      lastComms: 'Select a Builder (1·BLD) to construct Extractors, Barracks, War Factory, and Turrets.',
       lastCommsTone: 'normal'
     };
 
     function addBuilding(team, type, x, y, opts) {
       const spec = STRUCT_SPECS[type];
       const o = opts || {};
-      const hpScale = (team === 'enemy' && !isCommander) ? 0.8 : 1.0;
+      const hpScale = (team === 'enemy' && !isCommander) ? 0.85 : 1.0;
       const maxHp = Math.round(spec.hp * hpScale);
       const b = {
         id: nextId++,
@@ -893,7 +907,7 @@ h2{font-size:16px}
         queue: [],
         prodTimer: 0,
         rallyX: x,
-        rallyY: y + (team === 'player' ? -90 : 90),
+        rallyY: y + (team === 'player' ? -95 : 95),
         intercept: o.intercept || null,
         sector: o.sector || null,
         rawName: o.rawName || spec.name,
@@ -937,7 +951,9 @@ h2{font-size:16px}
         turretAngle: team === 'player' ? -Math.PI / 2 : Math.PI / 2,
         targetId: null,
         buildTargetId: null,
+        buildQueue: [],
         attackMove: !!o.attackMove,
+        forceMove: false,
         homeX: x,
         homeY: y,
         sector: o.sector || null,
@@ -949,12 +965,13 @@ h2{font-size:16px}
     }
 
     // --- PLAYER BASE (Southern Concrete Plateau) ---
-    const hq = addBuilding('player', 'hq', 900, 1585);
-    addUnit('player', 'builder', 820, 1525);
+    addBuilding('player', 'hq', 900, 1585);
+    const startBuilder = addUnit('player', 'builder', 820, 1525);
     addUnit('player', 'rifle', 860, 1445);
     addUnit('player', 'rifle', 940, 1445);
     addUnit('player', 'tank', 900, 1405);
-    state.selectedIds = [hq.id];
+    // Start with Builder selected so player can build immediately
+    state.selectedIds = [startBuilder.id];
 
     // --- ENEMY RELAY BASE ALPHA (West) ---
     addBuilding('enemy', 'relay', 320, 600, {
@@ -1036,9 +1053,64 @@ h2{font-size:16px}
              state.buildings.find(b => b.id === id && b.hp > 0) || null;
     }
 
+    function isBuilderBusy(bu) {
+      if (!bu || !bu.buildTargetId) return false;
+      const bt = state.buildings.find(b => b.id === bu.buildTargetId && b.team === 'player' && b.hp > 0);
+      return !!(bt && (!bt.built || bt.hp < bt.maxHp));
+    }
+
+    function assignBuilderToSite(building, preferSelected) {
+      const allBuilders = state.units.filter(u => u.team === 'player' && u.isBuilder && u.hp > 0);
+      if (!allBuilders.length) return { ok: false, reason: 'No Builder alive (train one at Command HQ)' };
+
+      const selBuilders = preferSelected
+        ? allBuilders.filter(u => state.selectedIds.includes(u.id))
+        : [];
+      const pool = selBuilders.length ? selBuilders : allBuilders;
+
+      // 1. Prefer an IDLE builder in the pool (never yank a busy builder off another site!)
+      const idle = pool
+        .filter(u => !isBuilderBusy(u))
+        .sort((a, c) => dist(a.x, a.y, building.x, building.y) - dist(c.x, c.y, building.x, building.y));
+      if (idle.length) {
+        const b = idle[0];
+        b.buildTargetId = building.id;
+        b.tx = building.x;
+        b.ty = building.y + building.r + 22;
+        b.forceMove = false;
+        b.attackMove = false;
+        return { ok: true, builder: b, queued: false };
+      }
+
+      // 2. If a selected builder was busy, check if ANY other builder on the map is idle
+      if (selBuilders.length) {
+        const anyIdle = allBuilders
+          .filter(u => !isBuilderBusy(u))
+          .sort((a, c) => dist(a.x, a.y, building.x, building.y) - dist(c.x, c.y, building.x, building.y));
+        if (anyIdle.length) {
+          const b = anyIdle[0];
+          b.buildTargetId = building.id;
+          b.tx = building.x;
+          b.ty = building.y + building.r + 22;
+          b.forceMove = false;
+          b.attackMove = false;
+          return { ok: true, builder: b, queued: false };
+        }
+      }
+
+      // 3. All builders are actively constructing: queue onto the nearest builder so it finishes first!
+      const nearest = pool.slice().sort((a, c) => dist(a.x, a.y, building.x, building.y) - dist(c.x, c.y, building.x, building.y))[0];
+      if (!nearest.buildQueue.includes(building.id) && nearest.buildTargetId !== building.id) {
+        nearest.buildQueue.push(building.id);
+      }
+      return { ok: true, builder: nearest, queued: true };
+    }
+
     function canPlaceBuilding(type, x, y) {
       const spec = STRUCT_SPECS[type];
       if (!spec) return { ok: false, reason: 'Invalid structure' };
+      const hasBuilder = state.units.some(u => u.team === 'player' && u.isBuilder && u.hp > 0);
+      if (!hasBuilder) return { ok: false, reason: 'Train a Builder at Command HQ' };
       if (state.credits < spec.cost) return { ok: false, reason: 'Need $' + spec.cost };
       if (x < 70 || x > MAP_W - 70 || y < 70 || y > MAP_H - 70) return { ok: false, reason: 'Out of bounds' };
       if (y > 815 && y < 935) return { ok: false, reason: 'Cannot build in river' };
@@ -1057,9 +1129,8 @@ h2{font-size:16px}
         snapY = bestPool.y;
       }
 
-      // Must be within 540px of an owned building or builder
-      const nearOwned = state.buildings.some(b => b.team === 'player' && b.hp > 0 && dist(snapX, snapY, b.x, b.y) <= 560) ||
-                        state.units.some(u => u.team === 'player' && u.isBuilder && u.hp > 0 && dist(snapX, snapY, u.x, u.y) <= 360);
+      const nearOwned = state.buildings.some(b => b.team === 'player' && b.hp > 0 && dist(snapX, snapY, b.x, b.y) <= 580) ||
+                        state.units.some(u => u.team === 'player' && u.isBuilder && u.hp > 0 && dist(snapX, snapY, u.x, u.y) <= 420);
       if (!nearOwned) return { ok: false, reason: 'Too far from base or Builder' };
 
       for (const b of state.buildings) {
@@ -1077,24 +1148,54 @@ h2{font-size:16px}
       const spec = STRUCT_SPECS[type];
       state.credits -= spec.cost;
       const b = addBuilding('player', type, check.x, check.y, { underConstruction: true });
-
-      // Assign selected builders (or nearest builder) to construct it
-      let builders = state.units.filter(u => u.team === 'player' && u.isBuilder && u.hp > 0 && state.selectedIds.includes(u.id));
-      if (!builders.length) {
-        const allB = state.units.filter(u => u.team === 'player' && u.isBuilder && u.hp > 0)
-          .sort((a, c) => dist(a.x, a.y, b.x, b.y) - dist(c.x, c.y, b.x, b.y));
-        if (allB.length) builders = [allB[0]];
-      }
-      builders.forEach(bu => {
-        bu.buildTargetId = b.id;
-        bu.tx = b.x;
-        bu.ty = b.y + b.r + 22;
-        bu.attackMove = false;
-      });
+      const disp = assignBuilderToSite(b, true);
       state.markers.push({ x: b.x, y: b.y, color: '#66ff7a', ttl: 0.9, maxTtl: 0.9 });
-      state.lastComms = 'CONSTRUCTION STARTED: ' + spec.name.toUpperCase();
+      state.lastComms = disp.queued
+        ? ('QUEUED BUILD: ' + spec.name.toUpperCase() + ' (BUILDER WILL MOVE AFTER CURRENT JOB)')
+        : ('CONSTRUCTION STARTED: ' + spec.name.toUpperCase());
       state.lastCommsTone = 'normal';
-      return { ok: true, building: b };
+      return { ok: true, building: b, queued: !!disp.queued };
+    }
+
+    function dispatchBuilder(buildingId) {
+      const b = state.buildings.find(x => x.id === buildingId && x.team === 'player' && x.hp > 0);
+      if (!b) return { ok: false, reason: 'Structure not found' };
+      if (b.built && b.hp >= b.maxHp) return { ok: false, reason: 'Already at full HP' };
+      const disp = assignBuilderToSite(b, false);
+      if (!disp.ok) return disp;
+      state.markers.push({ x: b.x, y: b.y, color: '#66ff7a', ttl: 0.9, maxTtl: 0.9 });
+      const label = b.built ? 'REPAIRING ' : 'RESUMING ';
+      state.lastComms = disp.queued
+        ? ('QUEUED ' + label + STRUCT_SPECS[b.type].name.toUpperCase())
+        : ('BUILDER DISPATCHED: ' + label + STRUCT_SPECS[b.type].name.toUpperCase());
+      state.lastCommsTone = 'normal';
+      return disp;
+    }
+
+    function sendBuildersToRepair() {
+      const needWork = state.buildings
+        .filter(b => b.team === 'player' && b.hp > 0 && (!b.built || b.hp < b.maxHp));
+      if (!needWork.length) {
+        state.lastComms = 'ALL FRIENDLY STRUCTURES COMPLETE AND AT FULL HP';
+        state.lastCommsTone = 'normal';
+        return { ok: false };
+      }
+      // Prioritize unfinished structures first, then lowest HP
+      needWork.sort((a, c) => (a.built ? 1 : 0) - (c.built ? 1 : 0) || (a.hp / a.maxHp) - (c.hp / c.maxHp));
+      const builders = state.units.filter(u => u.team === 'player' && u.isBuilder && u.hp > 0 && state.selectedIds.includes(u.id));
+      const list = builders.length ? builders : state.units.filter(u => u.team === 'player' && u.isBuilder && u.hp > 0);
+      if (!list.length) return { ok: false };
+      list.forEach((bu, idx) => {
+        const tgt = needWork[idx % needWork.length];
+        bu.buildTargetId = tgt.id;
+        bu.tx = tgt.x;
+        bu.ty = tgt.y + tgt.r + 22;
+        bu.forceMove = false;
+      });
+      state.markers.push({ x: needWork[0].x, y: needWork[0].y, color: '#66ff7a', ttl: 0.9, maxTtl: 0.9 });
+      state.lastComms = 'BUILDERS SENT TO FINISH / REPAIR STRUCTURES';
+      state.lastCommsTone = 'normal';
+      return { ok: true, target: needWork[0] };
     }
 
     function queueUnit(buildingId, unitType) {
@@ -1145,14 +1246,15 @@ h2{font-size:16px}
       return null;
     }
 
-    function selectAt(wx, wy) {
-      // Try player unit first
+    function selectAt(wx, wy, strict) {
+      const uPad = strict ? 8 : 14;
+      const bPad = strict ? 4 : 12;
       let best = null;
-      let bestD = 34;
+      let bestD = strict ? 22 : 34;
       for (const u of state.units) {
         if (u.team !== 'player' || u.hp <= 0) continue;
         const d = dist(wx, wy, u.x, u.y);
-        if (d < Math.max(bestD, u.r + 14)) { bestD = d; best = u; }
+        if (d < Math.max(bestD, u.r + uPad)) { bestD = d; best = u; }
       }
       if (best) {
         state.selectedIds = [best.id];
@@ -1160,7 +1262,7 @@ h2{font-size:16px}
       }
       for (const b of state.buildings) {
         if (b.team !== 'player' || b.hp <= 0) continue;
-        if (dist(wx, wy, b.x, b.y) <= b.r + 14) {
+        if (dist(wx, wy, b.x, b.y) <= b.r + bPad) {
           state.selectedIds = [b.id];
           return { kind: 'building', entity: b };
         }
@@ -1171,11 +1273,11 @@ h2{font-size:16px}
     function issueOrder(wx, wy) {
       const selUnits = state.units.filter(u => u.team === 'player' && u.hp > 0 && state.selectedIds.includes(u.id));
       if (!selUnits.length) {
-        // If a production building is selected, set rally point
         const selB = state.buildings.find(b => b.team === 'player' && b.hp > 0 && state.selectedIds.includes(b.id) && STRUCT_SPECS[b.type].produces);
         if (selB) {
-          selB.rallyX = clamp(wx, 50, MAP_W - 50);
-          selB.rallyY = clamp(wy, 50, MAP_H - 50);
+          const safe = sanitizeGroundTarget(wx, wy);
+          selB.rallyX = safe.x;
+          selB.rallyY = safe.y;
           state.markers.push({ x: selB.rallyX, y: selB.rallyY, color: '#69c8ff', ttl: 0.7, maxTtl: 0.7 });
           return { ok: true, kind: 'rally' };
         }
@@ -1183,7 +1285,7 @@ h2{font-size:16px}
       }
 
       // Check if tapped an unfinished or damaged friendly building with a builder selected
-      const tappedFriendlyB = state.buildings.find(b => b.team === 'player' && b.hp > 0 && (!b.built || b.hp < b.maxHp) && dist(wx, wy, b.x, b.y) <= b.r + 22);
+      const tappedFriendlyB = state.buildings.find(b => b.team === 'player' && b.hp > 0 && (!b.built || b.hp < b.maxHp) && dist(wx, wy, b.x, b.y) <= b.r + 24);
       if (tappedFriendlyB && selUnits.some(u => u.isBuilder)) {
         selUnits.forEach(u => {
           if (u.isBuilder) {
@@ -1191,6 +1293,7 @@ h2{font-size:16px}
             u.tx = tappedFriendlyB.x;
             u.ty = tappedFriendlyB.y + tappedFriendlyB.r + 22;
             u.targetId = null;
+            u.forceMove = false;
           }
         });
         state.markers.push({ x: tappedFriendlyB.x, y: tappedFriendlyB.y, color: '#66ff7a', ttl: 0.7, maxTtl: 0.7 });
@@ -1201,30 +1304,33 @@ h2{font-size:16px}
       let targetEnemy = null;
       if (!state.weaponsCold) {
         for (const e of state.units) {
-          if (e.team === 'enemy' && e.hp > 0 && dist(wx, wy, e.x, e.y) <= e.r + 24) { targetEnemy = e; break; }
+          if (e.team === 'enemy' && e.hp > 0 && dist(wx, wy, e.x, e.y) <= e.r + 26) { targetEnemy = e; break; }
         }
         if (!targetEnemy) {
           for (const b of state.buildings) {
-            if (b.team === 'enemy' && b.hp > 0 && b.type !== 'spire' && dist(wx, wy, b.x, b.y) <= b.r + 24) { targetEnemy = b; break; }
+            if (b.team === 'enemy' && b.hp > 0 && b.type !== 'spire' && dist(wx, wy, b.x, b.y) <= b.r + 26) { targetEnemy = b; break; }
           }
         }
       }
 
-      const tx = clamp(wx, 45, MAP_W - 45);
-      const ty = clamp(wy, 45, MAP_H - 45);
+      const safe = sanitizeGroundTarget(wx, wy);
       const cols = Math.ceil(Math.sqrt(selUnits.length));
       selUnits.forEach((u, idx) => {
         const row = Math.floor(idx / cols);
         const col = idx % cols;
         const ox = (col - (cols - 1) * 0.5) * 34;
         const oy = (row - Math.floor((selUnits.length - 1) / cols) * 0.5) * 34;
-        u.tx = clamp(tx + ox, 45, MAP_W - 45);
-        u.ty = clamp(ty + oy, 45, MAP_H - 45);
+        const slot = sanitizeGroundTarget(safe.x + ox, safe.y + oy);
+        u.tx = slot.x;
+        u.ty = slot.y;
         u.buildTargetId = null;
+        u.buildQueue = [];
         u.targetId = targetEnemy ? targetEnemy.id : null;
         u.attackMove = true;
+        // Direct ground tap ALWAYS moves units immediately (never frozen mid-fight!)
+        u.forceMove = !targetEnemy;
       });
-      state.markers.push({ x: tx, y: ty, color: targetEnemy ? '#ff5e63' : '#66ff7a', ttl: 0.75, maxTtl: 0.75 });
+      state.markers.push({ x: safe.x, y: safe.y, color: targetEnemy ? '#ff5e63' : '#66ff7a', ttl: 0.75, maxTtl: 0.75 });
       return { ok: true, kind: targetEnemy ? 'attack' : 'move' };
     }
 
@@ -1327,26 +1433,28 @@ h2{font-size:16px}
       else events.push({ type: 'sfx', kind: 'gun' });
     }
 
-    function moveWithBridges(u, dx, dy, stepDist) {
-      // Guide units over nearest river bridge if crossing y=875
+    function moveWithBridges(u, stepDist) {
       let goalX = u.tx;
       let goalY = u.ty;
-      const crossingRiver = (u.y > 915 && u.ty < 835) || (u.y < 835 && u.ty > 915);
+      const crossingRiver = (u.y >= 910 && u.ty <= 840) || (u.y <= 840 && u.ty >= 910);
       if (crossingRiver) {
         const bridges = [400, 900, 1400];
         let bestBx = bridges[0];
-        let bestBd = Math.abs(u.x - bestBx);
+        let bestScore = Math.abs(u.x - bestBx) + Math.abs(u.tx - bestBx) * 0.5;
         for (const bx of bridges) {
-          const bd = Math.abs(u.x - bx);
-          if (bd < bestBd) { bestBd = bd; bestBx = bx; }
+          const sc = Math.abs(u.x - bx) + Math.abs(u.tx - bx) * 0.5;
+          if (sc < bestScore) { bestScore = sc; bestBx = bx; }
         }
-        if (Math.abs(u.x - bestBx) > 55) {
+        if (Math.abs(u.x - bestBx) > 58) {
           goalX = bestBx;
-          goalY = u.y > 875 ? 935 : 815;
+          goalY = u.y > 875 ? 932 : 818;
+        } else {
+          goalX = bestBx;
+          goalY = u.y > 875 ? 810 : 940;
         }
       }
       const d = dist(u.x, u.y, goalX, goalY);
-      if (d <= 3) return;
+      if (d <= 4) return;
       const nx = u.x + ((goalX - u.x) / d) * Math.min(d, stepDist);
       const ny = u.y + ((goalY - u.y) / d) * Math.min(d, stepDist);
       u.angle = Math.atan2(goalY - u.y, goalX - u.x);
@@ -1370,10 +1478,8 @@ h2{font-size:16px}
       state.credits += state.incomePerSec * d;
       const powerMult = state.lowPower ? 0.55 : 1.0;
 
-      // Clear per-frame construction beams
       state.beams.length = 0;
 
-      // Update transient VFX
       for (let i = state.explosions.length - 1; i >= 0; i--) {
         state.explosions[i].ttl -= d;
         if (state.explosions[i].ttl <= 0) state.explosions.splice(i, 1);
@@ -1383,11 +1489,12 @@ h2{font-size:16px}
         if (state.markers[i].ttl <= 0) state.markers.splice(i, 1);
       }
 
-      // Enemy Attack Waves
       if (!state.weaponsCold) {
         state.waveTimer -= d;
         if (state.waveTimer <= 0) {
-          state.waveTimer = isCommander ? Math.max(30, 44 - state.waveNumber * 2) : Math.max(40, 56 - state.waveNumber * 2);
+          state.waveTimer = isCommander
+            ? Math.max(30, 44 - state.waveNumber * 2)
+            : Math.max(40, 56 - state.waveNumber * 2);
           if (spawnAttackWave()) events.push({ type: 'sfx', kind: 'warn' });
         }
       }
@@ -1410,7 +1517,6 @@ h2{font-size:16px}
           }
         }
 
-        // Turret combat
         const spec = STRUCT_SPECS[b.type];
         if (b.built && spec && spec.range && !state.weaponsCold) {
           const isEnemyT = b.team === 'enemy';
@@ -1435,31 +1541,53 @@ h2{font-size:16px}
         }
       }
 
-      // Units: builder beams, movement, separation, and active combat
+      // Units: builder queues/beams, direct movement, and combat
       for (const u of state.units) {
         if (u.hp <= 0) continue;
         if (u.cd > 0) u.cd = Math.max(0, u.cd - d);
 
-        // Builder logic (construct & auto-repair)
         if (u.isBuilder && u.team === 'player') {
-          let bTarget = u.buildTargetId ? state.buildings.find(b => b.id === u.buildTargetId && b.team === 'player' && b.hp > 0) : null;
+          if (u.forceMove) {
+            moveWithBridges(u, u.speed * d);
+            if (dist(u.x, u.y, u.tx, u.ty) <= 28) u.forceMove = false;
+            continue;
+          }
+
+          let bTarget = u.buildTargetId
+            ? state.buildings.find(b => b.id === u.buildTargetId && b.team === 'player' && b.hp > 0)
+            : null;
           if (bTarget && bTarget.built && bTarget.hp >= bTarget.maxHp) {
             u.buildTargetId = null;
             bTarget = null;
           }
+
+          // Pop next queued building if current build finished
+          while (!bTarget && u.buildQueue.length > 0) {
+            const nextBid = u.buildQueue.shift();
+            const cand = state.buildings.find(b => b.id === nextBid && b.team === 'player' && b.hp > 0 && (!b.built || b.hp < b.maxHp));
+            if (cand) {
+              u.buildTargetId = cand.id;
+              bTarget = cand;
+            }
+          }
+
+          // Idle builder auto-assists nearest unfinished building anywhere or damaged building within 900px
           if (!bTarget) {
-            // Auto-find nearby unfinished or damaged friendly building
             let near = null;
-            let nearD = 260;
+            let nearScore = Infinity;
             for (const b of state.buildings) {
               if (b.team !== 'player' || b.hp <= 0) continue;
-              if (!b.built || b.hp < b.maxHp) {
+              if (!b.built) {
                 const dd = dist(u.x, u.y, b.x, b.y);
-                if (dd < nearD) { nearD = dd; near = b; }
+                if (dd < nearScore) { nearScore = dd; near = b; }
+              } else if (b.hp < b.maxHp) {
+                const dd = dist(u.x, u.y, b.x, b.y);
+                if (dd <= 900 && dd + 1200 < nearScore) { nearScore = dd + 1200; near = b; }
               }
             }
             if (near) bTarget = near;
           }
+
           if (bTarget) {
             const dd = dist(u.x, u.y, bTarget.x, bTarget.y);
             if (dd <= u.range + bTarget.r) {
@@ -1476,7 +1604,7 @@ h2{font-size:16px}
                   events.push({ type: 'sfx', kind: 'build' });
                 }
               } else if (bTarget.hp < bTarget.maxHp) {
-                bTarget.hp = Math.min(bTarget.maxHp, bTarget.hp + 45 * d);
+                bTarget.hp = Math.min(bTarget.maxHp, bTarget.hp + 55 * d);
               }
               continue;
             } else {
@@ -1484,7 +1612,7 @@ h2{font-size:16px}
               u.ty = bTarget.y + bTarget.r + 18;
             }
           }
-          moveWithBridges(u, u.tx - u.x, u.ty - u.y, u.speed * d);
+          moveWithBridges(u, u.speed * d);
           continue;
         }
 
@@ -1531,16 +1659,24 @@ h2{font-size:16px}
             }, events);
             u.cd = u.fireRate;
           }
-        } else if (target && (u.targetId || u.team === 'enemy')) {
-          u.tx = target.x;
-          u.ty = target.y;
-          moveWithBridges(u, u.tx - u.x, u.ty - u.y, u.speed * d);
-        } else {
-          moveWithBridges(u, u.tx - u.x, u.ty - u.y, u.speed * d);
+        }
+
+        // Explicit player move orders ALWAYS keep moving (fire-on-the-move, never stall!)
+        if (u.forceMove) {
+          moveWithBridges(u, u.speed * d);
+          if (dist(u.x, u.y, u.tx, u.ty) <= 36) {
+            u.forceMove = false;
+          }
+        } else if (!inRange) {
+          if (target && (u.targetId || u.team === 'enemy')) {
+            u.tx = target.x;
+            u.ty = target.y;
+          }
+          moveWithBridges(u, u.speed * d);
         }
       }
 
-      // Soft unit separation to prevent stacking
+      // Soft unit separation
       for (let i = 0; i < state.units.length; i++) {
         const a = state.units[i];
         if (a.hp <= 0) continue;
@@ -1561,7 +1697,7 @@ h2{font-size:16px}
         }
       }
 
-      // Unit-to-building collision so tanks never stack on solid structures
+      // Unit-to-building solid collision
       for (const u of state.units) {
         if (u.hp <= 0) continue;
         for (const b of state.buildings) {
@@ -1628,12 +1764,10 @@ h2{font-size:16px}
         }
       }
 
-      // Prune dead entities
       state.units = state.units.filter(u => u.hp > 0);
       state.buildings = state.buildings.filter(b => b.hp > 0);
       state.selectedIds = state.selectedIds.filter(id => !!findEntity(id));
 
-      // Anchor Spire arrival check (once all 3 Relays are destroyed)
       if (state.spireUnlocked && !state.spireReached) {
         const spire = state.buildings.find(b => b.type === 'spire');
         if (spire) {
@@ -1655,6 +1789,8 @@ h2{font-size:16px}
       UNIT_SPECS,
       canPlaceBuilding,
       placeBuilding,
+      dispatchBuilder,
+      sendBuildersToRepair,
       queueUnit,
       selectGroup,
       selectByType,
@@ -1679,7 +1815,6 @@ h2{font-size:16px}
   function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
     ctx.clearRect(0, 0, w, h);
 
-    // Base grass terrain
     ctx.fillStyle = st.endingPhase === 'remain' ? '#1c1213' : '#314228';
     ctx.fillRect(0, 0, w, h);
 
@@ -1700,7 +1835,7 @@ h2{font-size:16px}
       }
     }
 
-    // Dirt roads connecting plateau bridges & enemy bases
+    // Dirt roads
     ctx.strokeStyle = '#6f6549';
     ctx.lineWidth = 44;
     ctx.lineCap = 'round';
@@ -1712,7 +1847,7 @@ h2{font-size:16px}
     ctx.moveTo(900, 385); ctx.lineTo(900, 145);
     ctx.stroke();
 
-    // Southern Concrete Plateau with beveled rock cliff
+    // Southern Concrete Plateau
     ctx.fillStyle = '#5c4e3c';
     ctx.fillRect(500, 1320, 800, 445);
     ctx.fillStyle = '#7e7667';
@@ -1758,7 +1893,7 @@ h2{font-size:16px}
       ctx.stroke();
     }
 
-    // Three Steel Bridges over River
+    // Three Steel Bridges
     const bridges = [400, 900, 1400];
     for (const bx of bridges) {
       ctx.fillStyle = '#53585b';
@@ -1818,6 +1953,27 @@ h2{font-size:16px}
         : (b.type === 'spire'
           ? '#202b33'
           : (coldEnemy ? '#283640' : '#571a1a'));
+
+      // Draw visible rally line when a player production building is selected
+      if (isPlayer && isSelected && b.built && S.STRUCT_SPECS[b.type] && S.STRUCT_SPECS[b.type].produces) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(105,200,255,0.75)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.moveTo(b.x, b.y);
+        ctx.lineTo(b.rallyX, b.rallyY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#69c8ff';
+        ctx.beginPath();
+        ctx.arc(b.rallyX, b.rallyY, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = 'bold 10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('RALLY', b.rallyX, b.rallyY - 10);
+        ctx.restore();
+      }
 
       ctx.fillStyle = 'rgba(0,0,0,0.42)';
       ctx.fillRect(b.x - b.r + 5, b.y - b.r + 6, b.r * 2, b.r * 2);
@@ -1891,6 +2047,13 @@ h2{font-size:16px}
       ctx.fillRect(b.x - b.r, b.y - b.r - 9, b.r * 2, 5);
       ctx.fillStyle = b.built ? (isPlayer ? '#66ff7a' : (coldEnemy ? '#86b2ca' : '#ff5e63')) : '#59d6ff';
       ctx.fillRect(b.x - b.r, b.y - b.r - 9, b.r * 2 * Math.max(0, Math.min(1, pct)), 5);
+
+      if (isPlayer && !b.built) {
+        ctx.font = 'bold 10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#7ce0ff';
+        ctx.fillText(Math.round(b.progress * 100) + '%', b.x, b.y + b.r + 14);
+      }
 
       if (isPlayer && b.queue.length > 0) {
         ctx.fillStyle = '#091418';
@@ -1991,7 +2154,6 @@ h2{font-size:16px}
         ctx.fillRect(u.x - u.r, u.y - u.r - 8, bw * Math.max(0, u.hp / u.maxHp), 4);
       }
 
-      // Enemy callsigns: sterile code -> real human resistance designations after Intercept 01
       if (!isPlayer) {
         const tag = st.weaponsCold
           ? 'WEAPONS COLD'
@@ -2090,7 +2252,6 @@ h2{font-size:16px}
     ctx.strokeRect(cam.x * sx, cam.y * sy, viewW * sx, viewH * sy);
   }
 
-  // Helper for realistic tapered POV arm + hand
   function drawPovArm(ctx, startX, startY, endX, endY, baseW, wristW, handR, isRight) {
     const ang = Math.atan2(endY - startY, endX - startX);
     const len = Math.hypot(endX - startX, endY - startY);
@@ -2098,7 +2259,6 @@ h2{font-size:16px}
     ctx.translate(startX, startY);
     ctx.rotate(ang);
 
-    // Jacket sleeve tapered from shoulder toward wrist
     const sleeveGrad = ctx.createLinearGradient(0, -baseW * 0.5, 0, baseW * 0.5);
     sleeveGrad.addColorStop(0, '#1e252c');
     sleeveGrad.addColorStop(0.5, '#13181e');
@@ -2112,7 +2272,6 @@ h2{font-size:16px}
     ctx.closePath();
     ctx.fill();
 
-    // Subtle cuff seam
     ctx.strokeStyle = '#2d3740';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -2120,12 +2279,10 @@ h2{font-size:16px}
     ctx.lineTo(len - handR * 1.25, wristW * 0.48);
     ctx.stroke();
 
-    // Hand + fingers silhouette (subtle muted night skin tone)
     ctx.fillStyle = '#6f5a4d';
     ctx.beginPath();
     ctx.ellipse(len - handR * 0.2, 0, handR * 1.05, handR * 0.72, 0, 0, Math.PI * 2);
     ctx.fill();
-    // Thumb tuck on inner edge
     ctx.fillStyle = '#5a473c';
     ctx.beginPath();
     ctx.ellipse(len - handR * 0.55, isRight ? -handR * 0.52 : handR * 0.52, handR * 0.55, handR * 0.28, isRight ? -0.4 : 0.4, 0, Math.PI * 2);
@@ -2134,13 +2291,41 @@ h2{font-size:16px}
     ctx.restore();
   }
 
-  // 20-Second First-Person House Entry -> "Sarah?" -> Solid Swivel Chair -> Cliffhanger Cinematic
+  // Helper: draw perspective quad on hallway left/right wall
+  function drawWallQuad(ctx, wallNearX, wallFarX, yTopNear, yTopFar, yBotNear, yBotFar, u0, u1, vTop, vBot, fill, stroke) {
+    const x0 = wallNearX + (wallFarX - wallNearX) * u0;
+    const x1 = wallNearX + (wallFarX - wallNearX) * u1;
+    const yt0 = (yTopNear + (yTopFar - yTopNear) * u0);
+    const yb0 = (yBotNear + (yBotFar - yBotNear) * u0);
+    const yt1 = (yTopNear + (yTopFar - yTopNear) * u1);
+    const yb1 = (yBotNear + (yBotFar - yBotNear) * u1);
+    const p0y = yt0 + (yb0 - yt0) * vTop;
+    const p3y = yt0 + (yb0 - yt0) * vBot;
+    const p1y = yt1 + (yb1 - yt1) * vTop;
+    const p2y = yt1 + (yb1 - yt1) * vBot;
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.moveTo(x0, p0y);
+    ctx.lineTo(x1, p1y);
+    ctx.lineTo(x1, p2y);
+    ctx.lineTo(x0, p3y);
+    ctx.closePath();
+    ctx.fill();
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    return { x0, x1, p0y, p1y, p2y, p3y };
+  }
+
+  // 20-Second First-Person House Entry -> Hallway (Paintings & Window) -> Solid Swivel Chair with Full Body & Legs
   function renderStinger(ctx, w, h, elapsed) {
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = '#020305';
     ctx.fillRect(0, 0, w, h);
 
-    if (elapsed >= 20.8) return; // Clean cut to black
+    if (elapsed >= 20.8) return;
 
     const cx = w * 0.5;
     const cy = h * 0.49;
@@ -2158,7 +2343,6 @@ h2{font-size:16px}
       ctx.scale(stepFwd, stepFwd);
       ctx.translate(-cx, -cy);
 
-      // Night porch wall + subtle porch moonlight gradient
       const porchG = ctx.createRadialGradient(cx, h * 0.12, 10, cx, h * 0.45, Math.max(w, h) * 0.75);
       porchG.addColorStop(0, '#141a24');
       porchG.addColorStop(1, '#07090d');
@@ -2170,7 +2354,6 @@ h2{font-size:16px}
       const dx = cx - dw * 0.5;
       const dy = h * 0.13;
 
-      // Dark house interior revealed as door swings inward on left hinge
       ctx.fillStyle = '#030507';
       ctx.fillRect(dx, dy, dw, dh);
       const hallGrad = ctx.createLinearGradient(dx + dw * 0.3, dy + dh * 0.2, dx + dw, dy + dh);
@@ -2179,7 +2362,6 @@ h2{font-size:16px}
       ctx.fillStyle = hallGrad;
       ctx.fillRect(dx, dy, dw, dh);
 
-      // Door leaf swinging inward (hinged left, right edge recedes into perspective)
       const leafW = dw * (1 - openAmt * 0.78);
       const topDrop = openAmt * 18;
       const botRise = openAmt * 22;
@@ -2195,7 +2377,6 @@ h2{font-size:16px}
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      // Door inset panels
       if (leafW > 36) {
         ctx.strokeStyle = '#160f0b';
         ctx.lineWidth = 2;
@@ -2203,31 +2384,25 @@ h2{font-size:16px}
         ctx.strokeRect(dx + leafW * 0.15, dy + dh * 0.53, leafW * 0.68, dh * 0.34 - botRise * 0.3);
       }
 
-      // Brass lever handle on right side of door leaf
       const knobX = dx + leafW - Math.min(20, leafW * 0.15);
       const knobY = dy + dh * 0.55;
       ctx.fillStyle = '#b9964f';
       ctx.fillRect(knobX - 10, knobY - 3, 14, 6);
       ctx.beginPath(); ctx.arc(knobX + 3, knobY, 4.5, 0, Math.PI * 2); ctx.fill();
 
-      // Door casing trim
       ctx.strokeStyle = '#1b222c';
       ctx.lineWidth = 9;
       ctx.strokeRect(dx - 4, dy - 4, dw + 8, dh + 8);
-
       ctx.restore();
 
-      // POV Forearms extending naturally from bottom corners (never crossing each other)
       ctx.save();
       ctx.globalAlpha = fade;
-      // Right hand reaches cleanly to brass door handle & pushes door inward
       const rStartX = w * 0.88;
       const rStartY = h + 28;
       const rEndX = w * 0.74 + (knobX - w * 0.74) * reach;
       const rEndY = h * 0.86 + (knobY - h * 0.86) * reach;
       drawPovArm(ctx, rStartX, rStartY, rEndX, rEndY, w * 0.15, w * 0.085, 13, true);
 
-      // Left hand rises subtly forward toward doorway frame as you brace to step inside
       const lStartX = w * 0.12;
       const lStartY = h + 30;
       const lEndX = w * 0.24 + reach * (w * 0.06);
@@ -2237,7 +2412,7 @@ h2{font-size:16px}
       return;
     }
 
-    // Scene 2 (4.3s - 9.6s): Walking Down the Dark Hallway ("Sarah?")
+    // Scene 2 (4.3s - 9.6s): Walking Down the Dark Hallway with Framed Paintings & Moonlit Window
     if (elapsed < 9.6) {
       const t = (elapsed - 4.3) / 5.3;
       const bobY = Math.sin(elapsed * 6.0) * 6;
@@ -2254,22 +2429,66 @@ h2{font-size:16px}
       ctx.fillStyle = '#06090e';
       ctx.fillRect(-20, -20, w + 40, h + 40);
 
-      // Hallway walls
-      ctx.fillStyle = '#10151d';
+      // Left Hallway Wall
+      ctx.fillStyle = '#121822';
       ctx.beginPath();
       ctx.moveTo(0, 0); ctx.lineTo(ox, oy); ctx.lineTo(ox, oy + openH); ctx.lineTo(0, h);
       ctx.closePath(); ctx.fill();
 
-      ctx.fillStyle = '#0c1118';
+      // Right Hallway Wall
+      ctx.fillStyle = '#0d131b';
       ctx.beginPath();
       ctx.moveTo(w, 0); ctx.lineTo(ox + openW, oy); ctx.lineTo(ox + openW, oy + openH); ctx.lineTo(w, h);
       ctx.closePath(); ctx.fill();
 
-      // Wood hallway floor
-      ctx.fillStyle = '#141110';
+      // Wood Floorboards
+      ctx.fillStyle = '#161210';
       ctx.beginPath();
       ctx.moveTo(0, h); ctx.lineTo(ox, oy + openH); ctx.lineTo(ox + openW, oy + openH); ctx.lineTo(w, h);
       ctx.closePath(); ctx.fill();
+
+      // Baseboard trim lines along left & right walls
+      ctx.strokeStyle = '#1f2833';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.92); ctx.lineTo(ox, oy + openH * 0.94);
+      ctx.moveTo(w, h * 0.92); ctx.lineTo(ox + openW, oy + openH * 0.94);
+      ctx.stroke();
+
+      // Two Framed Family Paintings along Left Hallway Wall (moving past as you walk)
+      const p1a = Math.max(0.06, 0.22 - t * 0.14);
+      const p1b = p1a + 0.24;
+      const f1 = drawWallQuad(ctx, 0, ox, 0, oy, h, oy + openH, p1a, p1b, 0.26, 0.56, '#1a1512', '#4a3a28');
+      drawWallQuad(ctx, 0, ox, 0, oy, h, oy + openH, p1a + 0.03, p1b - 0.03, 0.30, 0.52, '#222d38', null);
+
+      const p2a = Math.max(0.42, 0.62 - t * 0.14);
+      const p2b = Math.min(0.92, p2a + 0.22);
+      drawWallQuad(ctx, 0, ox, 0, oy, h, oy + openH, p2a, p2b, 0.28, 0.54, '#1a1512', '#443525');
+      drawWallQuad(ctx, 0, ox, 0, oy, h, oy + openH, p2a + 0.03, p2b - 0.03, 0.32, 0.50, '#2a2420', null);
+
+      // Moonlit Window on Right Hallway Wall + Mullion Crossbars + Slanted Floor Light Patch
+      const wa = Math.max(0.18, 0.38 - t * 0.14);
+      const wb = Math.min(0.84, wa + 0.32);
+      const winQ = drawWallQuad(ctx, w, ox + openW, 0, oy, h, oy + openH, wa, wb, 0.20, 0.62, 'rgba(130,175,215,0.28)', '#2c3b4a');
+      // Window cross-panes
+      ctx.strokeStyle = '#18222c';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo((winQ.x0 + winQ.x1) * 0.5, (winQ.p0y + winQ.p1y) * 0.5);
+      ctx.lineTo((winQ.x0 + winQ.x1) * 0.5, (winQ.p3y + winQ.p2y) * 0.5);
+      ctx.moveTo(winQ.x0, (winQ.p0y + winQ.p3y) * 0.5);
+      ctx.lineTo(winQ.x1, (winQ.p1y + winQ.p2y) * 0.5);
+      ctx.stroke();
+
+      // Soft moonlight patch cast from right window across floorboards
+      ctx.fillStyle = 'rgba(135,180,220,0.10)';
+      ctx.beginPath();
+      ctx.moveTo(winQ.x0, h - (h - (oy + openH)) * wa);
+      ctx.lineTo(winQ.x1, h - (h - (oy + openH)) * wb);
+      ctx.lineTo(ox + openW * 0.22, oy + openH + (h - (oy + openH)) * (1 - wb));
+      ctx.lineTo(ox + openW * 0.08, oy + openH + (h - (oy + openH)) * (1 - wa));
+      ctx.closePath();
+      ctx.fill();
 
       // Moonlit living room archway ahead
       const roomGrad = ctx.createRadialGradient(cx, oy + openH * 0.52, 8, cx, oy + openH * 0.52, openW * 0.9);
@@ -2278,7 +2497,7 @@ h2{font-size:16px}
       ctx.fillStyle = roomGrad;
       ctx.fillRect(ox, oy, openW, openH);
 
-      // Distant high-backed chair silhouette inside living room
+      // Distant high-backed chair silhouette inside room
       const chW = openW * 0.26;
       const chH = openH * 0.44;
       ctx.fillStyle = '#05070a';
@@ -2288,7 +2507,7 @@ h2{font-size:16px}
       return;
     }
 
-    // Scene 3 (9.6s - 20.8s): Dark Living Room -> Solid Swivel Chair -> Counterpart Reveal
+    // Scene 3 (9.6s - 20.8s): Dark Living Room -> Solid Swivel Chair with Full Seated Body & Legs
     const roomT = elapsed - 9.6;
     const stepIn = Math.min(1, roomT / 3.0);
     const zoom = 1 + stepIn * 0.14;
@@ -2326,14 +2545,15 @@ h2{font-size:16px}
     const sinT = Math.sin(theta); // 0 -> 1 (side) -> 0
 
     const maxW = Math.min(w * 0.44, 176);
-    const chairH = Math.min(h * 0.42, 205);
-    const chairTop = cy - chairH * 0.34;
-    const seatY = chairTop + chairH * 0.68;
+    const chairH = Math.min(h * 0.40, 198);
+    const chairTop = cy - chairH * 0.42;
+    const seatY = chairTop + chairH * 0.70;
+    const floorY = seatY + 66;
 
-    // Floor shadow & 5-star swivel base
+    // Floor shadow & swivel base
     ctx.fillStyle = 'rgba(0,0,0,0.75)';
     ctx.beginPath();
-    ctx.ellipse(cx, seatY + 62, maxW * 0.58, 16, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, floorY, maxW * 0.58, 16, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = '#111820';
@@ -2342,16 +2562,14 @@ h2{font-size:16px}
     ctx.lineWidth = 6;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(cx - 46, seatY + 58); ctx.lineTo(cx, seatY + 46); ctx.lineTo(cx + 46, seatY + 58);
+    ctx.moveTo(cx - 46, floorY - 4); ctx.lineTo(cx, seatY + 48); ctx.lineTo(cx + 46, floorY - 4);
     ctx.stroke();
 
-    // True projected chair dimensions (never collapses into a thin stick at 90 degrees!)
-    const backOffsetX = -sinT * (maxW * 0.24);
-    const seatDepthX = sinT * (maxW * 0.32);
+    const backOffsetX = -sinT * (maxW * 0.25);
+    const seatDepthX = sinT * (maxW * 0.28);
     const backW = Math.max(maxW * 0.24, Math.abs(cosT) * maxW);
-    const frontFactor = Math.max(0, -cosT); // 0 until past 90 deg, ramps to 1 at 180 deg
+    const frontFactor = Math.max(0, -cosT); // 0 at 90 deg -> 1 at 180 deg
 
-    // Helper: draw solid leather backrest
     const drawBackrest = () => {
       const bx = cx + backOffsetX - backW * 0.5;
       const backGrad = ctx.createLinearGradient(bx, chairTop, bx + backW, chairTop + chairH);
@@ -2367,15 +2585,13 @@ h2{font-size:16px}
       ctx.fill();
       ctx.stroke();
 
-      // Side bolster depth edge visible during side rotation
       if (sinT > 0.15) {
         ctx.fillStyle = '#0d131a';
         ctx.fillRect(bx + backW - 6, chairTop + 14, 10 * sinT, chairH * 0.72);
       }
     };
 
-    // Helper: draw seat cushion & curved side armrests
-    const drawSeatAndArms = () => {
+    const drawSeatCushion = () => {
       const seatW = Math.max(maxW * 0.56, Math.abs(cosT) * maxW * 0.94 + sinT * maxW * 0.52);
       const seatX = cx + seatDepthX * 0.35 - seatW * 0.5;
       ctx.fillStyle = '#151d26';
@@ -2386,18 +2602,18 @@ h2{font-size:16px}
       else ctx.rect(seatX, seatY - 6, seatW, 24);
       ctx.fill();
       ctx.stroke();
+    };
 
-      // Armrests framing the sides (foreground side in profile, both sides from front/back)
+    const drawArmrests = () => {
       ctx.fillStyle = '#18212b';
       const armH = 14;
       const armY = seatY - 26;
       if (sinT > 0.45) {
-        // Side-view armrest extending forward from backrest
         ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(cx - maxW * 0.24, armY, maxW * 0.52, armH, 6);
-        else ctx.rect(cx - maxW * 0.24, armY, maxW * 0.52, armH);
+        if (ctx.roundRect) ctx.roundRect(cx - maxW * 0.24, armY, maxW * 0.54, armH, 6);
+        else ctx.rect(cx - maxW * 0.24, armY, maxW * 0.54, armH);
         ctx.fill();
-        ctx.fillRect(cx + maxW * 0.18, armY + armH - 2, 10, 22);
+        ctx.fillRect(cx + maxW * 0.20, armY + armH - 2, 10, 22);
       } else {
         const spread = maxW * 0.48 * Math.max(0.55, Math.abs(cosT));
         ctx.fillRect(cx - spread - 12, armY, 16, 42);
@@ -2405,51 +2621,102 @@ h2{font-size:16px}
       }
     };
 
-    // Helper: draw seated Counterpart STRICTLY inside the seat cavity (zero back-clipping!)
+    // Full seated Counterpart (head, jacket torso, arms, trousers/knees, boots on floor)
+    // Smoothly visible from side profile (cosT <= 0.35) through full front reveal, never clipping backrest
     const drawSeatedFigure = () => {
-      const figX = cx + sinT * (maxW * 0.08);
-      const headR = Math.min(w * 0.075, 29);
-      const headY = chairTop + chairH * 0.33;
-      const torsoW = Math.max(maxW * 0.30, maxW * 0.68 * Math.max(0.45, frontFactor));
+      const figX = cx + sinT * (maxW * 0.06);
+      const headR = Math.min(w * 0.074, 28);
+      const headY = chairTop + chairH * 0.32;
+      const sideAmt = Math.max(0, sinT);
+      const torsoW = Math.max(maxW * 0.30, maxW * 0.66 * Math.max(0.46, frontFactor));
 
-      // Torso / dark tactical jacket seated firmly inside backrest & above seatY
+      // Legs & Boots resting firmly on living room floor below the seat cushion
+      const kneeX = figX + sideAmt * (maxW * 0.34);
+      const kneeY = seatY + 8;
+      const legSpread = maxW * 0.16 * frontFactor;
+
+      ctx.strokeStyle = '#0c1118';
+      ctx.lineWidth = Math.max(15, maxW * 0.13);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      if (frontFactor < 0.35) {
+        // Side-profile seated legs extending forward from seat to boots on floor
+        ctx.beginPath();
+        ctx.moveTo(figX - 6, seatY + 2);
+        ctx.lineTo(kneeX, kneeY);
+        ctx.lineTo(kneeX - 4, floorY - 8);
+        ctx.stroke();
+        // Boot
+        ctx.fillStyle = '#070a0e';
+        ctx.beginPath();
+        ctx.ellipse(kneeX + 7, floorY - 5, 16, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Front / three-quarter seated legs (both knees & boots planted)
+        for (const dir of [-1, 1]) {
+          const lx = figX + dir * legSpread + sideAmt * (maxW * 0.18);
+          ctx.beginPath();
+          ctx.moveTo(figX + dir * (legSpread * 0.6), seatY + 2);
+          ctx.lineTo(lx, kneeY + 4);
+          ctx.lineTo(lx + dir * 4, floorY - 8);
+          ctx.stroke();
+          // Boot
+          ctx.fillStyle = '#070a0e';
+          ctx.beginPath();
+          ctx.ellipse(lx + dir * 6, floorY - 5, 14, 7, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Torso / dark jacket firmly inside backrest & above seat cushion
       ctx.fillStyle = '#0e141c';
       ctx.beginPath();
-      ctx.moveTo(figX - torsoW * 0.5, seatY + 2);
-      ctx.quadraticCurveTo(figX - torsoW * 0.52, headY + headR * 1.15, figX - headR * 0.55, headY + headR * 0.92);
-      ctx.lineTo(figX + headR * 0.55, headY + headR * 0.92);
-      ctx.quadraticCurveTo(figX + torsoW * 0.52, headY + headR * 1.15, figX + torsoW * 0.5, seatY + 2);
+      ctx.moveTo(figX - torsoW * 0.48, seatY + 2);
+      ctx.quadraticCurveTo(figX - torsoW * 0.50, headY + headR * 1.15, figX - headR * 0.52, headY + headR * 0.90);
+      ctx.lineTo(figX + headR * 0.52, headY + headR * 0.90);
+      ctx.quadraticCurveTo(figX + torsoW * 0.50, headY + headR * 1.15, figX + torsoW * 0.48, seatY + 2);
       ctx.closePath();
       ctx.fill();
 
-      // Collar lapel highlight
+      // Collar lapels on front reveal
       if (frontFactor > 0.2) {
         ctx.strokeStyle = 'rgba(150,192,225,' + (0.28 * frontFactor).toFixed(2) + ')';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(figX - headR * 0.55, headY + headR * 0.96);
+        ctx.moveTo(figX - headR * 0.52, headY + headR * 0.96);
         ctx.lineTo(figX, headY + headR * 1.65);
-        ctx.lineTo(figX + headR * 0.55, headY + headR * 0.96);
+        ctx.lineTo(figX + headR * 0.52, headY + headR * 0.96);
         ctx.stroke();
       }
 
-      // Neck
+      // Neck & Head
       ctx.fillStyle = '#182029';
-      ctx.fillRect(figX - headR * 0.28, headY + headR * 0.62, headR * 0.56, headR * 0.45);
+      ctx.fillRect(figX - headR * 0.26, headY + headR * 0.60, headR * 0.52, headR * 0.45);
 
-      // Head & jawline silhouette
       ctx.fillStyle = '#1b232d';
       ctx.beginPath();
-      ctx.ellipse(figX, headY, headR * 0.76, headR * 0.95, 0, 0, Math.PI * 2);
+      ctx.ellipse(figX + sideAmt * 5, headY, headR * 0.76, headR * 0.94, 0, 0, Math.PI * 2);
       ctx.fill();
+
+      // Profile nose/brow silhouette while turning past 90 degrees
+      if (sideAmt > 0.45 && frontFactor < 0.75) {
+        ctx.fillStyle = '#1b232d';
+        ctx.beginPath();
+        ctx.moveTo(figX + sideAmt * 5 + headR * 0.62, headY - 6);
+        ctx.lineTo(figX + sideAmt * 5 + headR * 0.96, headY + 4);
+        ctx.lineTo(figX + sideAmt * 5 + headR * 0.58, headY + 12);
+        ctx.closePath();
+        ctx.fill();
+      }
 
       // Short dark hair cap
       ctx.fillStyle = '#0a0e14';
       ctx.beginPath();
-      ctx.arc(figX, headY - headR * 0.14, headR * 0.80, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.arc(figX + sideAmt * 4, headY - headR * 0.14, headR * 0.79, Math.PI * 1.04, Math.PI * 1.96);
       ctx.fill();
 
-      // Soft directional moonlight across left side of face (keeps right half in noir shadow)
+      // Directional moonlight rim & understated eyes as face turns forward
       if (frontFactor > 0.15) {
         const lit = Math.min(1, frontFactor * 1.15);
         const fGrad = ctx.createLinearGradient(figX - headR * 0.8, headY - headR * 0.5, figX + headR * 0.25, headY + headR * 0.6);
@@ -2458,43 +2725,42 @@ h2{font-size:16px}
         fGrad.addColorStop(1, 'rgba(12,16,22,0)');
         ctx.fillStyle = fGrad;
         ctx.beginPath();
-        ctx.ellipse(figX, headY, headR * 0.75, headR * 0.94, 0, 0, Math.PI * 2);
+        ctx.ellipse(figX + sideAmt * 5, headY, headR * 0.75, headR * 0.93, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Subtle brow shadow & understated eyes (no glowing white bars)
         ctx.fillStyle = 'rgba(6,9,14,' + (0.72 * lit).toFixed(2) + ')';
-        ctx.fillRect(figX - headR * 0.48, headY - headR * 0.16, headR * 0.38, 5);
-        ctx.fillRect(figX + headR * 0.10, headY - headR * 0.16, headR * 0.38, 5);
+        ctx.fillRect(figX - headR * 0.46, headY - headR * 0.16, headR * 0.36, 5);
+        ctx.fillRect(figX + headR * 0.10, headY - headR * 0.16, headR * 0.36, 5);
 
         if (lit > 0.45) {
           const ea = (lit - 0.45) / 0.55;
           ctx.fillStyle = 'rgba(205,232,250,' + (0.65 * ea).toFixed(2) + ')';
-          ctx.beginPath(); ctx.arc(figX - headR * 0.28, headY - headR * 0.06, 2.2, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(figX + headR * 0.28, headY - headR * 0.06, 2.2, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(figX - headR * 0.27, headY - headR * 0.06, 2.2, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(figX + headR * 0.27, headY - headR * 0.06, 2.2, 0, Math.PI * 2); ctx.fill();
 
-          // Subtle military neural implant port scar behind right temple
+          // Military neural implant scar behind right temple
           ctx.strokeStyle = 'rgba(255,95,102,' + (0.75 * ea).toFixed(2) + ')';
           ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.moveTo(figX + headR * 0.56, headY - 2);
-          ctx.lineTo(figX + headR * 0.74, headY + 7);
+          ctx.moveTo(figX + headR * 0.55, headY - 2);
+          ctx.lineTo(figX + headR * 0.73, headY + 7);
           ctx.stroke();
         }
       }
     };
 
     // Strict painter's-algorithm Z-order:
-    // Facing away (theta < PI/2): figure is hidden BEHIND the solid backrest (no clipping through back!).
-    // Turning past side profile (theta >= PI/2): backrest is behind, figure sits in front, armrests frame sides.
-    if (cosT > 0.05) {
-      // Back & three-quarter back view: solid chair occludes the seated figure completely
-      drawSeatAndArms();
+    // Facing away (cosT > 0.35): solid backrest drawn last occludes figure completely (zero back-clipping).
+    // Turning past 70 degrees through 180 degrees front: backrest -> seat cushion -> full seated figure & legs -> foreground armrests.
+    if (cosT > 0.35) {
+      drawSeatCushion();
+      drawArmrests();
       drawBackrest();
     } else {
-      // Side profile through front reveal: backrest -> seated figure -> foreground seat/arms
       drawBackrest();
+      drawSeatCushion();
       drawSeatedFigure();
-      drawSeatAndArms();
+      drawArmrests();
     }
 
     ctx.restore();
@@ -2776,30 +3042,41 @@ h2{font-size:16px}
       if (!els.sideActions) return;
       const st = sim.state;
       const sel = getSelectionSummary();
+      const hasHq = st.buildings.some(b => b.team === 'player' && b.type === 'hq' && b.built && b.hp > 0);
       const hasBks = st.buildings.some(b => b.team === 'player' && b.type === 'barracks' && b.built && b.hp > 0);
       const hasFac = st.buildings.some(b => b.team === 'player' && b.type === 'factory' && b.built && b.hp > 0);
+      const needWorkCount = st.buildings.filter(b => b.team === 'player' && b.hp > 0 && (!b.built || b.hp < b.maxHp)).length;
       const bId = sel.building ? sel.building.id : 0;
       const bType = sel.building ? sel.building.type : '';
       const bBuilt = sel.building ? (sel.building.built ? 1 : 0) : 0;
+      const bDamaged = sel.building ? (sel.building.hp < sel.building.maxHp ? 1 : 0) : 0;
       const bQueue = sel.building ? sel.building.queue.length : 0;
       const credBucket = Math.floor(st.credits / 50);
-      const key = [sel.mode, bId, bType, bBuilt, bQueue, placement.type || '', credBucket, hasBks ? 1 : 0, hasFac ? 1 : 0, st.spireUnlocked ? 1 : 0].join('|');
+      const key = [sel.mode, bId, bType, bBuilt, bDamaged, bQueue, placement.type || '', credBucket, hasHq ? 1 : 0, hasBks ? 1 : 0, hasFac ? 1 : 0, needWorkCount, st.spireUnlocked ? 1 : 0].join('|');
       if (key === lastSideKey) return;
       lastSideKey = key;
 
       els.sideActions.innerHTML = '';
 
-      if (sel.mode === 'building' && sel.building.built && S.STRUCT_SPECS[sel.building.type].produces) {
+      if (sel.mode === 'building') {
         const b = sel.building;
-        const prod = S.STRUCT_SPECS[b.type].produces;
         addSideHead(S.STRUCT_SPECS[b.type].name.toUpperCase());
-        prod.forEach(ut => {
-          const uSpec = S.UNIT_SPECS[ut];
-          const inQ = b.queue.filter(x => x === ut).length;
-          addSideButton(
-            uSpec.name + (inQ ? ' [' + inQ + ']' : ''),
-            '$' + uSpec.cost,
-            {
+        if (!b.built || b.hp < b.maxHp) {
+          addSideButton(b.built ? 'REPAIR' : 'RESUME BUILD', 'SEND BUILDER', {
+            active: true,
+            onClick: () => {
+              const r = sim.dispatchBuilder(b.id);
+              audio.sfx(r.ok ? 'cmd' : 'warn');
+              lastSideKey = '';
+              updateHud();
+            }
+          });
+        }
+        if (b.built && S.STRUCT_SPECS[b.type].produces) {
+          S.STRUCT_SPECS[b.type].produces.forEach(ut => {
+            const uSpec = S.UNIT_SPECS[ut];
+            const inQ = b.queue.filter(x => x === ut).length;
+            addSideButton(uSpec.name + (inQ ? ' [' + inQ + ']' : ''), '$' + uSpec.cost, {
               disabled: st.credits < uSpec.cost || b.queue.length >= 5,
               onClick: () => {
                 const r = sim.queueUnit(b.id, ut);
@@ -2807,35 +3084,84 @@ h2{font-size:16px}
                 lastSideKey = '';
                 updateHud();
               }
-            }
-          );
-        });
+            });
+          });
+        }
       }
 
       if (sel.mode === 'army') {
-        addSideHead('ORDERS');
+        addSideHead('ARMY ORDERS');
         addSideButton(st.spireUnlocked ? 'TO SPIRE' : 'ATTACK RELAY', st.spireUnlocked ? 'SECTOR 04' : 'PUSH NORTH', {
           cmd: true,
           onClick: () => {
             const target = st.spireUnlocked
               ? st.buildings.find(b => b.type === 'spire')
               : st.buildings.find(b => b.team === 'enemy' && b.type === 'relay' && b.hp > 0);
-            if (target) {
-              sim.issueOrder(target.x, target.y);
-              audio.sfx('cmd');
-            }
+            if (target) { sim.issueOrder(target.x, target.y); audio.sfx('cmd'); }
           }
         });
         addSideButton('DEFEND HQ', 'SOUTH RAMP', {
           cmd: true,
+          onClick: () => { sim.issueOrder(900, 1360); audio.sfx('cmd'); }
+        });
+      }
+
+      if (sel.mode === 'builder') {
+        addSideHead('BUILDER');
+        addSideButton('REPAIR / FINISH', needWorkCount > 0 ? (needWorkCount + ' SITES') : 'ALL FULL', {
+          cmd: true,
+          disabled: needWorkCount === 0,
           onClick: () => {
-            sim.issueOrder(900, 1360);
-            audio.sfx('cmd');
+            const r = sim.sendBuildersToRepair();
+            audio.sfx(r.ok ? 'cmd' : 'warn');
+            if (r.ok && r.target) centerCamOn(r.target.x, r.target.y);
+            lastSideKey = '';
+            updateHud();
           }
+        });
+        addSideHead('BUILD');
+        ['extractor', 'power', 'barracks', 'factory', 'turret', 'rocket'].forEach(bt => {
+          const sp = S.STRUCT_SPECS[bt];
+          addSideButton(sp.name, '$' + sp.cost, {
+            active: placement.type === bt,
+            disabled: st.credits < sp.cost,
+            onClick: () => {
+              audio.sfx('cmd');
+              if (placement.type === bt) exitPlacement();
+              else enterPlacement(bt);
+            }
+          });
         });
       }
 
       addSideHead('BASE');
+      if (sel.mode !== 'builder') {
+        addSideButton('BUILDERS', 'BUILD MENU', {
+          cmd: true,
+          onClick: () => {
+            exitPlacement();
+            const ids = sim.selectGroup(1);
+            if (ids.length) {
+              const ent = sim.findEntity(ids[0]);
+              if (ent) centerCamOn(ent.x, ent.y);
+            }
+            audio.sfx('cmd');
+            lastSideKey = '';
+            updateHud();
+          }
+        });
+      }
+      if (hasHq) {
+        addSideButton('CMD HQ', 'BUILDERS', {
+          cmd: true,
+          active: bType === 'hq',
+          onClick: () => {
+            exitPlacement();
+            const b = sim.selectByType('hq');
+            if (b) { centerCamOn(b.x, b.y); audio.sfx('cmd'); lastSideKey = ''; updateHud(); }
+          }
+        });
+      }
       if (hasBks) {
         addSideButton('BARRACKS', 'INFANTRY', {
           cmd: true,
@@ -2843,7 +3169,7 @@ h2{font-size:16px}
           onClick: () => {
             exitPlacement();
             const b = sim.selectByType('barracks');
-            if (b) { centerCamOn(b.x, b.y); audio.sfx('cmd'); updateHud(); }
+            if (b) { centerCamOn(b.x, b.y); audio.sfx('cmd'); lastSideKey = ''; updateHud(); }
           }
         });
       }
@@ -2854,25 +3180,10 @@ h2{font-size:16px}
           onClick: () => {
             exitPlacement();
             const b = sim.selectByType('factory');
-            if (b) { centerCamOn(b.x, b.y); audio.sfx('cmd'); updateHud(); }
+            if (b) { centerCamOn(b.x, b.y); audio.sfx('cmd'); lastSideKey = ''; updateHud(); }
           }
         });
       }
-
-      addSideHead('BUILD');
-      const buildOrder = ['extractor', 'power', 'barracks', 'factory', 'turret', 'rocket'];
-      buildOrder.forEach(bt => {
-        const sp = S.STRUCT_SPECS[bt];
-        addSideButton(sp.name, '$' + sp.cost, {
-          active: placement.type === bt,
-          disabled: st.credits < sp.cost,
-          onClick: () => {
-            audio.sfx('cmd');
-            if (placement.type === bt) exitPlacement();
-            else enterPlacement(bt);
-          }
-        });
-      });
     }
 
     function updateHud() {
@@ -2896,22 +3207,26 @@ h2{font-size:16px}
       }
 
       const sel = getSelectionSummary();
+      if (els.grp1) els.grp1.classList.toggle('active', sel.mode === 'builder');
+      if (els.grp2) els.grp2.classList.toggle('active', sel.mode === 'army' && sel.units.some(u => u.group === 2));
+      if (els.grp3) els.grp3.classList.toggle('active', sel.mode === 'army' && sel.units.every(u => u.group === 3));
+
       if (els.selName && els.selDetail) {
         if (sel.mode === 'army') {
           els.selName.textContent = sel.units.length + ' COMBAT UNITS';
-          els.selDetail.textContent = 'Tap enemy/ground to attack-move · Drag to pan';
+          els.selDetail.textContent = 'Tap anywhere to move/attack · Drag to pan';
         } else if (sel.mode === 'builder') {
           els.selName.textContent = sel.units.length + ' BUILDER';
-          els.selDetail.textContent = 'Pick a building on right · Tap damaged structure to repair';
+          els.selDetail.textContent = 'Pick a building on right · Tap damaged site to repair';
         } else if (sel.mode === 'building') {
           const sp = S.STRUCT_SPECS[sel.building.type];
           els.selName.textContent = sp.name.toUpperCase();
           els.selDetail.textContent = sel.building.built
-            ? ('HP ' + Math.ceil(sel.building.hp) + '/' + sel.building.maxHp + (sp.produces ? ' · Tap map to set rally' : ''))
-            : ('BUILDING ' + Math.round(sel.building.progress * 100) + '%');
+            ? ('HP ' + Math.ceil(sel.building.hp) + '/' + sel.building.maxHp + (sp.produces ? ' · Tap map for RALLY · Tap 2·ARMY to move tanks' : ''))
+            : ('UNFINISHED ' + Math.round(sel.building.progress * 100) + '% · Tap RESUME BUILD');
         } else {
           els.selName.textContent = 'NO SELECTION';
-          els.selDetail.textContent = 'Tap unit/building or press (1) Builders / (2) Army / (3) Armor';
+          els.selDetail.textContent = 'Tap 1·BLD (Builders), 2·ARMY (All), or 3·HVY (Armor)';
         }
       }
 
@@ -3263,7 +3578,7 @@ h2{font-size:16px}
         if (!ptrActive) return;
         const dx = e.clientX - ptrStartX;
         const dy = e.clientY - ptrStartY;
-        if (Math.hypot(dx, dy) > 10) ptrDragged = true;
+        if (Math.hypot(dx, dy) > 16) ptrDragged = true;
         if (ptrDragged) {
           cam.x = camStartX - dx / zoom;
           cam.y = camStartY - dy / zoom;
@@ -3288,8 +3603,8 @@ h2{font-size:16px}
 
         const sel = getSelectionSummary();
         const tappedEnemy = !sim.state.weaponsCold && (
-          sim.state.units.some(u => u.team === 'enemy' && u.hp > 0 && Math.hypot(wx - u.x, wy - u.y) <= u.r + 24) ||
-          sim.state.buildings.some(b => b.team === 'enemy' && b.hp > 0 && b.type !== 'spire' && Math.hypot(wx - b.x, wy - b.y) <= b.r + 24)
+          sim.state.units.some(u => u.team === 'enemy' && u.hp > 0 && Math.hypot(wx - u.x, wy - u.y) <= u.r + 26) ||
+          sim.state.buildings.some(b => b.team === 'enemy' && b.hp > 0 && b.type !== 'spire' && Math.hypot(wx - b.x, wy - b.y) <= b.r + 26)
         );
         if (sel.mode === 'army' && tappedEnemy) {
           sim.issueOrder(wx, wy);
@@ -3297,14 +3612,36 @@ h2{font-size:16px}
           return;
         }
 
-        const tappedWork = sim.state.buildings.some(b => b.team === 'player' && b.hp > 0 && (!b.built || b.hp < b.maxHp) && Math.hypot(wx - b.x, wy - b.y) <= b.r + 22);
+        const tappedWork = sim.state.buildings.some(b => b.team === 'player' && b.hp > 0 && (!b.built || b.hp < b.maxHp) && Math.hypot(wx - b.x, wy - b.y) <= b.r + 24);
         if (sel.mode === 'builder' && tappedWork) {
           sim.issueOrder(wx, wy);
           audio.sfx('cmd');
           return;
         }
 
-        const picked = sim.selectAt(wx, wy);
+        if (sel.mode === 'army' && sel.units.length > 1) {
+          const directBuilding = sim.state.buildings.find(b => b.team === 'player' && b.hp > 0 && Math.hypot(wx - b.x, wy - b.y) <= b.r + 4);
+          if (directBuilding) {
+            sim.state.selectedIds = [directBuilding.id];
+            audio.sfx('cmd');
+            lastSideKey = '';
+            updateHud();
+            return;
+          }
+          const directBuilder = sim.state.units.find(u => u.team === 'player' && u.isBuilder && u.hp > 0 && Math.hypot(wx - u.x, wy - u.y) <= u.r + 8);
+          if (directBuilder) {
+            sim.state.selectedIds = [directBuilder.id];
+            audio.sfx('cmd');
+            lastSideKey = '';
+            updateHud();
+            return;
+          }
+          const ordArmy = sim.issueOrder(wx, wy);
+          if (ordArmy.ok) audio.sfx('cmd');
+          return;
+        }
+
+        const picked = sim.selectAt(wx, wy, false);
         if (picked) {
           const nowMs = Date.now();
           if (picked.kind === 'unit' && lastTapId === picked.entity.id && (nowMs - lastTapTime) < 380) {
@@ -3356,9 +3693,6 @@ h2{font-size:16px}
           const ent = sim.findEntity(ids[0]);
           if (ent) centerCamOn(ent.x, ent.y);
         }
-        [els.grp1, els.grp2, els.grp3].forEach((b, idx) => {
-          if (b) b.classList.toggle('active', idx + 1 === num);
-        });
         lastSideKey = '';
         updateHud();
       });

@@ -51,42 +51,42 @@
 
   const UNIT_SPECS = {
     builder: {
-      name: 'Builder', cost: 250, hp: 280, r: 15, speed: 118, buildTime: 5,
-      range: 125, dmg: 0, cd: 0.5, isBuilder: true, group: 1,
-      desc: 'Constructs buildings with a green beam and auto-repairs base.'
+      name: 'Builder', cost: 250, hp: 280, r: 15, speed: 124, buildTime: 5,
+      range: 130, dmg: 0, cd: 0.5, isBuilder: true, group: 1,
+      desc: 'Constructs buildings with a green beam and repairs damaged structures.'
     },
     rifle: {
-      name: 'Rifle Squad', cost: 120, hp: 145, r: 10, speed: 98, buildTime: 3.5,
+      name: 'Rifle Squad', cost: 120, hp: 145, r: 10, speed: 102, buildTime: 3.5,
       range: 175, dmg: 14, cd: 0.40, proj: 'bullet', projSpeed: 520, group: 2,
       desc: 'Fast frontline infantry. Effective in packs.'
     },
     rocket_inf: {
-      name: 'Rocket Trooper', cost: 220, hp: 170, r: 11, speed: 84, buildTime: 5,
+      name: 'Rocket Trooper', cost: 220, hp: 170, r: 11, speed: 88, buildTime: 5,
       range: 235, dmg: 44, splash: 22, cd: 1.25, proj: 'rocket', projSpeed: 340, group: 2,
       desc: 'Anti-armor infantry. Punches through tanks and turrets.'
     },
     heavy_inf: {
-      name: 'Heavy Gunner', cost: 320, hp: 290, r: 12, speed: 76, buildTime: 6.5,
+      name: 'Heavy Gunner', cost: 320, hp: 290, r: 12, speed: 80, buildTime: 6.5,
       range: 205, dmg: 26, cd: 0.38, proj: 'bullet', projSpeed: 540, group: 2,
       desc: 'Armored suppression trooper with rapid heavy cannon.'
     },
     buggy: {
-      name: 'Scout Buggy', cost: 240, hp: 260, r: 14, speed: 148, buildTime: 4.5,
+      name: 'Scout Buggy', cost: 240, hp: 260, r: 14, speed: 152, buildTime: 4.5,
       range: 195, dmg: 18, cd: 0.42, proj: 'bullet', projSpeed: 540, group: 2,
       desc: 'High-speed wheeled raider for flanking and interception.'
     },
     tank: {
-      name: 'Battle Tank', cost: 450, hp: 560, r: 18, speed: 92, buildTime: 7.5,
-      range: 250, dmg: 64, splash: 20, cd: 1.22, proj: 'shell', projSpeed: 430, group: 2,
+      name: 'Battle Tank', cost: 450, hp: 560, r: 18, speed: 98, buildTime: 7.5,
+      range: 250, dmg: 64, splash: 20, cd: 1.22, proj: 'shell', projSpeed: 430, group: 3,
       desc: 'Tracked main battle tank with rotating cannon turret.'
     },
     artillery: {
-      name: 'Siege Artillery', cost: 650, hp: 380, r: 19, speed: 68, buildTime: 10,
+      name: 'Siege Artillery', cost: 650, hp: 380, r: 19, speed: 74, buildTime: 10,
       range: 410, dmg: 110, splash: 62, cd: 2.35, proj: 'artillery', projSpeed: 310, group: 3,
       desc: 'Long-range siege cannon. Outranges turrets and levels bunkers.'
     },
     mammoth: {
-      name: 'Mammoth Tank', cost: 900, hp: 1180, r: 23, speed: 62, buildTime: 13,
+      name: 'Mammoth Tank', cost: 900, hp: 1180, r: 23, speed: 68, buildTime: 13,
       range: 275, dmg: 96, splash: 34, cd: 1.18, proj: 'shell', projSpeed: 440, group: 3,
       desc: 'Twin-cannon super-heavy war machine built to break bases.'
     }
@@ -126,12 +126,26 @@
 
   function isPassable(x, y) {
     if (x < 32 || x > MAP_W - 32 || y < 32 || y > MAP_H - 32) return false;
-    // River horizontal band y: 835..915 except 3 bridges
     if (y > 835 && y < 915) {
       const onBridge = (x >= 320 && x <= 480) || (x >= 820 && x <= 980) || (x >= 1320 && x <= 1480);
       if (!onBridge) return false;
     }
     return true;
+  }
+
+  function sanitizeGroundTarget(x, y) {
+    let tx = clamp(x, 45, MAP_W - 45);
+    let ty = clamp(y, 45, MAP_H - 45);
+    if (ty > 830 && ty < 920 && !isPassable(tx, ty)) {
+      const bridges = [400, 900, 1400];
+      let best = bridges[0];
+      for (const b of bridges) {
+        if (Math.abs(tx - b) < Math.abs(tx - best)) best = b;
+      }
+      if (Math.abs(tx - best) < 110) tx = best;
+      else ty = ty < 875 ? 815 : 935;
+    }
+    return { x: tx, y: ty };
   }
 
   function createSim(mode) {
@@ -168,14 +182,14 @@
       elapsed: 0,
       waveNumber: 0,
       waveTimer: isCommander ? 42 : 54,
-      lastComms: 'Establish Extractors on resource pools, build defenses, and crush all 3 Relay Bases.',
+      lastComms: 'Select a Builder (1·BLD) to construct Extractors, Barracks, War Factory, and Turrets.',
       lastCommsTone: 'normal'
     };
 
     function addBuilding(team, type, x, y, opts) {
       const spec = STRUCT_SPECS[type];
       const o = opts || {};
-      const hpScale = (team === 'enemy' && !isCommander) ? 0.8 : 1.0;
+      const hpScale = (team === 'enemy' && !isCommander) ? 0.85 : 1.0;
       const maxHp = Math.round(spec.hp * hpScale);
       const b = {
         id: nextId++,
@@ -194,7 +208,7 @@
         queue: [],
         prodTimer: 0,
         rallyX: x,
-        rallyY: y + (team === 'player' ? -90 : 90),
+        rallyY: y + (team === 'player' ? -95 : 95),
         intercept: o.intercept || null,
         sector: o.sector || null,
         rawName: o.rawName || spec.name,
@@ -238,7 +252,9 @@
         turretAngle: team === 'player' ? -Math.PI / 2 : Math.PI / 2,
         targetId: null,
         buildTargetId: null,
+        buildQueue: [],
         attackMove: !!o.attackMove,
+        forceMove: false,
         homeX: x,
         homeY: y,
         sector: o.sector || null,
@@ -250,12 +266,13 @@
     }
 
     // --- PLAYER BASE (Southern Concrete Plateau) ---
-    const hq = addBuilding('player', 'hq', 900, 1585);
-    addUnit('player', 'builder', 820, 1525);
+    addBuilding('player', 'hq', 900, 1585);
+    const startBuilder = addUnit('player', 'builder', 820, 1525);
     addUnit('player', 'rifle', 860, 1445);
     addUnit('player', 'rifle', 940, 1445);
     addUnit('player', 'tank', 900, 1405);
-    state.selectedIds = [hq.id];
+    // Start with Builder selected so player can build immediately
+    state.selectedIds = [startBuilder.id];
 
     // --- ENEMY RELAY BASE ALPHA (West) ---
     addBuilding('enemy', 'relay', 320, 600, {
@@ -337,9 +354,64 @@
              state.buildings.find(b => b.id === id && b.hp > 0) || null;
     }
 
+    function isBuilderBusy(bu) {
+      if (!bu || !bu.buildTargetId) return false;
+      const bt = state.buildings.find(b => b.id === bu.buildTargetId && b.team === 'player' && b.hp > 0);
+      return !!(bt && (!bt.built || bt.hp < bt.maxHp));
+    }
+
+    function assignBuilderToSite(building, preferSelected) {
+      const allBuilders = state.units.filter(u => u.team === 'player' && u.isBuilder && u.hp > 0);
+      if (!allBuilders.length) return { ok: false, reason: 'No Builder alive (train one at Command HQ)' };
+
+      const selBuilders = preferSelected
+        ? allBuilders.filter(u => state.selectedIds.includes(u.id))
+        : [];
+      const pool = selBuilders.length ? selBuilders : allBuilders;
+
+      // 1. Prefer an IDLE builder in the pool (never yank a busy builder off another site!)
+      const idle = pool
+        .filter(u => !isBuilderBusy(u))
+        .sort((a, c) => dist(a.x, a.y, building.x, building.y) - dist(c.x, c.y, building.x, building.y));
+      if (idle.length) {
+        const b = idle[0];
+        b.buildTargetId = building.id;
+        b.tx = building.x;
+        b.ty = building.y + building.r + 22;
+        b.forceMove = false;
+        b.attackMove = false;
+        return { ok: true, builder: b, queued: false };
+      }
+
+      // 2. If a selected builder was busy, check if ANY other builder on the map is idle
+      if (selBuilders.length) {
+        const anyIdle = allBuilders
+          .filter(u => !isBuilderBusy(u))
+          .sort((a, c) => dist(a.x, a.y, building.x, building.y) - dist(c.x, c.y, building.x, building.y));
+        if (anyIdle.length) {
+          const b = anyIdle[0];
+          b.buildTargetId = building.id;
+          b.tx = building.x;
+          b.ty = building.y + building.r + 22;
+          b.forceMove = false;
+          b.attackMove = false;
+          return { ok: true, builder: b, queued: false };
+        }
+      }
+
+      // 3. All builders are actively constructing: queue onto the nearest builder so it finishes first!
+      const nearest = pool.slice().sort((a, c) => dist(a.x, a.y, building.x, building.y) - dist(c.x, c.y, building.x, building.y))[0];
+      if (!nearest.buildQueue.includes(building.id) && nearest.buildTargetId !== building.id) {
+        nearest.buildQueue.push(building.id);
+      }
+      return { ok: true, builder: nearest, queued: true };
+    }
+
     function canPlaceBuilding(type, x, y) {
       const spec = STRUCT_SPECS[type];
       if (!spec) return { ok: false, reason: 'Invalid structure' };
+      const hasBuilder = state.units.some(u => u.team === 'player' && u.isBuilder && u.hp > 0);
+      if (!hasBuilder) return { ok: false, reason: 'Train a Builder at Command HQ' };
       if (state.credits < spec.cost) return { ok: false, reason: 'Need $' + spec.cost };
       if (x < 70 || x > MAP_W - 70 || y < 70 || y > MAP_H - 70) return { ok: false, reason: 'Out of bounds' };
       if (y > 815 && y < 935) return { ok: false, reason: 'Cannot build in river' };
@@ -358,9 +430,8 @@
         snapY = bestPool.y;
       }
 
-      // Must be within 540px of an owned building or builder
-      const nearOwned = state.buildings.some(b => b.team === 'player' && b.hp > 0 && dist(snapX, snapY, b.x, b.y) <= 560) ||
-                        state.units.some(u => u.team === 'player' && u.isBuilder && u.hp > 0 && dist(snapX, snapY, u.x, u.y) <= 360);
+      const nearOwned = state.buildings.some(b => b.team === 'player' && b.hp > 0 && dist(snapX, snapY, b.x, b.y) <= 580) ||
+                        state.units.some(u => u.team === 'player' && u.isBuilder && u.hp > 0 && dist(snapX, snapY, u.x, u.y) <= 420);
       if (!nearOwned) return { ok: false, reason: 'Too far from base or Builder' };
 
       for (const b of state.buildings) {
@@ -378,24 +449,54 @@
       const spec = STRUCT_SPECS[type];
       state.credits -= spec.cost;
       const b = addBuilding('player', type, check.x, check.y, { underConstruction: true });
-
-      // Assign selected builders (or nearest builder) to construct it
-      let builders = state.units.filter(u => u.team === 'player' && u.isBuilder && u.hp > 0 && state.selectedIds.includes(u.id));
-      if (!builders.length) {
-        const allB = state.units.filter(u => u.team === 'player' && u.isBuilder && u.hp > 0)
-          .sort((a, c) => dist(a.x, a.y, b.x, b.y) - dist(c.x, c.y, b.x, b.y));
-        if (allB.length) builders = [allB[0]];
-      }
-      builders.forEach(bu => {
-        bu.buildTargetId = b.id;
-        bu.tx = b.x;
-        bu.ty = b.y + b.r + 22;
-        bu.attackMove = false;
-      });
+      const disp = assignBuilderToSite(b, true);
       state.markers.push({ x: b.x, y: b.y, color: '#66ff7a', ttl: 0.9, maxTtl: 0.9 });
-      state.lastComms = 'CONSTRUCTION STARTED: ' + spec.name.toUpperCase();
+      state.lastComms = disp.queued
+        ? ('QUEUED BUILD: ' + spec.name.toUpperCase() + ' (BUILDER WILL MOVE AFTER CURRENT JOB)')
+        : ('CONSTRUCTION STARTED: ' + spec.name.toUpperCase());
       state.lastCommsTone = 'normal';
-      return { ok: true, building: b };
+      return { ok: true, building: b, queued: !!disp.queued };
+    }
+
+    function dispatchBuilder(buildingId) {
+      const b = state.buildings.find(x => x.id === buildingId && x.team === 'player' && x.hp > 0);
+      if (!b) return { ok: false, reason: 'Structure not found' };
+      if (b.built && b.hp >= b.maxHp) return { ok: false, reason: 'Already at full HP' };
+      const disp = assignBuilderToSite(b, false);
+      if (!disp.ok) return disp;
+      state.markers.push({ x: b.x, y: b.y, color: '#66ff7a', ttl: 0.9, maxTtl: 0.9 });
+      const label = b.built ? 'REPAIRING ' : 'RESUMING ';
+      state.lastComms = disp.queued
+        ? ('QUEUED ' + label + STRUCT_SPECS[b.type].name.toUpperCase())
+        : ('BUILDER DISPATCHED: ' + label + STRUCT_SPECS[b.type].name.toUpperCase());
+      state.lastCommsTone = 'normal';
+      return disp;
+    }
+
+    function sendBuildersToRepair() {
+      const needWork = state.buildings
+        .filter(b => b.team === 'player' && b.hp > 0 && (!b.built || b.hp < b.maxHp));
+      if (!needWork.length) {
+        state.lastComms = 'ALL FRIENDLY STRUCTURES COMPLETE AND AT FULL HP';
+        state.lastCommsTone = 'normal';
+        return { ok: false };
+      }
+      // Prioritize unfinished structures first, then lowest HP
+      needWork.sort((a, c) => (a.built ? 1 : 0) - (c.built ? 1 : 0) || (a.hp / a.maxHp) - (c.hp / c.maxHp));
+      const builders = state.units.filter(u => u.team === 'player' && u.isBuilder && u.hp > 0 && state.selectedIds.includes(u.id));
+      const list = builders.length ? builders : state.units.filter(u => u.team === 'player' && u.isBuilder && u.hp > 0);
+      if (!list.length) return { ok: false };
+      list.forEach((bu, idx) => {
+        const tgt = needWork[idx % needWork.length];
+        bu.buildTargetId = tgt.id;
+        bu.tx = tgt.x;
+        bu.ty = tgt.y + tgt.r + 22;
+        bu.forceMove = false;
+      });
+      state.markers.push({ x: needWork[0].x, y: needWork[0].y, color: '#66ff7a', ttl: 0.9, maxTtl: 0.9 });
+      state.lastComms = 'BUILDERS SENT TO FINISH / REPAIR STRUCTURES';
+      state.lastCommsTone = 'normal';
+      return { ok: true, target: needWork[0] };
     }
 
     function queueUnit(buildingId, unitType) {
@@ -446,14 +547,15 @@
       return null;
     }
 
-    function selectAt(wx, wy) {
-      // Try player unit first
+    function selectAt(wx, wy, strict) {
+      const uPad = strict ? 8 : 14;
+      const bPad = strict ? 4 : 12;
       let best = null;
-      let bestD = 34;
+      let bestD = strict ? 22 : 34;
       for (const u of state.units) {
         if (u.team !== 'player' || u.hp <= 0) continue;
         const d = dist(wx, wy, u.x, u.y);
-        if (d < Math.max(bestD, u.r + 14)) { bestD = d; best = u; }
+        if (d < Math.max(bestD, u.r + uPad)) { bestD = d; best = u; }
       }
       if (best) {
         state.selectedIds = [best.id];
@@ -461,7 +563,7 @@
       }
       for (const b of state.buildings) {
         if (b.team !== 'player' || b.hp <= 0) continue;
-        if (dist(wx, wy, b.x, b.y) <= b.r + 14) {
+        if (dist(wx, wy, b.x, b.y) <= b.r + bPad) {
           state.selectedIds = [b.id];
           return { kind: 'building', entity: b };
         }
@@ -472,11 +574,11 @@
     function issueOrder(wx, wy) {
       const selUnits = state.units.filter(u => u.team === 'player' && u.hp > 0 && state.selectedIds.includes(u.id));
       if (!selUnits.length) {
-        // If a production building is selected, set rally point
         const selB = state.buildings.find(b => b.team === 'player' && b.hp > 0 && state.selectedIds.includes(b.id) && STRUCT_SPECS[b.type].produces);
         if (selB) {
-          selB.rallyX = clamp(wx, 50, MAP_W - 50);
-          selB.rallyY = clamp(wy, 50, MAP_H - 50);
+          const safe = sanitizeGroundTarget(wx, wy);
+          selB.rallyX = safe.x;
+          selB.rallyY = safe.y;
           state.markers.push({ x: selB.rallyX, y: selB.rallyY, color: '#69c8ff', ttl: 0.7, maxTtl: 0.7 });
           return { ok: true, kind: 'rally' };
         }
@@ -484,7 +586,7 @@
       }
 
       // Check if tapped an unfinished or damaged friendly building with a builder selected
-      const tappedFriendlyB = state.buildings.find(b => b.team === 'player' && b.hp > 0 && (!b.built || b.hp < b.maxHp) && dist(wx, wy, b.x, b.y) <= b.r + 22);
+      const tappedFriendlyB = state.buildings.find(b => b.team === 'player' && b.hp > 0 && (!b.built || b.hp < b.maxHp) && dist(wx, wy, b.x, b.y) <= b.r + 24);
       if (tappedFriendlyB && selUnits.some(u => u.isBuilder)) {
         selUnits.forEach(u => {
           if (u.isBuilder) {
@@ -492,6 +594,7 @@
             u.tx = tappedFriendlyB.x;
             u.ty = tappedFriendlyB.y + tappedFriendlyB.r + 22;
             u.targetId = null;
+            u.forceMove = false;
           }
         });
         state.markers.push({ x: tappedFriendlyB.x, y: tappedFriendlyB.y, color: '#66ff7a', ttl: 0.7, maxTtl: 0.7 });
@@ -502,30 +605,33 @@
       let targetEnemy = null;
       if (!state.weaponsCold) {
         for (const e of state.units) {
-          if (e.team === 'enemy' && e.hp > 0 && dist(wx, wy, e.x, e.y) <= e.r + 24) { targetEnemy = e; break; }
+          if (e.team === 'enemy' && e.hp > 0 && dist(wx, wy, e.x, e.y) <= e.r + 26) { targetEnemy = e; break; }
         }
         if (!targetEnemy) {
           for (const b of state.buildings) {
-            if (b.team === 'enemy' && b.hp > 0 && b.type !== 'spire' && dist(wx, wy, b.x, b.y) <= b.r + 24) { targetEnemy = b; break; }
+            if (b.team === 'enemy' && b.hp > 0 && b.type !== 'spire' && dist(wx, wy, b.x, b.y) <= b.r + 26) { targetEnemy = b; break; }
           }
         }
       }
 
-      const tx = clamp(wx, 45, MAP_W - 45);
-      const ty = clamp(wy, 45, MAP_H - 45);
+      const safe = sanitizeGroundTarget(wx, wy);
       const cols = Math.ceil(Math.sqrt(selUnits.length));
       selUnits.forEach((u, idx) => {
         const row = Math.floor(idx / cols);
         const col = idx % cols;
         const ox = (col - (cols - 1) * 0.5) * 34;
         const oy = (row - Math.floor((selUnits.length - 1) / cols) * 0.5) * 34;
-        u.tx = clamp(tx + ox, 45, MAP_W - 45);
-        u.ty = clamp(ty + oy, 45, MAP_H - 45);
+        const slot = sanitizeGroundTarget(safe.x + ox, safe.y + oy);
+        u.tx = slot.x;
+        u.ty = slot.y;
         u.buildTargetId = null;
+        u.buildQueue = [];
         u.targetId = targetEnemy ? targetEnemy.id : null;
         u.attackMove = true;
+        // Direct ground tap ALWAYS moves units immediately (never frozen mid-fight!)
+        u.forceMove = !targetEnemy;
       });
-      state.markers.push({ x: tx, y: ty, color: targetEnemy ? '#ff5e63' : '#66ff7a', ttl: 0.75, maxTtl: 0.75 });
+      state.markers.push({ x: safe.x, y: safe.y, color: targetEnemy ? '#ff5e63' : '#66ff7a', ttl: 0.75, maxTtl: 0.75 });
       return { ok: true, kind: targetEnemy ? 'attack' : 'move' };
     }
 
@@ -628,26 +734,28 @@
       else events.push({ type: 'sfx', kind: 'gun' });
     }
 
-    function moveWithBridges(u, dx, dy, stepDist) {
-      // Guide units over nearest river bridge if crossing y=875
+    function moveWithBridges(u, stepDist) {
       let goalX = u.tx;
       let goalY = u.ty;
-      const crossingRiver = (u.y > 915 && u.ty < 835) || (u.y < 835 && u.ty > 915);
+      const crossingRiver = (u.y >= 910 && u.ty <= 840) || (u.y <= 840 && u.ty >= 910);
       if (crossingRiver) {
         const bridges = [400, 900, 1400];
         let bestBx = bridges[0];
-        let bestBd = Math.abs(u.x - bestBx);
+        let bestScore = Math.abs(u.x - bestBx) + Math.abs(u.tx - bestBx) * 0.5;
         for (const bx of bridges) {
-          const bd = Math.abs(u.x - bx);
-          if (bd < bestBd) { bestBd = bd; bestBx = bx; }
+          const sc = Math.abs(u.x - bx) + Math.abs(u.tx - bx) * 0.5;
+          if (sc < bestScore) { bestScore = sc; bestBx = bx; }
         }
-        if (Math.abs(u.x - bestBx) > 55) {
+        if (Math.abs(u.x - bestBx) > 58) {
           goalX = bestBx;
-          goalY = u.y > 875 ? 935 : 815;
+          goalY = u.y > 875 ? 932 : 818;
+        } else {
+          goalX = bestBx;
+          goalY = u.y > 875 ? 810 : 940;
         }
       }
       const d = dist(u.x, u.y, goalX, goalY);
-      if (d <= 3) return;
+      if (d <= 4) return;
       const nx = u.x + ((goalX - u.x) / d) * Math.min(d, stepDist);
       const ny = u.y + ((goalY - u.y) / d) * Math.min(d, stepDist);
       u.angle = Math.atan2(goalY - u.y, goalX - u.x);
@@ -671,10 +779,8 @@
       state.credits += state.incomePerSec * d;
       const powerMult = state.lowPower ? 0.55 : 1.0;
 
-      // Clear per-frame construction beams
       state.beams.length = 0;
 
-      // Update transient VFX
       for (let i = state.explosions.length - 1; i >= 0; i--) {
         state.explosions[i].ttl -= d;
         if (state.explosions[i].ttl <= 0) state.explosions.splice(i, 1);
@@ -684,11 +790,12 @@
         if (state.markers[i].ttl <= 0) state.markers.splice(i, 1);
       }
 
-      // Enemy Attack Waves
       if (!state.weaponsCold) {
         state.waveTimer -= d;
         if (state.waveTimer <= 0) {
-          state.waveTimer = isCommander ? Math.max(30, 44 - state.waveNumber * 2) : Math.max(40, 56 - state.waveNumber * 2);
+          state.waveTimer = isCommander
+            ? Math.max(30, 44 - state.waveNumber * 2)
+            : Math.max(40, 56 - state.waveNumber * 2);
           if (spawnAttackWave()) events.push({ type: 'sfx', kind: 'warn' });
         }
       }
@@ -711,7 +818,6 @@
           }
         }
 
-        // Turret combat
         const spec = STRUCT_SPECS[b.type];
         if (b.built && spec && spec.range && !state.weaponsCold) {
           const isEnemyT = b.team === 'enemy';
@@ -736,31 +842,53 @@
         }
       }
 
-      // Units: builder beams, movement, separation, and active combat
+      // Units: builder queues/beams, direct movement, and combat
       for (const u of state.units) {
         if (u.hp <= 0) continue;
         if (u.cd > 0) u.cd = Math.max(0, u.cd - d);
 
-        // Builder logic (construct & auto-repair)
         if (u.isBuilder && u.team === 'player') {
-          let bTarget = u.buildTargetId ? state.buildings.find(b => b.id === u.buildTargetId && b.team === 'player' && b.hp > 0) : null;
+          if (u.forceMove) {
+            moveWithBridges(u, u.speed * d);
+            if (dist(u.x, u.y, u.tx, u.ty) <= 28) u.forceMove = false;
+            continue;
+          }
+
+          let bTarget = u.buildTargetId
+            ? state.buildings.find(b => b.id === u.buildTargetId && b.team === 'player' && b.hp > 0)
+            : null;
           if (bTarget && bTarget.built && bTarget.hp >= bTarget.maxHp) {
             u.buildTargetId = null;
             bTarget = null;
           }
+
+          // Pop next queued building if current build finished
+          while (!bTarget && u.buildQueue.length > 0) {
+            const nextBid = u.buildQueue.shift();
+            const cand = state.buildings.find(b => b.id === nextBid && b.team === 'player' && b.hp > 0 && (!b.built || b.hp < b.maxHp));
+            if (cand) {
+              u.buildTargetId = cand.id;
+              bTarget = cand;
+            }
+          }
+
+          // Idle builder auto-assists nearest unfinished building anywhere or damaged building within 900px
           if (!bTarget) {
-            // Auto-find nearby unfinished or damaged friendly building
             let near = null;
-            let nearD = 260;
+            let nearScore = Infinity;
             for (const b of state.buildings) {
               if (b.team !== 'player' || b.hp <= 0) continue;
-              if (!b.built || b.hp < b.maxHp) {
+              if (!b.built) {
                 const dd = dist(u.x, u.y, b.x, b.y);
-                if (dd < nearD) { nearD = dd; near = b; }
+                if (dd < nearScore) { nearScore = dd; near = b; }
+              } else if (b.hp < b.maxHp) {
+                const dd = dist(u.x, u.y, b.x, b.y);
+                if (dd <= 900 && dd + 1200 < nearScore) { nearScore = dd + 1200; near = b; }
               }
             }
             if (near) bTarget = near;
           }
+
           if (bTarget) {
             const dd = dist(u.x, u.y, bTarget.x, bTarget.y);
             if (dd <= u.range + bTarget.r) {
@@ -777,7 +905,7 @@
                   events.push({ type: 'sfx', kind: 'build' });
                 }
               } else if (bTarget.hp < bTarget.maxHp) {
-                bTarget.hp = Math.min(bTarget.maxHp, bTarget.hp + 45 * d);
+                bTarget.hp = Math.min(bTarget.maxHp, bTarget.hp + 55 * d);
               }
               continue;
             } else {
@@ -785,7 +913,7 @@
               u.ty = bTarget.y + bTarget.r + 18;
             }
           }
-          moveWithBridges(u, u.tx - u.x, u.ty - u.y, u.speed * d);
+          moveWithBridges(u, u.speed * d);
           continue;
         }
 
@@ -832,16 +960,24 @@
             }, events);
             u.cd = u.fireRate;
           }
-        } else if (target && (u.targetId || u.team === 'enemy')) {
-          u.tx = target.x;
-          u.ty = target.y;
-          moveWithBridges(u, u.tx - u.x, u.ty - u.y, u.speed * d);
-        } else {
-          moveWithBridges(u, u.tx - u.x, u.ty - u.y, u.speed * d);
+        }
+
+        // Explicit player move orders ALWAYS keep moving (fire-on-the-move, never stall!)
+        if (u.forceMove) {
+          moveWithBridges(u, u.speed * d);
+          if (dist(u.x, u.y, u.tx, u.ty) <= 36) {
+            u.forceMove = false;
+          }
+        } else if (!inRange) {
+          if (target && (u.targetId || u.team === 'enemy')) {
+            u.tx = target.x;
+            u.ty = target.y;
+          }
+          moveWithBridges(u, u.speed * d);
         }
       }
 
-      // Soft unit separation to prevent stacking
+      // Soft unit separation
       for (let i = 0; i < state.units.length; i++) {
         const a = state.units[i];
         if (a.hp <= 0) continue;
@@ -862,7 +998,7 @@
         }
       }
 
-      // Unit-to-building collision so tanks never stack on solid structures
+      // Unit-to-building solid collision
       for (const u of state.units) {
         if (u.hp <= 0) continue;
         for (const b of state.buildings) {
@@ -929,12 +1065,10 @@
         }
       }
 
-      // Prune dead entities
       state.units = state.units.filter(u => u.hp > 0);
       state.buildings = state.buildings.filter(b => b.hp > 0);
       state.selectedIds = state.selectedIds.filter(id => !!findEntity(id));
 
-      // Anchor Spire arrival check (once all 3 Relays are destroyed)
       if (state.spireUnlocked && !state.spireReached) {
         const spire = state.buildings.find(b => b.type === 'spire');
         if (spire) {
@@ -956,6 +1090,8 @@
       UNIT_SPECS,
       canPlaceBuilding,
       placeBuilding,
+      dispatchBuilder,
+      sendBuildersToRepair,
       queueUnit,
       selectGroup,
       selectByType,
