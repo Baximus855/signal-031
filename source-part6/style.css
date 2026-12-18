@@ -499,3 +499,48 @@ html, body {
 .audioHint {
   cursor: pointer;
 }
+
+/* MOBILE_CONTROLS_AND_COMIC_V30 */
+.sideCol {
+  padding-bottom: max(18px, env(safe-area-inset-bottom)) !important;
+}
+.groupRow {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 5px !important;
+  padding: 6px 4px 10px !important;
+  flex-shrink: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+.grpBtn {
+  width: 100% !important;
+  min-height: 38px !important;
+  padding: 8px 6px !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.06em !important;
+  white-space: nowrap !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  touch-action: manipulation !important;
+  -webkit-tap-highlight-color: rgba(104, 255, 170, 0.35);
+  transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+}
+.grpBtn:active,
+.grpBtn.grpFlash {
+  transform: scale(0.96);
+  background: #225e3b !important;
+  border-color: #7dffb3 !important;
+  color: #ffffff !important;
+}
+.sideBtn {
+  touch-action: manipulation !important;
+  min-height: 36px !important;
+}
+.comicNav.comicNavLast {
+  grid-template-columns: 1fr !important;
+}
+#comicNextBtn.hidden {
+  display: none !important;
+}

@@ -1010,11 +1010,11 @@
     typeof document !== 'undefined' && doc === document
   );
   const LIVE_SAVE_KEY = 's031_part6_live_v1';
+  const SNAP_SAVE_KEY = 's031_part6_snaps_v1';
   const STINGER_SEEN_KEY = 's031_stinger_seen';
   const CALLSIGN_KEY = 's031_callsign';
 
-  let battleSnaps = [];
-  let snapMarks = { s1: false, s2: false, s3: false, s4: false };
+  let battleSnaps = { s1: null, s2: null, s3: null, s4: null };
   let codecRaf = 0;
   let codecActive = false;
   let comicPageIdx = 0;
@@ -1023,6 +1023,29 @@
   let hijackBypass = false;
   let hijackTimerIds = [];
   let staticRaf = 0;
+
+  function loadStoredSnaps() {
+    if (!isRealBrowser || !win.sessionStorage) return;
+    try {
+      const raw = win.sessionStorage.getItem(SNAP_SAVE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        ['s1', 's2', 's3', 's4'].forEach(function (k) {
+          if (typeof parsed[k] === 'string' && parsed[k].startsWith('data:image')) {
+            battleSnaps[k] = parsed[k];
+          }
+        });
+      }
+    } catch (_) {}
+  }
+
+  function saveStoredSnaps() {
+    if (!isRealBrowser || !win.sessionStorage) return;
+    try {
+      win.sessionStorage.setItem(SNAP_SAVE_KEY, JSON.stringify(battleSnaps));
+    } catch (_) {}
+  }
 
   function getCallsign() {
     try {
@@ -1035,36 +1058,45 @@
   }
 
   function resetFinaleSession() {
-    battleSnaps = [];
-    snapMarks = { s1: false, s2: false, s3: false, s4: false };
+    battleSnaps = { s1: null, s2: null, s3: null, s4: null };
+    try { if (isRealBrowser && win.sessionStorage) win.sessionStorage.removeItem(SNAP_SAVE_KEY); } catch (_) {}
     pendingExitAction = null;
     const hint = doc.getElementById('briefAudioHint');
     if (hint) hint.classList.add('hidden');
   }
 
-  function captureCanvasSnap(tag, burst, caption) {
-    if (!isRealBrowser || !els.tacCanvas || typeof els.tacCanvas.toDataURL !== 'function') return;
+  function captureCanvasSlot(slot) {
+    if (!isRealBrowser || !els.tacCanvas || typeof els.tacCanvas.toDataURL !== 'function') return false;
     try {
-      const url = els.tacCanvas.toDataURL('image/webp', 0.62);
+      const url = els.tacCanvas.toDataURL('image/webp', 0.52);
       if (url && url.startsWith('data:image')) {
-        battleSnaps.push({ tag: tag, burst: burst, caption: caption, img: url });
+        battleSnaps[slot] = url;
+        saveStoredSnaps();
+        return true;
       }
     } catch (_) {}
+    return false;
   }
 
   function maybeCaptureBattleSnap() {
     if (!isRealBrowser || !started || !sim || !sim.state) return;
     const st = sim.state;
     const t = st.time || 0;
-    if (!snapMarks.s1 && (t >= 12 || (st.buildings && st.buildings.length >= 6))) {
-      snapMarks.s1 = true;
-      captureCanvasSnap('BASE ONLINE', 'ONLINE!', 'Command HQ deployed. Power grid and extractor telemetry locked.');
-    } else if (!snapMarks.s2 && t >= 34) {
-      snapMarks.s2 = true;
-      captureCanvasSnap('FIRST CONTACT', 'KAPOW!', 'Armor and infantry engaged along the southern approaches.');
-    } else if (!snapMarks.s3 && t >= 66) {
-      snapMarks.s3 = true;
-      captureCanvasSnap('THE CROSSING', 'BREACH!', 'Assault columns pushing across the river bridges toward the Spire.');
+    if (!battleSnaps.s1 && (t >= 4 || (st.buildings && st.buildings.length >= 4))) {
+      captureCanvasSlot('s1');
+    }
+    if (!battleSnaps.s2) {
+      const inFight = (st.projectiles && st.projectiles.length > 0) || (st.relaysDown >= 1) || t >= 18;
+      if (inFight) captureCanvasSlot('s2');
+    }
+    if (!battleSnaps.s3) {
+      const pushedNorth = (st.relaysDown >= 2) || t >= 36 || (Array.isArray(st.units) && st.units.some(function (u) {
+        return u.team === 'player' && u.hp > 0 && u.y < (st.height || 1800) * 0.52;
+      }));
+      if (pushedNorth) captureCanvasSlot('s3');
+    }
+    if (!battleSnaps.s4 && (st.spireUnlocked || st.relaysDown >= 3)) {
+      captureCanvasSlot('s4');
     }
   }
 
@@ -1093,10 +1125,7 @@
     const codecText = doc.getElementById('codecText');
     if (!codecOv || !codecText) return;
 
-    if (!snapMarks.s4) {
-      snapMarks.s4 = true;
-      captureCanvasSnap('SPIRE ONLINE', 'CHECKMATE!', 'Final hub synchronized. Global relay networks coming online.');
-    }
+    if (!battleSnaps.s4) captureCanvasSlot('s4');
 
     if (els.spireOverlay) els.spireOverlay.classList.add('hidden');
     codecOv.classList.remove('hidden');
@@ -1127,12 +1156,16 @@
   }
 
   function buildComicPages(choice) {
+    loadStoredSnaps();
+    if (!battleSnaps.s4) captureCanvasSlot('s4');
+    const liveNow = battleSnaps.s4 || battleSnaps.s3 || battleSnaps.s2 || battleSnaps.s1 || null;
+    const img1 = battleSnaps.s1 || liveNow || makeFallbackComicSvg('SECTOR 031 // BASE ONLINE', '#4be58e');
+    const img2 = battleSnaps.s2 || liveNow || makeFallbackComicSvg('FRONTLINE ENGAGEMENT', '#ff6b4a');
+    const img3 = battleSnaps.s3 || battleSnaps.s2 || liveNow || makeFallbackComicSvg('CONDUIT CROSSING', '#ffd84d');
+    const img4 = battleSnaps.s4 || liveNow || makeFallbackComicSvg('FINAL HUB ONLINE', '#5cb8ff');
+
     const callsign = getCallsign();
     const isA = (choice === 'A');
-    const s1 = battleSnaps[0] || { burst: 'ONLINE!', caption: 'Command HQ deployed. Signal 031 grid established.', img: makeFallbackComicSvg('SECTOR 031 // BASE ONLINE', '#4be58e') };
-    const s2 = battleSnaps[1] || { burst: 'KAPOW!', caption: 'Heavy armor and strike teams clashed across the industrial zone.', img: makeFallbackComicSvg('FRONTLINE ENGAGEMENT', '#ff6b4a') };
-    const s3 = battleSnaps[2] || { burst: 'BREACH!', caption: 'Bridgehead secured under fire as enemy relays fell dark.', img: makeFallbackComicSvg('CONDUIT CROSSING', '#ffd84d') };
-    const s4 = battleSnaps[3] || { burst: 'CHECKMATE!', caption: 'The Spire came online. The entire grid bowed to ' + callsign + '.', img: makeFallbackComicSvg('FINAL HUB ONLINE', '#5cb8ff') };
     const endHeading = isA ? 'ENDING A // PROTOCOL: SEVER' : 'ENDING B // PROTOCOL: REMAIN';
     const endBlurb = isA
       ? callsign + ' rejected the throne, collapsed the conduit, and walked back through the static.'
@@ -1143,16 +1176,16 @@
         footnote: '* SIGNAL 031 // PART VI: THE STANDARD - CREATED BY CLAYTON BAX',
         html:
           '<div class="comicBanner">' + endHeading + '</div>' +
-          '<div class="comicPanel"><img src="' + s1.img + '" alt="Panel 1"><span class="comicBurst">' + s1.burst + '</span></div>' +
-          '<div class="comicCaption">' + s1.caption + '</div>' +
+          '<div class="comicPanel"><img src="' + img1 + '" alt="Panel 1"><span class="comicBurst">ONLINE!</span></div>' +
+          '<div class="comicCaption">Command HQ deployed. Power grid and extractor telemetry locked.</div>' +
           '<div class="comicTapHint">TAP PAGE TO TURN ▸</div>'
       },
       {
         footnote: '* PUBLISHED BY ONYX DIGITAL INTELLIGENCE // @OnyxAudit',
         html:
           '<div class="comicBanner">ACT II // IRON & STATIC</div>' +
-          '<div class="comicPanel"><img src="' + s2.img + '" alt="Panel 2"><span class="comicBurst">' + s2.burst + '</span></div>' +
-          '<div class="comicCaption">' + s2.caption + '</div>' +
+          '<div class="comicPanel"><img src="' + img2 + '" alt="Panel 2"><span class="comicBurst">KAPOW!</span></div>' +
+          '<div class="comicCaption">Armor and infantry clashed across the southern approaches under heavy fire.</div>' +
           '<div class="comicTapHint">TAP PAGE TO TURN ▸</div>'
       },
       {
@@ -1160,8 +1193,8 @@
         html:
           '<div class="comicBanner">ACT III // THE FINAL HUB</div>' +
           '<div class="comicSplit">' +
-            '<div class="comicPanel"><img src="' + s3.img + '" alt="Panel 3"><span class="comicBurst">' + s3.burst + '</span></div>' +
-            '<div class="comicPanel"><img src="' + s4.img + '" alt="Panel 4"><span class="comicBurst">' + s4.burst + '</span></div>' +
+            '<div class="comicPanel"><img src="' + img3 + '" alt="Panel 3"><span class="comicBurst">BREACH!</span></div>' +
+            '<div class="comicPanel"><img src="' + img4 + '" alt="Panel 4"><span class="comicBurst">CHECKMATE!</span></div>' +
           '</div>' +
           '<div class="comicCaption">' + endBlurb + '</div>' +
           '<div class="comicTapHint">TAP FOR FINAL PAGE ▸</div>'
@@ -1185,6 +1218,7 @@
     const numEl = doc.getElementById('comicPageNum');
     const prevBtn = doc.getElementById('comicPrevBtn');
     const nextBtn = doc.getElementById('comicNextBtn');
+    const navEl = nextBtn ? nextBtn.parentElement : null;
     const replayInt = doc.getElementById('replayInterceptBtn');
     const rcBtn = doc.getElementById('replayChoiceBtn');
     if (!wrap || !pageEl) return;
@@ -1208,8 +1242,17 @@
     if (numEl) numEl.textContent = 'PAGE ' + (comicPageIdx + 1) + ' / ' + pages.length;
     if (prevBtn) prevBtn.disabled = (comicPageIdx === 0);
     if (nextBtn) {
-      nextBtn.textContent = isLast ? 'FINAL PAGE' : 'NEXT PAGE ▸';
-      nextBtn.disabled = isLast;
+      if (isLast) {
+        nextBtn.classList.add('hidden');
+      } else {
+        nextBtn.classList.remove('hidden');
+        nextBtn.textContent = 'NEXT PAGE ▸';
+        nextBtn.disabled = false;
+      }
+    }
+    if (navEl) {
+      if (isLast) navEl.classList.add('comicNavLast');
+      else navEl.classList.remove('comicNavLast');
     }
     if (card) {
       card.classList.add('comicActive');
@@ -1270,13 +1313,13 @@
       if (sub) sub.textContent = 'VERIFYING CARRIER ROUTE // 031.99';
       if (box) box.classList.remove('hidden');
       try { audio.sfx('uplinkAlarm'); } catch (_) {}
-    }, 850));
+    }, 550));
 
     hijackTimerIds.push(setTimeout(function () {
       if (title) title.textContent = 'CANNOT MAKE UPLINK';
       if (sub) sub.textContent = 'ERR 031 // UNKNOWN CARRIER OVERRIDE';
       try { audio.sfx('uplinkAlarm'); } catch (_) {}
-    }, 1900));
+    }, 1800));
 
     hijackTimerIds.push(setTimeout(function () {
       if (box) box.classList.add('hidden');
@@ -1299,14 +1342,14 @@
         drawNoise();
       }
       try { audio.sfx('staticBurst'); } catch (_) {}
-    }, 2900));
+    }, 3350));
 
     hijackTimerIds.push(setTimeout(function () {
       clearHijackTimers();
       ov.classList.add('hidden');
       if (stCanvas) stCanvas.classList.add('hidden');
       openStinger();
-    }, 3950));
+    }, 4300));
   }
 
   function onStingerEndBlack() {
@@ -1384,6 +1427,7 @@
       sim = S.createSim(selectedMode);
       if (!sim.importSnapshot(data.snap)) return false;
       started = true;
+      loadStoredSnaps();
       if (typeof data.zoomIdx === 'number') zoomIdx = data.zoomIdx;
       if (typeof data.zoom === 'number') zoom = data.zoom;
       if (els.zoomBtn) els.zoomBtn.textContent = zoom.toFixed(1) + 'x';
@@ -1414,6 +1458,42 @@
   }
 
   if (isRealBrowser) {
+    loadStoredSnaps();
+
+    // Instant mobile pointerdown response + guaranteed army selection & camera focus on grp1/grp2/grp3
+    ['grp1', 'grp2', 'grp3'].forEach(function (gid) {
+      const btn = doc.getElementById(gid);
+      if (!btn) return;
+      let lastFastTs = 0;
+      btn.addEventListener('pointerdown', function (ev) {
+        if (ev.button && ev.button !== 0) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        lastFastTs = Date.now();
+        btn.classList.add('grpFlash');
+        setTimeout(function () { btn.classList.remove('grpFlash'); }, 180);
+        btn.click();
+        if (gid === 'grp2' && sim && sim.state && Array.isArray(sim.state.units)) {
+          const combat = sim.state.units.filter(function (u) {
+            return u.team === 'player' && u.hp > 0 && u.type !== 'builder';
+          });
+          if (combat.length) {
+            sim.state.selectedIds = combat.map(function (u) { return u.id; });
+            let sx = 0, sy = 0;
+            for (let i = 0; i < combat.length; i++) { sx += combat[i].x; sy += combat[i].y; }
+            try { centerCamOn(sx / combat.length, sy / combat.length); } catch (_) {}
+            try { lastSideKey = ''; updateHud(); } catch (_) {}
+          }
+        }
+      }, { passive: false });
+      btn.addEventListener('click', function (ev) {
+        if (lastFastTs && (Date.now() - lastFastTs) < 420 && ev.isTrusted) {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+        }
+      }, true);
+    });
+
     const codecContinueBtn = doc.getElementById('codecContinueBtn');
     if (codecContinueBtn) {
       codecContinueBtn.addEventListener('click', function () {
