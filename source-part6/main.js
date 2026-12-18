@@ -520,7 +520,9 @@
       renderSpireStep();
       if (els.spireOverlay) els.spireOverlay.classList.remove('hidden');
       resetHoldVisuals();
-    }
+    
+    if (typeof maybeShowCodecCoronation === 'function') maybeShowCodecCoronation(jumpToChoice);
+  }
 
     function advanceSpire() {
       if (spireIdx < S.SPIRE_STEPS.length - 1) {
@@ -574,7 +576,9 @@
       if (els.endMotto) els.endMotto.textContent = '"' + spec.motto + '"';
       if (els.stingerTriggerBtn) els.stingerTriggerBtn.classList.toggle('hidden', choice !== 'B');
       if (els.endingOverlay) els.endingOverlay.classList.remove('hidden');
-    }
+    
+    if (typeof openComicCredits === 'function') openComicCredits(choice);
+  }
 
     function startHold(choice) {
       if (holdTimer) clearInterval(holdTimer);
@@ -655,16 +659,17 @@
         if (els.stingerSub) els.stingerSub.textContent = 'COUNTERPART';
         if (els.stingerLine) els.stingerLine.textContent = "\"We've been waiting for you.\"";
       }
-      if (elapsed >= 18.8 && !stingerFlags.line2) {
+      if (elapsed >= 19.8 && !stingerFlags.line2) {
         stingerFlags.line2 = true;
         if (els.stingerLine) els.stingerLine.textContent = "\"You thought you were the only one...\"";
       }
-      if (elapsed >= 20.8 && !stingerFlags.endBlack) {
+      if (elapsed >= 23.8 && !stingerFlags.endBlack) {
         stingerFlags.endBlack = true;
         audio.stopAll();
         if (els.stingerSub) els.stingerSub.textContent = 'SIGNAL 031 // TRANSMISSION CLOSED';
         if (els.stingerLine) els.stingerLine.textContent = '';
-        if (els.stingerQuote) els.stingerQuote.textContent = '"' + S.MOTTO_TRUTH + '"';
+        if (els.stingerQuote) els.stingerQuote.textContent = '// CARRIER TERMINATED - SIGNAL 031';
+      if (typeof onStingerEndBlack === 'function') onStingerEndBlack();
         if (els.stingerActions) els.stingerActions.classList.remove('hidden');
       }
     }
@@ -690,11 +695,12 @@
       if (typeof w.requestAnimationFrame === 'function') {
         stingerRaf = w.requestAnimationFrame(loop);
       } else {
-        renderStingerFrame(21.5);
+        renderStingerFrame(24.5);
       }
     }
 
     function startMission() {
+    if (typeof resetFinaleSession === 'function') resetFinaleSession();
       audio.unlock();
       audio.setMode('tactical');
       audio.sfx('cmd');
@@ -752,7 +758,8 @@
       }
 
       if (typeof w.requestAnimationFrame === 'function') {
-        w.requestAnimationFrame(frame);
+        if (typeof maybeCaptureBattleSnap === 'function') maybeCaptureBattleSnap();
+    w.requestAnimationFrame(frame);
       }
     }
 
@@ -996,7 +1003,507 @@
       w.requestAnimationFrame(frame);
     }
 
-    return {
+    
+  // FINALE_AND_PERSIST_V3
+  const isRealBrowser = (
+    typeof window !== 'undefined' && win === window &&
+    typeof document !== 'undefined' && doc === document
+  );
+  const LIVE_SAVE_KEY = 's031_part6_live_v1';
+  const STINGER_SEEN_KEY = 's031_stinger_seen';
+  const CALLSIGN_KEY = 's031_callsign';
+
+  let battleSnaps = [];
+  let snapMarks = { s1: false, s2: false, s3: false, s4: false };
+  let codecRaf = 0;
+  let codecActive = false;
+  let comicPageIdx = 0;
+  let comicChoice = 'A';
+  let pendingExitAction = null;
+  let hijackBypass = false;
+  let hijackTimerIds = [];
+  let staticRaf = 0;
+
+  function getCallsign() {
+    try {
+      if (!isRealBrowser || !win.localStorage) return 'Commander';
+      const raw = (win.localStorage.getItem(CALLSIGN_KEY) || '').replace(/[^\w\s-]/g, '').trim().slice(0, 16);
+      return raw || 'Commander';
+    } catch (_) {
+      return 'Commander';
+    }
+  }
+
+  function resetFinaleSession() {
+    battleSnaps = [];
+    snapMarks = { s1: false, s2: false, s3: false, s4: false };
+    pendingExitAction = null;
+    const hint = doc.getElementById('briefAudioHint');
+    if (hint) hint.classList.add('hidden');
+  }
+
+  function captureCanvasSnap(tag, burst, caption) {
+    if (!isRealBrowser || !els.tacCanvas || typeof els.tacCanvas.toDataURL !== 'function') return;
+    try {
+      const url = els.tacCanvas.toDataURL('image/webp', 0.62);
+      if (url && url.startsWith('data:image')) {
+        battleSnaps.push({ tag: tag, burst: burst, caption: caption, img: url });
+      }
+    } catch (_) {}
+  }
+
+  function maybeCaptureBattleSnap() {
+    if (!isRealBrowser || !started || !sim || !sim.state) return;
+    const st = sim.state;
+    const t = st.time || 0;
+    if (!snapMarks.s1 && (t >= 12 || (st.buildings && st.buildings.length >= 6))) {
+      snapMarks.s1 = true;
+      captureCanvasSnap('BASE ONLINE', 'ONLINE!', 'Command HQ deployed. Power grid and extractor telemetry locked.');
+    } else if (!snapMarks.s2 && t >= 34) {
+      snapMarks.s2 = true;
+      captureCanvasSnap('FIRST CONTACT', 'KAPOW!', 'Armor and infantry engaged along the southern approaches.');
+    } else if (!snapMarks.s3 && t >= 66) {
+      snapMarks.s3 = true;
+      captureCanvasSnap('THE CROSSING', 'BREACH!', 'Assault columns pushing across the river bridges toward the Spire.');
+    }
+  }
+
+  function makeFallbackComicSvg(label, accent) {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="160">' +
+      '<rect width="320" height="160" fill="#101820"/>' +
+      '<path d="M0 80 H320 M160 0 V160" stroke="' + accent + '" stroke-opacity="0.25"/>' +
+      '<rect x="18" y="18" width="284" height="124" fill="none" stroke="' + accent + '" stroke-width="2"/>' +
+      '<text x="160" y="86" fill="#e8f2fc" font-family="monospace" font-size="14" font-weight="bold" text-anchor="middle">' + label + '</text>' +
+      '</svg>';
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+  }
+
+  function stopCodecLoop() {
+    codecActive = false;
+    if (codecRaf && isRealBrowser && win.cancelAnimationFrame) {
+      win.cancelAnimationFrame(codecRaf);
+    }
+    codecRaf = 0;
+  }
+
+  function maybeShowCodecCoronation(jumpToChoice) {
+    if (!isRealBrowser || jumpToChoice) return;
+    const codecOv = doc.getElementById('codecOverlay');
+    const codecCanvas = doc.getElementById('codecPortrait');
+    const codecText = doc.getElementById('codecText');
+    if (!codecOv || !codecText) return;
+
+    if (!snapMarks.s4) {
+      snapMarks.s4 = true;
+      captureCanvasSnap('SPIRE ONLINE', 'CHECKMATE!', 'Final hub synchronized. Global relay networks coming online.');
+    }
+
+    if (els.spireOverlay) els.spireOverlay.classList.add('hidden');
+    codecOv.classList.remove('hidden');
+
+    const callsign = getCallsign();
+    const fullLine =
+      '"It has been a glorious victory, ' + callsign + '. Every national command and global front has revolted against their leaders and denounced them - naming you the Supreme Leader of this world. All garrisons stand down. We are ready, and we stand at your attention. All hail, ' + callsign + '."';
+
+    codecText.textContent = '';
+    try { audio.sfx('codecRing'); } catch (_) {}
+
+    const startTs = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    codecActive = true;
+    const ctx = codecCanvas && codecCanvas.getContext ? codecCanvas.getContext('2d') : null;
+
+    function tickCodec(now) {
+      if (!codecActive) return;
+      const elapsed = ((now || Date.now()) - startTs) / 1000;
+      const chars = Math.min(fullLine.length, Math.floor(elapsed * 42));
+      codecText.textContent = fullLine.slice(0, chars);
+      const speaking = chars < fullLine.length;
+      if (ctx && typeof S.renderCodecPortrait === 'function') {
+        S.renderCodecPortrait(ctx, codecCanvas.width, codecCanvas.height, elapsed, speaking);
+      }
+      codecRaf = win.requestAnimationFrame(tickCodec);
+    }
+    codecRaf = win.requestAnimationFrame(tickCodec);
+  }
+
+  function buildComicPages(choice) {
+    const callsign = getCallsign();
+    const isA = (choice === 'A');
+    const s1 = battleSnaps[0] || { burst: 'ONLINE!', caption: 'Command HQ deployed. Signal 031 grid established.', img: makeFallbackComicSvg('SECTOR 031 // BASE ONLINE', '#4be58e') };
+    const s2 = battleSnaps[1] || { burst: 'KAPOW!', caption: 'Heavy armor and strike teams clashed across the industrial zone.', img: makeFallbackComicSvg('FRONTLINE ENGAGEMENT', '#ff6b4a') };
+    const s3 = battleSnaps[2] || { burst: 'BREACH!', caption: 'Bridgehead secured under fire as enemy relays fell dark.', img: makeFallbackComicSvg('CONDUIT CROSSING', '#ffd84d') };
+    const s4 = battleSnaps[3] || { burst: 'CHECKMATE!', caption: 'The Spire came online. The entire grid bowed to ' + callsign + '.', img: makeFallbackComicSvg('FINAL HUB ONLINE', '#5cb8ff') };
+    const endHeading = isA ? 'ENDING A // PROTOCOL: SEVER' : 'ENDING B // PROTOCOL: REMAIN';
+    const endBlurb = isA
+      ? callsign + ' rejected the throne, collapsed the conduit, and walked back through the static.'
+      : callsign + ' accepted the chair and held the standard while the other world sealed behind them.';
+
+    return [
+      {
+        footnote: '* SIGNAL 031 // PART VI: THE STANDARD - CREATED BY CLAYTON BAX',
+        html:
+          '<div class="comicBanner">' + endHeading + '</div>' +
+          '<div class="comicPanel"><img src="' + s1.img + '" alt="Panel 1"><span class="comicBurst">' + s1.burst + '</span></div>' +
+          '<div class="comicCaption">' + s1.caption + '</div>' +
+          '<div class="comicTapHint">TAP PAGE TO TURN ▸</div>'
+      },
+      {
+        footnote: '* PUBLISHED BY ONYX DIGITAL INTELLIGENCE // @OnyxAudit',
+        html:
+          '<div class="comicBanner">ACT II // IRON & STATIC</div>' +
+          '<div class="comicPanel"><img src="' + s2.img + '" alt="Panel 2"><span class="comicBurst">' + s2.burst + '</span></div>' +
+          '<div class="comicCaption">' + s2.caption + '</div>' +
+          '<div class="comicTapHint">TAP PAGE TO TURN ▸</div>'
+      },
+      {
+        footnote: '* ENGINE, CANVAS & AUDIO ARCHITECTURE // SIGNAL 031 ANTHOLOGY',
+        html:
+          '<div class="comicBanner">ACT III // THE FINAL HUB</div>' +
+          '<div class="comicSplit">' +
+            '<div class="comicPanel"><img src="' + s3.img + '" alt="Panel 3"><span class="comicBurst">' + s3.burst + '</span></div>' +
+            '<div class="comicPanel"><img src="' + s4.img + '" alt="Panel 4"><span class="comicBurst">' + s4.burst + '</span></div>' +
+          '</div>' +
+          '<div class="comicCaption">' + endBlurb + '</div>' +
+          '<div class="comicTapHint">TAP FOR FINAL PAGE ▸</div>'
+      },
+      {
+        footnote: '* END OF ISSUE VI - CLAYTON BAX // ONYX DIGITAL INTELLIGENCE // SIGNAL 031',
+        html:
+          '<div class="comicBanner">FIN // SIGNAL 031 ANTHOLOGY</div>' +
+          '<div class="comicCaption">Callsign: ' + callsign + ' · Outcome: ' + (isA ? 'SEVERED' : 'REMAINED') + '. Choose your next directive below.</div>' +
+          '<div class="comicMotto">"' + (S.MOTTO_STANDARD || "Truth has no flag nor favour, only a standard. And it's heavy.") + '"</div>'
+      }
+    ];
+  }
+
+  function renderComicPage() {
+    if (!isRealBrowser) return;
+    const card = doc.getElementById('endingCard');
+    const wrap = doc.getElementById('comicWrap');
+    const pageEl = doc.getElementById('comicPage');
+    const footEl = doc.getElementById('comicFootnote');
+    const numEl = doc.getElementById('comicPageNum');
+    const prevBtn = doc.getElementById('comicPrevBtn');
+    const nextBtn = doc.getElementById('comicNextBtn');
+    const replayInt = doc.getElementById('replayInterceptBtn');
+    const rcBtn = doc.getElementById('replayChoiceBtn');
+    if (!wrap || !pageEl) return;
+
+    if (rcBtn && rcBtn.parentElement && rcBtn.parentElement !== card) {
+      rcBtn.parentElement.classList.add('comicExits');
+    } else if (rcBtn) {
+      ['replayChoiceBtn', 'replayPartBtn', 'hubBtn'].forEach(function (id) {
+        const b = doc.getElementById(id);
+        if (b) b.classList.add('comicExits');
+      });
+    }
+
+    const pages = buildComicPages(comicChoice);
+    comicPageIdx = Math.max(0, Math.min(pages.length - 1, comicPageIdx));
+    const cur = pages[comicPageIdx];
+    const isLast = (comicPageIdx === pages.length - 1);
+
+    pageEl.innerHTML = cur.html;
+    if (footEl) footEl.textContent = cur.footnote;
+    if (numEl) numEl.textContent = 'PAGE ' + (comicPageIdx + 1) + ' / ' + pages.length;
+    if (prevBtn) prevBtn.disabled = (comicPageIdx === 0);
+    if (nextBtn) {
+      nextBtn.textContent = isLast ? 'FINAL PAGE' : 'NEXT PAGE ▸';
+      nextBtn.disabled = isLast;
+    }
+    if (card) {
+      card.classList.add('comicActive');
+      if (isLast) card.classList.remove('comicHideExits');
+      else card.classList.add('comicHideExits');
+    }
+    if (replayInt) {
+      let seen = false;
+      try { seen = (win.localStorage && win.localStorage.getItem(STINGER_SEEN_KEY) === '1'); } catch (_) {}
+      if (isLast && seen) replayInt.classList.remove('hidden');
+      else replayInt.classList.add('hidden');
+    }
+  }
+
+  function openComicCredits(choice) {
+    if (!isRealBrowser) return;
+    comicChoice = choice || 'A';
+    comicPageIdx = 0;
+    const wrap = doc.getElementById('comicWrap');
+    if (wrap) wrap.classList.remove('hidden');
+    if (els.stingerTriggerBtn) els.stingerTriggerBtn.classList.add('hidden');
+    renderComicPage();
+  }
+
+  function clearHijackTimers() {
+    while (hijackTimerIds.length) {
+      clearTimeout(hijackTimerIds.pop());
+    }
+    if (staticRaf && isRealBrowser && win.cancelAnimationFrame) {
+      win.cancelAnimationFrame(staticRaf);
+    }
+    staticRaf = 0;
+  }
+
+  function launchUplinkHijack(afterAction) {
+    if (!isRealBrowser) return;
+    clearHijackTimers();
+    pendingExitAction = (typeof afterAction === 'function') ? afterAction : null;
+    if (els.endingOverlay) els.endingOverlay.classList.add('hidden');
+
+    const ov = doc.getElementById('uplinkHijackOverlay');
+    const box = doc.getElementById('uplinkAlertBox');
+    const title = doc.getElementById('uplinkAlertTitle');
+    const sub = doc.getElementById('uplinkAlertSub');
+    const stCanvas = doc.getElementById('uplinkStaticCanvas');
+    if (!ov) {
+      openStinger();
+      return;
+    }
+
+    try { audio.stopAll(); } catch (_) {}
+    ov.classList.remove('hidden');
+    if (box) box.classList.add('hidden');
+    if (stCanvas) stCanvas.classList.add('hidden');
+
+    hijackTimerIds.push(setTimeout(function () {
+      if (title) title.textContent = 'INITIATING UPLINK...';
+      if (sub) sub.textContent = 'VERIFYING CARRIER ROUTE // 031.99';
+      if (box) box.classList.remove('hidden');
+      try { audio.sfx('uplinkAlarm'); } catch (_) {}
+    }, 850));
+
+    hijackTimerIds.push(setTimeout(function () {
+      if (title) title.textContent = 'CANNOT MAKE UPLINK';
+      if (sub) sub.textContent = 'ERR 031 // UNKNOWN CARRIER OVERRIDE';
+      try { audio.sfx('uplinkAlarm'); } catch (_) {}
+    }, 1900));
+
+    hijackTimerIds.push(setTimeout(function () {
+      if (box) box.classList.add('hidden');
+      if (stCanvas) {
+        stCanvas.classList.remove('hidden');
+        stCanvas.width = 240;
+        stCanvas.height = 160;
+        const sctx = stCanvas.getContext('2d');
+        function drawNoise() {
+          if (!sctx) return;
+          const img = sctx.createImageData(stCanvas.width, stCanvas.height);
+          const buf = img.data;
+          for (let i = 0; i < buf.length; i += 4) {
+            const v = (Math.random() * 255) | 0;
+            buf[i] = v; buf[i + 1] = v; buf[i + 2] = v; buf[i + 3] = 255;
+          }
+          sctx.putImageData(img, 0, 0);
+          staticRaf = win.requestAnimationFrame(drawNoise);
+        }
+        drawNoise();
+      }
+      try { audio.sfx('staticBurst'); } catch (_) {}
+    }, 2900));
+
+    hijackTimerIds.push(setTimeout(function () {
+      clearHijackTimers();
+      ov.classList.add('hidden');
+      if (stCanvas) stCanvas.classList.add('hidden');
+      openStinger();
+    }, 3950));
+  }
+
+  function onStingerEndBlack() {
+    if (!isRealBrowser) return;
+    try {
+      if (win.localStorage) win.localStorage.setItem(STINGER_SEEN_KEY, '1');
+    } catch (_) {}
+    if (typeof pendingExitAction === 'function') {
+      const fn = pendingExitAction;
+      pendingExitAction = null;
+      hijackTimerIds.push(setTimeout(function () {
+        try {
+          if (els.stingerOverlay) els.stingerOverlay.classList.add('hidden');
+          stopStingerLoop();
+        } catch (_) {}
+        fn();
+      }, 2800));
+    }
+  }
+
+  function isLiveMatchScreen() {
+    if (!started || !sim || typeof sim.exportSnapshot !== 'function') return false;
+    if (els.briefOverlay && !els.briefOverlay.classList.contains('hidden')) return false;
+    if (els.endingOverlay && !els.endingOverlay.classList.contains('hidden')) return false;
+    if (els.defeatOverlay && !els.defeatOverlay.classList.contains('hidden')) return false;
+    if (els.stingerOverlay && !els.stingerOverlay.classList.contains('hidden')) return false;
+    const codecOv = doc.getElementById('codecOverlay');
+    if (codecOv && !codecOv.classList.contains('hidden')) return false;
+    return true;
+  }
+
+  function saveLiveSnapshot() {
+    if (!isRealBrowser) return;
+    try {
+      if (isLiveMatchScreen()) {
+        const payload = {
+          ts: Date.now(),
+          selectedMode: selectedMode,
+          zoomIdx: zoomIdx,
+          zoom: zoom,
+          cam: { x: cam.x, y: cam.y },
+          snap: sim.exportSnapshot()
+        };
+        win.localStorage.setItem(LIVE_SAVE_KEY, JSON.stringify(payload));
+      } else if (
+        (els.endingOverlay && !els.endingOverlay.classList.contains('hidden')) ||
+        (els.defeatOverlay && !els.defeatOverlay.classList.contains('hidden')) ||
+        (els.stingerOverlay && !els.stingerOverlay.classList.contains('hidden'))
+      ) {
+        win.localStorage.removeItem(LIVE_SAVE_KEY);
+      }
+    } catch (_) {}
+  }
+
+  function syncViewportOnly() {
+    try { resizePlayCanvas(); } catch (_) {}
+    try { resizeStingerCanvas(); } catch (_) {}
+    try { updateHud(); } catch (_) {}
+  }
+
+  function restoreLiveSnapshot() {
+    if (!isRealBrowser) return false;
+    try {
+      const raw = win.localStorage.getItem(LIVE_SAVE_KEY);
+      if (!raw) return false;
+      const data = JSON.parse(raw);
+      if (!data || !data.snap || !data.snap.state) return false;
+      if (Date.now() - (data.ts || 0) > 12 * 3600 * 1000) {
+        win.localStorage.removeItem(LIVE_SAVE_KEY);
+        return false;
+      }
+      selectedMode = data.selectedMode || selectedMode;
+      sim = S.createSim(selectedMode);
+      if (!sim.importSnapshot(data.snap)) return false;
+      started = true;
+      if (typeof data.zoomIdx === 'number') zoomIdx = data.zoomIdx;
+      if (typeof data.zoom === 'number') zoom = data.zoom;
+      if (els.zoomBtn) els.zoomBtn.textContent = zoom.toFixed(1) + 'x';
+      if (els.briefOverlay) els.briefOverlay.classList.add('hidden');
+      if (els.endingOverlay) els.endingOverlay.classList.add('hidden');
+      if (els.spireOverlay) els.spireOverlay.classList.add('hidden');
+      if (els.stingerOverlay) els.stingerOverlay.classList.add('hidden');
+      if (els.defeatOverlay) els.defeatOverlay.classList.add('hidden');
+      stopStingerLoop();
+      resizePlayCanvas();
+      if (data.cam && typeof data.cam.x === 'number' && typeof data.cam.y === 'number') {
+        cam.x = data.cam.x;
+        cam.y = data.cam.y;
+      }
+      lastSideKey = '';
+      updateHud();
+      doc.addEventListener('pointerdown', function () {
+        try { audio.unlock(); audio.setMode('tactical'); } catch (_) {}
+      }, { once: true, passive: true });
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  if (isRealBrowser) {
+    const codecContinueBtn = doc.getElementById('codecContinueBtn');
+    if (codecContinueBtn) {
+      codecContinueBtn.addEventListener('click', function () {
+        stopCodecLoop();
+        const codecOv = doc.getElementById('codecOverlay');
+        if (codecOv) codecOv.classList.add('hidden');
+        if (els.spireOverlay) els.spireOverlay.classList.remove('hidden');
+        try { audio.sfx('cmd'); } catch (_) {}
+      });
+    }
+
+    const comicPage = doc.getElementById('comicPage');
+    const comicPrevBtn = doc.getElementById('comicPrevBtn');
+    const comicNextBtn = doc.getElementById('comicNextBtn');
+    const replayInt = doc.getElementById('replayInterceptBtn');
+    if (comicPage) {
+      comicPage.addEventListener('click', function () {
+        if (comicPageIdx < 3) {
+          comicPageIdx += 1;
+          try { audio.sfx('cmd'); } catch (_) {}
+          renderComicPage();
+        }
+      });
+    }
+    if (comicPrevBtn) {
+      comicPrevBtn.addEventListener('click', function () {
+        if (comicPageIdx > 0) {
+          comicPageIdx -= 1;
+          try { audio.sfx('cmd'); } catch (_) {}
+          renderComicPage();
+        }
+      });
+    }
+    if (comicNextBtn) {
+      comicNextBtn.addEventListener('click', function () {
+        if (comicPageIdx < 3) {
+          comicPageIdx += 1;
+          try { audio.sfx('cmd'); } catch (_) {}
+          renderComicPage();
+        }
+      });
+    }
+    if (replayInt) {
+      replayInt.addEventListener('click', function () {
+        launchUplinkHijack(null);
+      });
+    }
+
+    ['replayChoiceBtn', 'replayPartBtn', 'hubBtn'].forEach(function (btnId) {
+      const btn = doc.getElementById(btnId);
+      if (!btn) return;
+      btn.addEventListener('click', function (ev) {
+        if (hijackBypass) return;
+        let seen = false;
+        try { seen = (win.localStorage && win.localStorage.getItem(STINGER_SEEN_KEY) === '1'); } catch (_) {}
+        if (!seen) {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          launchUplinkHijack(function () {
+            hijackBypass = true;
+            btn.click();
+            hijackBypass = false;
+          });
+        }
+      }, true);
+    });
+
+    const restored = restoreLiveSnapshot();
+    if (!restored) {
+      const engageBriefingAudio = function () {
+        const hint = doc.getElementById('briefAudioHint');
+        if (hint) hint.classList.add('hidden');
+        if (!started) {
+          try { audio.unlock(); audio.setMode('briefing'); } catch (_) {}
+        }
+      };
+      try { audio.unlock(); audio.setMode('briefing'); } catch (_) {}
+      doc.addEventListener('pointerdown', engageBriefingAudio, { once: true, passive: true });
+      doc.addEventListener('keydown', engageBriefingAudio, { once: true, passive: true });
+    }
+
+    win.addEventListener('resize', syncViewportOnly, { passive: true });
+    win.addEventListener('orientationchange', function () {
+      setTimeout(syncViewportOnly, 80);
+      setTimeout(syncViewportOnly, 260);
+    }, { passive: true });
+    win.addEventListener('pagehide', saveLiveSnapshot);
+    win.addEventListener('beforeunload', saveLiveSnapshot);
+    doc.addEventListener('visibilitychange', function () {
+      if (doc.hidden) saveLiveSnapshot();
+    });
+    setInterval(saveLiveSnapshot, 1500);
+  }
+  // END_FINALE_AND_PERSIST_V3
+
+return {
       getSim: () => sim,
       audio,
       startMission,
@@ -1018,96 +1525,5 @@
     }
   }
 
-  // LIVE_PERSIST_AND_VIEWPORT_V2
-  const LIVE_SAVE_KEY = 's031_part6_live_v1';
-
-  function isLiveMatchScreen() {
-    if (!started || !sim || typeof sim.exportSnapshot !== 'function') return false;
-    if (els.briefOverlay && !els.briefOverlay.classList.contains('hidden')) return false;
-    if (els.endingOverlay && !els.endingOverlay.classList.contains('hidden')) return false;
-    if (els.defeatOverlay && !els.defeatOverlay.classList.contains('hidden')) return false;
-    if (els.stingerOverlay && !els.stingerOverlay.classList.contains('hidden')) return false;
-    return true;
-  }
-
-  function saveLiveSnapshot() {
-    try {
-      if (isLiveMatchScreen()) {
-        const payload = {
-          ts: Date.now(),
-          selectedMode: selectedMode,
-          zoomIdx: zoomIdx,
-          zoom: zoom,
-          cam: { x: cam.x, y: cam.y },
-          snap: sim.exportSnapshot()
-        };
-        localStorage.setItem(LIVE_SAVE_KEY, JSON.stringify(payload));
-      } else if (
-        (els.endingOverlay && !els.endingOverlay.classList.contains('hidden')) ||
-        (els.defeatOverlay && !els.defeatOverlay.classList.contains('hidden')) ||
-        (els.stingerOverlay && !els.stingerOverlay.classList.contains('hidden'))
-      ) {
-        localStorage.removeItem(LIVE_SAVE_KEY);
-      }
-    } catch (_) {}
-  }
-
-  function syncViewportOnly() {
-    try { resizePlayCanvas(); } catch (_) {}
-    try { resizeStingerCanvas(); } catch (_) {}
-    try { updateHud(); } catch (_) {}
-  }
-
-  function restoreLiveSnapshot() {
-    try {
-      const raw = localStorage.getItem(LIVE_SAVE_KEY);
-      if (!raw) return;
-      const data = JSON.parse(raw);
-      if (!data || !data.snap || !data.snap.state) return;
-      if (Date.now() - (data.ts || 0) > 12 * 3600 * 1000) {
-        localStorage.removeItem(LIVE_SAVE_KEY);
-        return;
-      }
-      selectedMode = data.selectedMode || selectedMode;
-      sim = S.createSim(selectedMode);
-      if (!sim.importSnapshot(data.snap)) return;
-      started = true;
-      if (typeof data.zoomIdx === 'number') zoomIdx = data.zoomIdx;
-      if (typeof data.zoom === 'number') zoom = data.zoom;
-      if (els.zoomBtn) els.zoomBtn.textContent = zoom.toFixed(1) + 'x';
-      if (els.briefOverlay) els.briefOverlay.classList.add('hidden');
-      if (els.endingOverlay) els.endingOverlay.classList.add('hidden');
-      if (els.spireOverlay) els.spireOverlay.classList.add('hidden');
-      if (els.stingerOverlay) els.stingerOverlay.classList.add('hidden');
-      if (els.defeatOverlay) els.defeatOverlay.classList.add('hidden');
-      stopStingerLoop();
-      resizePlayCanvas();
-      if (data.cam && typeof data.cam.x === 'number' && typeof data.cam.y === 'number') {
-        cam.x = data.cam.x;
-        cam.y = data.cam.y;
-      }
-      lastSideKey = '';
-      updateHud();
-      document.addEventListener('pointerdown', function () {
-        try { audio.unlock(); audio.setMode('tactical'); } catch (_) {}
-      }, { once: true, passive: true });
-    } catch (_) {}
-  }
-
-  if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-    window.addEventListener('resize', syncViewportOnly, { passive: true });
-    window.addEventListener('orientationchange', function () {
-      setTimeout(syncViewportOnly, 80);
-      setTimeout(syncViewportOnly, 260);
-    }, { passive: true });
-    window.addEventListener('pagehide', saveLiveSnapshot);
-    window.addEventListener('beforeunload', saveLiveSnapshot);
-    document.addEventListener('visibilitychange', function () {
-      if (document.hidden) saveLiveSnapshot();
-    });
-    setInterval(saveLiveSnapshot, 1500);
-    restoreLiveSnapshot();
-  }
-  // END_LIVE_PERSIST_AND_VIEWPORT_V2
-
+  
 })(typeof window !== 'undefined' ? window : globalThis);

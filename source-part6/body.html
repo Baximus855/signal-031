@@ -66,7 +66,8 @@
         <span>Steadier enemy wave cadence with full base building and combat.</span>
       </button>
     </div>
-    <button id="startBtn" class="primaryBtn" type="button">DEPLOY COMMAND HQ</button>
+    <div id="briefAudioHint" class="audioHint">TAP ANYWHERE TO ENGAGE COMMS AUDIO</div>
+      <button id="startBtn" class="primaryBtn" type="button">DEPLOY COMMAND HQ</button>
   </div>
 </div>
 
@@ -91,6 +92,18 @@
     <button id="retryDefeatBtn" class="primaryBtn" type="button">REDEPLOY COMMAND HQ</button>
   </div>
 </div>
+
+  <div id="codecOverlay" class="overlay solid hidden">
+    <div class="card codecScreen">
+      <div class="codecTopBar"><span>PTT // FREQ 140.85</span><span class="codecBlink">INCOMING CALL</span></div>
+      <div class="codecStage">
+        <canvas id="codecPortrait" width="220" height="220"></canvas>
+      </div>
+      <div class="codecSpeaker">GLOBAL COMMAND // DIRECTORATE LIAISON</div>
+      <p id="codecText" class="codecText"></p>
+      <button id="codecContinueBtn" class="primaryBtn codecBtn" type="button">ACKNOWLEDGE // OPEN FINAL PROTOCOL</button>
+    </div>
+  </div>
 
 <div id="spireOverlay" class="overlay hidden">
   <div class="card">
@@ -119,6 +132,20 @@
 
 <div id="endingOverlay" class="overlay solid hidden">
   <div class="card" id="endingCard">
+      <div id="comicWrap" class="comicWrap hidden">
+        <div class="comicHeader">
+          <span id="comicIssue">SIGNAL 031 // ISSUE VI</span>
+          <span id="comicPageNum">PAGE 1 / 4</span>
+        </div>
+        <div id="comicPage" class="comicPage" title="Tap to turn page"></div>
+        <div id="comicFootnote" class="comicFootnote"></div>
+        <div class="comicNav">
+          <button id="comicPrevBtn" class="secBtn" type="button">◂ PREV</button>
+          <button id="comicNextBtn" class="primaryBtn" type="button">NEXT PAGE ▸</button>
+        </div>
+        <button id="replayInterceptBtn" class="microLink hidden" type="button">REPLAY INTERCEPT</button>
+      </div>
+
     <div class="kicker" id="endKicker">PROTOCOL EXECUTED</div>
     <h2 id="endTitle">LINK CLOSED</h2>
     <div id="endNarrative"></div>
@@ -144,6 +171,15 @@
     </div>
   </div>
 </div>
+
+  <div id="uplinkHijackOverlay" class="overlay solid hidden">
+    <canvas id="uplinkStaticCanvas" class="uplinkStatic hidden"></canvas>
+    <div id="uplinkAlertBox" class="uplinkAlert hidden">
+      <div class="uplinkKicker">⚠ RED ALERT // OVERRIDE</div>
+      <div id="uplinkAlertTitle" class="uplinkTitle">INITIATING UPLINK...</div>
+      <div id="uplinkAlertSub" class="uplinkSub">VERIFYING CARRIER ROUTE // 031.99</div>
+    </div>
+  </div>
 
 <div id="stingerOverlay" class="overlay solid hidden">
   <canvas id="stingerCanvas"></canvas>

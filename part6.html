@@ -210,6 +210,264 @@ h2{font-size:16px}
     font-size: 12px;
   }
 }
+
+/* FINALE_CODEC_COMIC_HIJACK_V1 */
+.audioHint {
+  margin: 8px 0 6px;
+  padding: 5px 8px;
+  border: 1px dashed rgba(125, 255, 179, 0.45);
+  border-radius: 4px;
+  background: rgba(10, 34, 22, 0.55);
+  color: #8bf7b8;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-align: center;
+  animation: s031Pulse 1.8s ease-in-out infinite;
+}
+@keyframes s031Pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+.codecScreen {
+  background: radial-gradient(circle at 50% 25%, #0c2c1a 0%, #05130b 75%, #020805 100%);
+  border: 2px solid #48e88a;
+  box-shadow: 0 0 28px rgba(56, 232, 130, 0.25), inset 0 0 24px rgba(24, 120, 64, 0.35);
+  color: #b8ffd6;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.codecTopBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: #7dffb3;
+  border-bottom: 1px solid rgba(78, 235, 144, 0.35);
+  padding-bottom: 6px;
+  margin-bottom: 10px;
+}
+.codecBlink {
+  color: #d6ffe6;
+  animation: s031Pulse 0.9s steps(2, start) infinite;
+}
+.codecStage {
+  display: flex;
+  justify-content: center;
+  margin: 6px 0 10px;
+}
+#codecPortrait {
+  width: 196px;
+  height: 196px;
+  max-width: 68vw;
+  max-height: 68vw;
+  border: 2px solid #59f09c;
+  background: #030d07;
+  box-shadow: 0 0 14px rgba(89, 240, 156, 0.28);
+}
+.codecSpeaker {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: #6df2a6;
+  margin-bottom: 6px;
+}
+.codecText {
+  margin: 0 0 12px;
+  padding: 10px;
+  background: rgba(4, 22, 12, 0.82);
+  border: 1px solid rgba(84, 235, 146, 0.42);
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: #d8ffe9;
+  min-height: 76px;
+}
+.codecBtn {
+  background: linear-gradient(180deg, #1b6e3f 0%, #0f4526 100%) !important;
+  border: 1px solid #6df2a6 !important;
+  color: #e4fff0 !important;
+}
+#endingCard.comicActive > :not(#comicWrap):not(.comicExits) {
+  display: none !important;
+}
+#endingCard.comicActive.comicHideExits > .comicExits {
+  display: none !important;
+}
+.comicWrap {
+  width: 100%;
+  box-sizing: border-box;
+  color: #11151a;
+}
+.comicHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #ffd84d;
+  margin-bottom: 6px;
+}
+.comicPage {
+  position: relative;
+  background: #f5efd8;
+  background-image: radial-gradient(rgba(17, 21, 26, 0.11) 1px, transparent 1px);
+  background-size: 7px 7px;
+  border: 3px solid #0c0e12;
+  box-shadow: 4px 4px 0 #000, inset 0 0 0 2px #fff8e2;
+  padding: 10px;
+  min-height: 255px;
+  box-sizing: border-box;
+  cursor: pointer;
+  user-select: none;
+  animation: comicFlipIn 0.24s ease-out;
+}
+@keyframes comicFlipIn {
+  from { opacity: 0.2; transform: translateX(12px) rotate(0.6deg); }
+  to { opacity: 1; transform: translateX(0) rotate(0); }
+}
+.comicBanner {
+  background: #11151a;
+  color: #ffd84d;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  padding: 4px 7px;
+  margin-bottom: 7px;
+  text-transform: uppercase;
+  border-left: 4px solid #e63946;
+}
+.comicPanel {
+  position: relative;
+  border: 2.5px solid #0c0e12;
+  background: #141c24;
+  overflow: hidden;
+  margin-bottom: 7px;
+}
+.comicPanel img {
+  display: block;
+  width: 100%;
+  height: 148px;
+  object-fit: cover;
+  filter: contrast(1.18) saturate(1.15);
+}
+.comicSplit {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.comicSplit .comicPanel img {
+  height: 116px;
+}
+.comicBurst {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: #ffd84d;
+  color: #b8111e;
+  border: 2px solid #0c0e12;
+  padding: 3px 8px;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  transform: rotate(-5deg);
+  box-shadow: 2px 2px 0 #0c0e12;
+  text-transform: uppercase;
+}
+.comicCaption {
+  background: #fff4b8;
+  border: 2px solid #0c0e12;
+  padding: 6px 8px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: #11151a;
+  font-weight: 700;
+}
+.comicMotto {
+  margin-top: 8px;
+  padding: 10px 8px;
+  background: #11151a;
+  color: #f4f7fb;
+  border: 2px solid #e63946;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+  font-style: italic;
+}
+.comicTapHint {
+  margin-top: 6px;
+  text-align: right;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #594b2b;
+}
+.comicFootnote {
+  margin-top: 6px;
+  padding: 5px 7px;
+  background: rgba(10, 14, 20, 0.9);
+  border-top: 1px dashed #6b7d91;
+  color: #b7c7d9;
+  font-size: 9.5px;
+  line-height: 1.3;
+  letter-spacing: 0.05em;
+}
+.comicNav {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 8px;
+  margin: 8px 0 6px;
+}
+.microLink {
+  display: block;
+  margin: 4px auto 2px;
+  background: transparent;
+  border: none;
+  color: #7b93ad;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-decoration: underline;
+  cursor: pointer;
+}
+#uplinkHijackOverlay {
+  background: #000 !important;
+  z-index: 95;
+}
+.uplinkStatic {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+.uplinkAlert {
+  position: relative;
+  z-index: 2;
+  width: min(90vw, 400px);
+  padding: 18px 14px;
+  background: rgba(28, 3, 6, 0.95);
+  border: 2px solid #ff3344;
+  box-shadow: 0 0 32px rgba(255, 42, 58, 0.45), inset 0 0 18px rgba(255, 42, 58, 0.25);
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.uplinkKicker {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: #ff808c;
+  margin-bottom: 6px;
+}
+.uplinkTitle {
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: #ff3b4b;
+  margin-bottom: 6px;
+  animation: s031Pulse 0.45s steps(2, start) infinite;
+}
+.uplinkSub {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: #ffd1d6;
+}
 </style>
 </head>
 <body>
@@ -281,7 +539,8 @@ h2{font-size:16px}
         <span>Steadier enemy wave cadence with full base building and combat.</span>
       </button>
     </div>
-    <button id="startBtn" class="primaryBtn" type="button">DEPLOY COMMAND HQ</button>
+    <div id="briefAudioHint" class="audioHint">TAP ANYWHERE TO ENGAGE COMMS AUDIO</div>
+      <button id="startBtn" class="primaryBtn" type="button">DEPLOY COMMAND HQ</button>
   </div>
 </div>
 
@@ -306,6 +565,18 @@ h2{font-size:16px}
     <button id="retryDefeatBtn" class="primaryBtn" type="button">REDEPLOY COMMAND HQ</button>
   </div>
 </div>
+
+  <div id="codecOverlay" class="overlay solid hidden">
+    <div class="card codecScreen">
+      <div class="codecTopBar"><span>PTT // FREQ 140.85</span><span class="codecBlink">INCOMING CALL</span></div>
+      <div class="codecStage">
+        <canvas id="codecPortrait" width="220" height="220"></canvas>
+      </div>
+      <div class="codecSpeaker">GLOBAL COMMAND // DIRECTORATE LIAISON</div>
+      <p id="codecText" class="codecText"></p>
+      <button id="codecContinueBtn" class="primaryBtn codecBtn" type="button">ACKNOWLEDGE // OPEN FINAL PROTOCOL</button>
+    </div>
+  </div>
 
 <div id="spireOverlay" class="overlay hidden">
   <div class="card">
@@ -334,6 +605,20 @@ h2{font-size:16px}
 
 <div id="endingOverlay" class="overlay solid hidden">
   <div class="card" id="endingCard">
+      <div id="comicWrap" class="comicWrap hidden">
+        <div class="comicHeader">
+          <span id="comicIssue">SIGNAL 031 // ISSUE VI</span>
+          <span id="comicPageNum">PAGE 1 / 4</span>
+        </div>
+        <div id="comicPage" class="comicPage" title="Tap to turn page"></div>
+        <div id="comicFootnote" class="comicFootnote"></div>
+        <div class="comicNav">
+          <button id="comicPrevBtn" class="secBtn" type="button">◂ PREV</button>
+          <button id="comicNextBtn" class="primaryBtn" type="button">NEXT PAGE ▸</button>
+        </div>
+        <button id="replayInterceptBtn" class="microLink hidden" type="button">REPLAY INTERCEPT</button>
+      </div>
+
     <div class="kicker" id="endKicker">PROTOCOL EXECUTED</div>
     <h2 id="endTitle">LINK CLOSED</h2>
     <div id="endNarrative"></div>
@@ -359,6 +644,15 @@ h2{font-size:16px}
     </div>
   </div>
 </div>
+
+  <div id="uplinkHijackOverlay" class="overlay solid hidden">
+    <canvas id="uplinkStaticCanvas" class="uplinkStatic hidden"></canvas>
+    <div id="uplinkAlertBox" class="uplinkAlert hidden">
+      <div class="uplinkKicker">⚠ RED ALERT // OVERRIDE</div>
+      <div id="uplinkAlertTitle" class="uplinkTitle">INITIATING UPLINK...</div>
+      <div id="uplinkAlertSub" class="uplinkSub">VERIFYING CARRIER ROUTE // 031.99</div>
+    </div>
+  </div>
 
 <div id="stingerOverlay" class="overlay solid hidden">
   <canvas id="stingerCanvas"></canvas>
@@ -580,6 +874,19 @@ h2{font-size:16px}
           const m = melody[Math.floor(step / 16) % melody.length];
           tone(musicBus, m, t, 1.8, 'sine', 0.04, 720);
         }
+      } else if (mode === 'briefing') {
+        const bNotes = [55, 55, 65.41, 55, 73.42, 65.41, 49, 55];
+        if (step % 2 === 0) {
+          const f = bNotes[Math.floor(step / 2) % bNotes.length];
+          tone(musicBus, f, t, 0.42, 'triangle', 0.14, 340);
+        }
+        if (step % 8 === 0) {
+          tone(musicBus, 220, t, 0.55, 'sine', 0.045, 780);
+          tone(musicBus, 329.63, t + 0.08, 0.48, 'sine', 0.032, 920);
+        }
+        if (step % 16 === 12) {
+          tone(musicBus, 880, t, 0.14, 'sine', 0.025, 1400);
+        }
       }
       step++;
     }
@@ -732,7 +1039,26 @@ h2{font-size:16px}
       if (!c) return;
       if (c.state === 'suspended') c.resume().catch(() => {});
       const t = c.currentTime;
-      if (kind === 'cmd') {
+      if (kind === 'codecRing') {
+      for (let i = 0; i < 3; i++) {
+        const off = i * 0.22;
+        tone(sfxBus, 1480, t + off, 0.06, 'square', 0.09, 2600);
+        tone(sfxBus, 1975, t + off + 0.07, 0.07, 'square', 0.08, 2800);
+      }
+      return;
+    }
+    if (kind === 'staticBurst') {
+      noiseHit(sfxBus, t, 0.36, 1600, 0.7, 0.24);
+      noiseHit(sfxBus, t + 0.28, 0.42, 950, 0.6, 0.2);
+      tone(sfxBus, 110, t, 0.22, 'sawtooth', 0.11, 420);
+      return;
+    }
+    if (kind === 'uplinkAlarm') {
+      tone(sfxBus, 440, t, 0.12, 'sawtooth', 0.11, 1200);
+      tone(sfxBus, 293.66, t + 0.14, 0.18, 'sawtooth', 0.12, 900);
+      return;
+    }
+    if (kind === 'cmd') {
         tone(sfxBus, 640, t, 0.05, 'triangle', 0.11, 2200);
       } else if (kind === 'gun') {
         noiseHit(sfxBus, t, 0.05, 1600, 1.8, 0.07);
@@ -2665,7 +2991,7 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
     ctx.fillStyle = '#020305';
     ctx.fillRect(0, 0, w, h);
 
-    if (elapsed >= 20.8) return;
+    if (elapsed >= 23.8) return;
     preloadStingerAssets();
 
     const cx = w * 0.5;
@@ -2756,6 +3082,13 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
       const bobY = Math.sin((elapsed - 9.4) * 5.2) * 3.0 * (1 - t);
       const zoom = 1.46 + t * 0.84;
       drawStingerFrameImg(ctx, stingerImgs.hallway, w, h, zoom, 0.50, 0.48, 0, bobY, 1, 0.62 + t * 0.18);
+      
+      // DOORWAY_DIP_GUARD
+      if (elapsed > 12.65) {
+        const dipA = Math.min(1, (elapsed - 12.65) / 0.72);
+        ctx.fillStyle = 'rgba(2,3,5,' + dipA.toFixed(3) + ')';
+        ctx.fillRect(0, 0, w, h);
+      }
       return;
     }
 
@@ -2774,13 +3107,19 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
       const shadowVeil = 0.82 - ease * 0.24;
       ctx.fillStyle = 'rgba(2,4,8,' + shadowVeil.toFixed(3) + ')';
       ctx.fillRect(0, 0, w, h);
+      
+      if (elapsed < 14.2) {
+        const liftA = Math.max(0, 1 - (elapsed - 13.5) / 0.7);
+        ctx.fillStyle = 'rgba(2,3,5,' + liftA.toFixed(3) + ')';
+        ctx.fillRect(0, 0, w, h);
+      }
       return;
     }
 
     // Scene 5 (16.9s - 20.8s): Counterpart Reveal (#3 Orange Jacket)
     const revT = (elapsed - 16.9) / 3.9;
     const zoom = 1.04 + revT * 0.08;
-    const endFade = elapsed > 20.25 ? Math.max(0, 1 - (elapsed - 20.25) / 0.55) : 1;
+    const endFade = elapsed > 22.85 ? Math.max(0, 1 - (elapsed - 22.85) / 0.95) : 1;
     drawStingerFrameImg(ctx, stingerImgs.reveal, w, h, zoom, 0.50, 0.48, 0, 0, endFade, 0.48);
     if (elapsed < 17.45) {
       const lift = 1 - (elapsed - 16.9) / 0.55;
@@ -2792,6 +3131,165 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
   S.renderBattlefield = renderBattlefield;
   S.renderMinimap = renderMinimap;
   S.renderStinger = renderStinger;
+  function renderCodecPortrait(ctx, w, h, t, speaking) {
+    ctx.clearRect(0, 0, w, h);
+    const bg = ctx.createRadialGradient(w * 0.5, h * 0.44, 10, w * 0.5, h * 0.5, w * 0.72);
+    bg.addColorStop(0, '#0f3b22');
+    bg.addColorStop(0.65, '#071f12');
+    bg.addColorStop(1, '#030d07');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = 'rgba(72, 232, 138, 0.12)';
+    ctx.lineWidth = 1;
+    for (let x = 20; x < w; x += 24) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+    for (let y = 20; y < h; y += 24) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    const cx = w * 0.5;
+    const cy = h * 0.46;
+    const bob = Math.sin(t * 2.1) * 1.4;
+
+    ctx.save();
+    ctx.translate(cx, cy + bob);
+
+    ctx.fillStyle = '#114428';
+    ctx.strokeStyle = '#53f29a';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-66, 98);
+    ctx.quadraticCurveTo(-56, 44, -22, 34);
+    ctx.lineTo(22, 34);
+    ctx.quadraticCurveTo(56, 44, 66, 98);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#227a48';
+    ctx.beginPath();
+    ctx.moveTo(-22, 34); ctx.lineTo(-7, 56); ctx.lineTo(0, 44); ctx.lineTo(7, 56); ctx.lineTo(22, 34);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#7dffb3';
+    ctx.fillRect(-42, 54, 14, 3);
+    ctx.fillRect(-42, 60, 14, 3);
+    ctx.fillRect(28, 54, 14, 3);
+    ctx.fillRect(28, 60, 14, 3);
+
+    ctx.fillStyle = '#1d663d';
+    ctx.fillRect(-10, 20, 20, 20);
+
+    ctx.fillStyle = '#0c2f1b';
+    ctx.strokeStyle = '#4be58e';
+    ctx.beginPath();
+    ctx.moveTo(-36, -6);
+    ctx.quadraticCurveTo(-40, -52, 0, -56);
+    ctx.quadraticCurveTo(40, -52, 36, -6);
+    ctx.lineTo(34, 28);
+    ctx.quadraticCurveTo(20, 24, 18, 12);
+    ctx.lineTo(-18, 12);
+    ctx.quadraticCurveTo(-20, 24, -34, 28);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#2a8f56';
+    ctx.strokeStyle = '#7effb8';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-24, -22);
+    ctx.quadraticCurveTo(-25, 10, 0, 24);
+    ctx.quadraticCurveTo(25, 10, 24, -22);
+    ctx.quadraticCurveTo(22, -42, 0, -44);
+    ctx.quadraticCurveTo(-22, -42, -24, -22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#0c2f1b';
+    ctx.beginPath();
+    ctx.moveTo(-26, -24);
+    ctx.quadraticCurveTo(-10, -46, 24, -34);
+    ctx.lineTo(25, -20);
+    ctx.quadraticCurveTo(4, -26, -12, -16);
+    ctx.closePath();
+    ctx.fill();
+
+    const blink = (t % 4.3) > 4.16;
+    ctx.strokeStyle = '#b4ffd5';
+    ctx.fillStyle = '#072112';
+    if (blink) {
+      ctx.beginPath();
+      ctx.moveTo(-15, -10); ctx.lineTo(-5, -10);
+      ctx.moveTo(5, -10); ctx.lineTo(15, -10);
+      ctx.stroke();
+    } else {
+      ctx.fillRect(-15, -12, 9, 4);
+      ctx.fillRect(6, -12, 9, 4);
+      ctx.fillStyle = '#c8ffe0';
+      ctx.fillRect(-12, -11, 3, 2);
+      ctx.fillRect(9, -11, 3, 2);
+    }
+    ctx.strokeStyle = '#0a2917';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-17, -16); ctx.lineTo(-4, -15);
+    ctx.moveTo(4, -15); ctx.lineTo(17, -16);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#154d2d';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(0, -8); ctx.lineTo(-1, 1); ctx.lineTo(2, 2);
+    ctx.stroke();
+
+    const mouthH = speaking ? (1.5 + Math.abs(Math.sin(t * 16.5)) * 4.2) : 1.2;
+    ctx.fillStyle = '#0a2b18';
+    ctx.strokeStyle = '#92ffc4';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.ellipse(0, 11, 7, mouthH, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#103821';
+    ctx.strokeStyle = '#7dffb3';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(-31, -16, 7, 16);
+    ctx.strokeRect(-31, -16, 7, 16);
+    ctx.beginPath();
+    ctx.moveTo(-27, -2);
+    ctx.quadraticCurveTo(-20, 11, -7, 11);
+    ctx.stroke();
+    ctx.fillStyle = '#9effc8';
+    ctx.beginPath();
+    ctx.arc(-6, 11, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+
+    for (let i = 0; i < 12; i++) {
+      const y = h - 22 - i * 11;
+      const lvl = speaking ? (0.35 + 0.65 * Math.abs(Math.sin(t * 11 + i * 0.7))) : (0.18 + 0.15 * Math.sin(t * 3 + i));
+      const active = (i / 12) < lvl;
+      ctx.fillStyle = active ? 'rgba(110, 255, 174, 0.82)' : 'rgba(40, 120, 72, 0.22)';
+      ctx.fillRect(8, y, 10, 7);
+      ctx.fillRect(w - 18, y, 10, 7);
+    }
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+    for (let y = 0; y < h; y += 3) {
+      ctx.fillRect(0, y, w, 1);
+    }
+    ctx.strokeStyle = 'rgba(104, 255, 170, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(2, 2, w - 4, h - 4);
+  }
+  S.renderCodecPortrait = renderCodecPortrait;
+
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>
@@ -3317,7 +3815,9 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
       renderSpireStep();
       if (els.spireOverlay) els.spireOverlay.classList.remove('hidden');
       resetHoldVisuals();
-    }
+    
+    if (typeof maybeShowCodecCoronation === 'function') maybeShowCodecCoronation(jumpToChoice);
+  }
 
     function advanceSpire() {
       if (spireIdx < S.SPIRE_STEPS.length - 1) {
@@ -3371,7 +3871,9 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
       if (els.endMotto) els.endMotto.textContent = '"' + spec.motto + '"';
       if (els.stingerTriggerBtn) els.stingerTriggerBtn.classList.toggle('hidden', choice !== 'B');
       if (els.endingOverlay) els.endingOverlay.classList.remove('hidden');
-    }
+    
+    if (typeof openComicCredits === 'function') openComicCredits(choice);
+  }
 
     function startHold(choice) {
       if (holdTimer) clearInterval(holdTimer);
@@ -3452,16 +3954,17 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
         if (els.stingerSub) els.stingerSub.textContent = 'COUNTERPART';
         if (els.stingerLine) els.stingerLine.textContent = "\"We've been waiting for you.\"";
       }
-      if (elapsed >= 18.8 && !stingerFlags.line2) {
+      if (elapsed >= 19.8 && !stingerFlags.line2) {
         stingerFlags.line2 = true;
         if (els.stingerLine) els.stingerLine.textContent = "\"You thought you were the only one...\"";
       }
-      if (elapsed >= 20.8 && !stingerFlags.endBlack) {
+      if (elapsed >= 23.8 && !stingerFlags.endBlack) {
         stingerFlags.endBlack = true;
         audio.stopAll();
         if (els.stingerSub) els.stingerSub.textContent = 'SIGNAL 031 // TRANSMISSION CLOSED';
         if (els.stingerLine) els.stingerLine.textContent = '';
-        if (els.stingerQuote) els.stingerQuote.textContent = '"' + S.MOTTO_TRUTH + '"';
+        if (els.stingerQuote) els.stingerQuote.textContent = '// CARRIER TERMINATED - SIGNAL 031';
+      if (typeof onStingerEndBlack === 'function') onStingerEndBlack();
         if (els.stingerActions) els.stingerActions.classList.remove('hidden');
       }
     }
@@ -3487,11 +3990,12 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
       if (typeof w.requestAnimationFrame === 'function') {
         stingerRaf = w.requestAnimationFrame(loop);
       } else {
-        renderStingerFrame(21.5);
+        renderStingerFrame(24.5);
       }
     }
 
     function startMission() {
+    if (typeof resetFinaleSession === 'function') resetFinaleSession();
       audio.unlock();
       audio.setMode('tactical');
       audio.sfx('cmd');
@@ -3549,7 +4053,8 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
       }
 
       if (typeof w.requestAnimationFrame === 'function') {
-        w.requestAnimationFrame(frame);
+        if (typeof maybeCaptureBattleSnap === 'function') maybeCaptureBattleSnap();
+    w.requestAnimationFrame(frame);
       }
     }
 
@@ -3793,7 +4298,507 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
       w.requestAnimationFrame(frame);
     }
 
-    return {
+    
+  // FINALE_AND_PERSIST_V3
+  const isRealBrowser = (
+    typeof window !== 'undefined' && win === window &&
+    typeof document !== 'undefined' && doc === document
+  );
+  const LIVE_SAVE_KEY = 's031_part6_live_v1';
+  const STINGER_SEEN_KEY = 's031_stinger_seen';
+  const CALLSIGN_KEY = 's031_callsign';
+
+  let battleSnaps = [];
+  let snapMarks = { s1: false, s2: false, s3: false, s4: false };
+  let codecRaf = 0;
+  let codecActive = false;
+  let comicPageIdx = 0;
+  let comicChoice = 'A';
+  let pendingExitAction = null;
+  let hijackBypass = false;
+  let hijackTimerIds = [];
+  let staticRaf = 0;
+
+  function getCallsign() {
+    try {
+      if (!isRealBrowser || !win.localStorage) return 'Commander';
+      const raw = (win.localStorage.getItem(CALLSIGN_KEY) || '').replace(/[^\w\s-]/g, '').trim().slice(0, 16);
+      return raw || 'Commander';
+    } catch (_) {
+      return 'Commander';
+    }
+  }
+
+  function resetFinaleSession() {
+    battleSnaps = [];
+    snapMarks = { s1: false, s2: false, s3: false, s4: false };
+    pendingExitAction = null;
+    const hint = doc.getElementById('briefAudioHint');
+    if (hint) hint.classList.add('hidden');
+  }
+
+  function captureCanvasSnap(tag, burst, caption) {
+    if (!isRealBrowser || !els.tacCanvas || typeof els.tacCanvas.toDataURL !== 'function') return;
+    try {
+      const url = els.tacCanvas.toDataURL('image/webp', 0.62);
+      if (url && url.startsWith('data:image')) {
+        battleSnaps.push({ tag: tag, burst: burst, caption: caption, img: url });
+      }
+    } catch (_) {}
+  }
+
+  function maybeCaptureBattleSnap() {
+    if (!isRealBrowser || !started || !sim || !sim.state) return;
+    const st = sim.state;
+    const t = st.time || 0;
+    if (!snapMarks.s1 && (t >= 12 || (st.buildings && st.buildings.length >= 6))) {
+      snapMarks.s1 = true;
+      captureCanvasSnap('BASE ONLINE', 'ONLINE!', 'Command HQ deployed. Power grid and extractor telemetry locked.');
+    } else if (!snapMarks.s2 && t >= 34) {
+      snapMarks.s2 = true;
+      captureCanvasSnap('FIRST CONTACT', 'KAPOW!', 'Armor and infantry engaged along the southern approaches.');
+    } else if (!snapMarks.s3 && t >= 66) {
+      snapMarks.s3 = true;
+      captureCanvasSnap('THE CROSSING', 'BREACH!', 'Assault columns pushing across the river bridges toward the Spire.');
+    }
+  }
+
+  function makeFallbackComicSvg(label, accent) {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="160">' +
+      '<rect width="320" height="160" fill="#101820"/>' +
+      '<path d="M0 80 H320 M160 0 V160" stroke="' + accent + '" stroke-opacity="0.25"/>' +
+      '<rect x="18" y="18" width="284" height="124" fill="none" stroke="' + accent + '" stroke-width="2"/>' +
+      '<text x="160" y="86" fill="#e8f2fc" font-family="monospace" font-size="14" font-weight="bold" text-anchor="middle">' + label + '</text>' +
+      '</svg>';
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+  }
+
+  function stopCodecLoop() {
+    codecActive = false;
+    if (codecRaf && isRealBrowser && win.cancelAnimationFrame) {
+      win.cancelAnimationFrame(codecRaf);
+    }
+    codecRaf = 0;
+  }
+
+  function maybeShowCodecCoronation(jumpToChoice) {
+    if (!isRealBrowser || jumpToChoice) return;
+    const codecOv = doc.getElementById('codecOverlay');
+    const codecCanvas = doc.getElementById('codecPortrait');
+    const codecText = doc.getElementById('codecText');
+    if (!codecOv || !codecText) return;
+
+    if (!snapMarks.s4) {
+      snapMarks.s4 = true;
+      captureCanvasSnap('SPIRE ONLINE', 'CHECKMATE!', 'Final hub synchronized. Global relay networks coming online.');
+    }
+
+    if (els.spireOverlay) els.spireOverlay.classList.add('hidden');
+    codecOv.classList.remove('hidden');
+
+    const callsign = getCallsign();
+    const fullLine =
+      '"It has been a glorious victory, ' + callsign + '. Every national command and global front has revolted against their leaders and denounced them - naming you the Supreme Leader of this world. All garrisons stand down. We are ready, and we stand at your attention. All hail, ' + callsign + '."';
+
+    codecText.textContent = '';
+    try { audio.sfx('codecRing'); } catch (_) {}
+
+    const startTs = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    codecActive = true;
+    const ctx = codecCanvas && codecCanvas.getContext ? codecCanvas.getContext('2d') : null;
+
+    function tickCodec(now) {
+      if (!codecActive) return;
+      const elapsed = ((now || Date.now()) - startTs) / 1000;
+      const chars = Math.min(fullLine.length, Math.floor(elapsed * 42));
+      codecText.textContent = fullLine.slice(0, chars);
+      const speaking = chars < fullLine.length;
+      if (ctx && typeof S.renderCodecPortrait === 'function') {
+        S.renderCodecPortrait(ctx, codecCanvas.width, codecCanvas.height, elapsed, speaking);
+      }
+      codecRaf = win.requestAnimationFrame(tickCodec);
+    }
+    codecRaf = win.requestAnimationFrame(tickCodec);
+  }
+
+  function buildComicPages(choice) {
+    const callsign = getCallsign();
+    const isA = (choice === 'A');
+    const s1 = battleSnaps[0] || { burst: 'ONLINE!', caption: 'Command HQ deployed. Signal 031 grid established.', img: makeFallbackComicSvg('SECTOR 031 // BASE ONLINE', '#4be58e') };
+    const s2 = battleSnaps[1] || { burst: 'KAPOW!', caption: 'Heavy armor and strike teams clashed across the industrial zone.', img: makeFallbackComicSvg('FRONTLINE ENGAGEMENT', '#ff6b4a') };
+    const s3 = battleSnaps[2] || { burst: 'BREACH!', caption: 'Bridgehead secured under fire as enemy relays fell dark.', img: makeFallbackComicSvg('CONDUIT CROSSING', '#ffd84d') };
+    const s4 = battleSnaps[3] || { burst: 'CHECKMATE!', caption: 'The Spire came online. The entire grid bowed to ' + callsign + '.', img: makeFallbackComicSvg('FINAL HUB ONLINE', '#5cb8ff') };
+    const endHeading = isA ? 'ENDING A // PROTOCOL: SEVER' : 'ENDING B // PROTOCOL: REMAIN';
+    const endBlurb = isA
+      ? callsign + ' rejected the throne, collapsed the conduit, and walked back through the static.'
+      : callsign + ' accepted the chair and held the standard while the other world sealed behind them.';
+
+    return [
+      {
+        footnote: '* SIGNAL 031 // PART VI: THE STANDARD - CREATED BY CLAYTON BAX',
+        html:
+          '<div class="comicBanner">' + endHeading + '</div>' +
+          '<div class="comicPanel"><img src="' + s1.img + '" alt="Panel 1"><span class="comicBurst">' + s1.burst + '</span></div>' +
+          '<div class="comicCaption">' + s1.caption + '</div>' +
+          '<div class="comicTapHint">TAP PAGE TO TURN ▸</div>'
+      },
+      {
+        footnote: '* PUBLISHED BY ONYX DIGITAL INTELLIGENCE // @OnyxAudit',
+        html:
+          '<div class="comicBanner">ACT II // IRON & STATIC</div>' +
+          '<div class="comicPanel"><img src="' + s2.img + '" alt="Panel 2"><span class="comicBurst">' + s2.burst + '</span></div>' +
+          '<div class="comicCaption">' + s2.caption + '</div>' +
+          '<div class="comicTapHint">TAP PAGE TO TURN ▸</div>'
+      },
+      {
+        footnote: '* ENGINE, CANVAS & AUDIO ARCHITECTURE // SIGNAL 031 ANTHOLOGY',
+        html:
+          '<div class="comicBanner">ACT III // THE FINAL HUB</div>' +
+          '<div class="comicSplit">' +
+            '<div class="comicPanel"><img src="' + s3.img + '" alt="Panel 3"><span class="comicBurst">' + s3.burst + '</span></div>' +
+            '<div class="comicPanel"><img src="' + s4.img + '" alt="Panel 4"><span class="comicBurst">' + s4.burst + '</span></div>' +
+          '</div>' +
+          '<div class="comicCaption">' + endBlurb + '</div>' +
+          '<div class="comicTapHint">TAP FOR FINAL PAGE ▸</div>'
+      },
+      {
+        footnote: '* END OF ISSUE VI - CLAYTON BAX // ONYX DIGITAL INTELLIGENCE // SIGNAL 031',
+        html:
+          '<div class="comicBanner">FIN // SIGNAL 031 ANTHOLOGY</div>' +
+          '<div class="comicCaption">Callsign: ' + callsign + ' · Outcome: ' + (isA ? 'SEVERED' : 'REMAINED') + '. Choose your next directive below.</div>' +
+          '<div class="comicMotto">"' + (S.MOTTO_STANDARD || "Truth has no flag nor favour, only a standard. And it's heavy.") + '"</div>'
+      }
+    ];
+  }
+
+  function renderComicPage() {
+    if (!isRealBrowser) return;
+    const card = doc.getElementById('endingCard');
+    const wrap = doc.getElementById('comicWrap');
+    const pageEl = doc.getElementById('comicPage');
+    const footEl = doc.getElementById('comicFootnote');
+    const numEl = doc.getElementById('comicPageNum');
+    const prevBtn = doc.getElementById('comicPrevBtn');
+    const nextBtn = doc.getElementById('comicNextBtn');
+    const replayInt = doc.getElementById('replayInterceptBtn');
+    const rcBtn = doc.getElementById('replayChoiceBtn');
+    if (!wrap || !pageEl) return;
+
+    if (rcBtn && rcBtn.parentElement && rcBtn.parentElement !== card) {
+      rcBtn.parentElement.classList.add('comicExits');
+    } else if (rcBtn) {
+      ['replayChoiceBtn', 'replayPartBtn', 'hubBtn'].forEach(function (id) {
+        const b = doc.getElementById(id);
+        if (b) b.classList.add('comicExits');
+      });
+    }
+
+    const pages = buildComicPages(comicChoice);
+    comicPageIdx = Math.max(0, Math.min(pages.length - 1, comicPageIdx));
+    const cur = pages[comicPageIdx];
+    const isLast = (comicPageIdx === pages.length - 1);
+
+    pageEl.innerHTML = cur.html;
+    if (footEl) footEl.textContent = cur.footnote;
+    if (numEl) numEl.textContent = 'PAGE ' + (comicPageIdx + 1) + ' / ' + pages.length;
+    if (prevBtn) prevBtn.disabled = (comicPageIdx === 0);
+    if (nextBtn) {
+      nextBtn.textContent = isLast ? 'FINAL PAGE' : 'NEXT PAGE ▸';
+      nextBtn.disabled = isLast;
+    }
+    if (card) {
+      card.classList.add('comicActive');
+      if (isLast) card.classList.remove('comicHideExits');
+      else card.classList.add('comicHideExits');
+    }
+    if (replayInt) {
+      let seen = false;
+      try { seen = (win.localStorage && win.localStorage.getItem(STINGER_SEEN_KEY) === '1'); } catch (_) {}
+      if (isLast && seen) replayInt.classList.remove('hidden');
+      else replayInt.classList.add('hidden');
+    }
+  }
+
+  function openComicCredits(choice) {
+    if (!isRealBrowser) return;
+    comicChoice = choice || 'A';
+    comicPageIdx = 0;
+    const wrap = doc.getElementById('comicWrap');
+    if (wrap) wrap.classList.remove('hidden');
+    if (els.stingerTriggerBtn) els.stingerTriggerBtn.classList.add('hidden');
+    renderComicPage();
+  }
+
+  function clearHijackTimers() {
+    while (hijackTimerIds.length) {
+      clearTimeout(hijackTimerIds.pop());
+    }
+    if (staticRaf && isRealBrowser && win.cancelAnimationFrame) {
+      win.cancelAnimationFrame(staticRaf);
+    }
+    staticRaf = 0;
+  }
+
+  function launchUplinkHijack(afterAction) {
+    if (!isRealBrowser) return;
+    clearHijackTimers();
+    pendingExitAction = (typeof afterAction === 'function') ? afterAction : null;
+    if (els.endingOverlay) els.endingOverlay.classList.add('hidden');
+
+    const ov = doc.getElementById('uplinkHijackOverlay');
+    const box = doc.getElementById('uplinkAlertBox');
+    const title = doc.getElementById('uplinkAlertTitle');
+    const sub = doc.getElementById('uplinkAlertSub');
+    const stCanvas = doc.getElementById('uplinkStaticCanvas');
+    if (!ov) {
+      openStinger();
+      return;
+    }
+
+    try { audio.stopAll(); } catch (_) {}
+    ov.classList.remove('hidden');
+    if (box) box.classList.add('hidden');
+    if (stCanvas) stCanvas.classList.add('hidden');
+
+    hijackTimerIds.push(setTimeout(function () {
+      if (title) title.textContent = 'INITIATING UPLINK...';
+      if (sub) sub.textContent = 'VERIFYING CARRIER ROUTE // 031.99';
+      if (box) box.classList.remove('hidden');
+      try { audio.sfx('uplinkAlarm'); } catch (_) {}
+    }, 850));
+
+    hijackTimerIds.push(setTimeout(function () {
+      if (title) title.textContent = 'CANNOT MAKE UPLINK';
+      if (sub) sub.textContent = 'ERR 031 // UNKNOWN CARRIER OVERRIDE';
+      try { audio.sfx('uplinkAlarm'); } catch (_) {}
+    }, 1900));
+
+    hijackTimerIds.push(setTimeout(function () {
+      if (box) box.classList.add('hidden');
+      if (stCanvas) {
+        stCanvas.classList.remove('hidden');
+        stCanvas.width = 240;
+        stCanvas.height = 160;
+        const sctx = stCanvas.getContext('2d');
+        function drawNoise() {
+          if (!sctx) return;
+          const img = sctx.createImageData(stCanvas.width, stCanvas.height);
+          const buf = img.data;
+          for (let i = 0; i < buf.length; i += 4) {
+            const v = (Math.random() * 255) | 0;
+            buf[i] = v; buf[i + 1] = v; buf[i + 2] = v; buf[i + 3] = 255;
+          }
+          sctx.putImageData(img, 0, 0);
+          staticRaf = win.requestAnimationFrame(drawNoise);
+        }
+        drawNoise();
+      }
+      try { audio.sfx('staticBurst'); } catch (_) {}
+    }, 2900));
+
+    hijackTimerIds.push(setTimeout(function () {
+      clearHijackTimers();
+      ov.classList.add('hidden');
+      if (stCanvas) stCanvas.classList.add('hidden');
+      openStinger();
+    }, 3950));
+  }
+
+  function onStingerEndBlack() {
+    if (!isRealBrowser) return;
+    try {
+      if (win.localStorage) win.localStorage.setItem(STINGER_SEEN_KEY, '1');
+    } catch (_) {}
+    if (typeof pendingExitAction === 'function') {
+      const fn = pendingExitAction;
+      pendingExitAction = null;
+      hijackTimerIds.push(setTimeout(function () {
+        try {
+          if (els.stingerOverlay) els.stingerOverlay.classList.add('hidden');
+          stopStingerLoop();
+        } catch (_) {}
+        fn();
+      }, 2800));
+    }
+  }
+
+  function isLiveMatchScreen() {
+    if (!started || !sim || typeof sim.exportSnapshot !== 'function') return false;
+    if (els.briefOverlay && !els.briefOverlay.classList.contains('hidden')) return false;
+    if (els.endingOverlay && !els.endingOverlay.classList.contains('hidden')) return false;
+    if (els.defeatOverlay && !els.defeatOverlay.classList.contains('hidden')) return false;
+    if (els.stingerOverlay && !els.stingerOverlay.classList.contains('hidden')) return false;
+    const codecOv = doc.getElementById('codecOverlay');
+    if (codecOv && !codecOv.classList.contains('hidden')) return false;
+    return true;
+  }
+
+  function saveLiveSnapshot() {
+    if (!isRealBrowser) return;
+    try {
+      if (isLiveMatchScreen()) {
+        const payload = {
+          ts: Date.now(),
+          selectedMode: selectedMode,
+          zoomIdx: zoomIdx,
+          zoom: zoom,
+          cam: { x: cam.x, y: cam.y },
+          snap: sim.exportSnapshot()
+        };
+        win.localStorage.setItem(LIVE_SAVE_KEY, JSON.stringify(payload));
+      } else if (
+        (els.endingOverlay && !els.endingOverlay.classList.contains('hidden')) ||
+        (els.defeatOverlay && !els.defeatOverlay.classList.contains('hidden')) ||
+        (els.stingerOverlay && !els.stingerOverlay.classList.contains('hidden'))
+      ) {
+        win.localStorage.removeItem(LIVE_SAVE_KEY);
+      }
+    } catch (_) {}
+  }
+
+  function syncViewportOnly() {
+    try { resizePlayCanvas(); } catch (_) {}
+    try { resizeStingerCanvas(); } catch (_) {}
+    try { updateHud(); } catch (_) {}
+  }
+
+  function restoreLiveSnapshot() {
+    if (!isRealBrowser) return false;
+    try {
+      const raw = win.localStorage.getItem(LIVE_SAVE_KEY);
+      if (!raw) return false;
+      const data = JSON.parse(raw);
+      if (!data || !data.snap || !data.snap.state) return false;
+      if (Date.now() - (data.ts || 0) > 12 * 3600 * 1000) {
+        win.localStorage.removeItem(LIVE_SAVE_KEY);
+        return false;
+      }
+      selectedMode = data.selectedMode || selectedMode;
+      sim = S.createSim(selectedMode);
+      if (!sim.importSnapshot(data.snap)) return false;
+      started = true;
+      if (typeof data.zoomIdx === 'number') zoomIdx = data.zoomIdx;
+      if (typeof data.zoom === 'number') zoom = data.zoom;
+      if (els.zoomBtn) els.zoomBtn.textContent = zoom.toFixed(1) + 'x';
+      if (els.briefOverlay) els.briefOverlay.classList.add('hidden');
+      if (els.endingOverlay) els.endingOverlay.classList.add('hidden');
+      if (els.spireOverlay) els.spireOverlay.classList.add('hidden');
+      if (els.stingerOverlay) els.stingerOverlay.classList.add('hidden');
+      if (els.defeatOverlay) els.defeatOverlay.classList.add('hidden');
+      stopStingerLoop();
+      resizePlayCanvas();
+      if (data.cam && typeof data.cam.x === 'number' && typeof data.cam.y === 'number') {
+        cam.x = data.cam.x;
+        cam.y = data.cam.y;
+      }
+      lastSideKey = '';
+      updateHud();
+      doc.addEventListener('pointerdown', function () {
+        try { audio.unlock(); audio.setMode('tactical'); } catch (_) {}
+      }, { once: true, passive: true });
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  if (isRealBrowser) {
+    const codecContinueBtn = doc.getElementById('codecContinueBtn');
+    if (codecContinueBtn) {
+      codecContinueBtn.addEventListener('click', function () {
+        stopCodecLoop();
+        const codecOv = doc.getElementById('codecOverlay');
+        if (codecOv) codecOv.classList.add('hidden');
+        if (els.spireOverlay) els.spireOverlay.classList.remove('hidden');
+        try { audio.sfx('cmd'); } catch (_) {}
+      });
+    }
+
+    const comicPage = doc.getElementById('comicPage');
+    const comicPrevBtn = doc.getElementById('comicPrevBtn');
+    const comicNextBtn = doc.getElementById('comicNextBtn');
+    const replayInt = doc.getElementById('replayInterceptBtn');
+    if (comicPage) {
+      comicPage.addEventListener('click', function () {
+        if (comicPageIdx < 3) {
+          comicPageIdx += 1;
+          try { audio.sfx('cmd'); } catch (_) {}
+          renderComicPage();
+        }
+      });
+    }
+    if (comicPrevBtn) {
+      comicPrevBtn.addEventListener('click', function () {
+        if (comicPageIdx > 0) {
+          comicPageIdx -= 1;
+          try { audio.sfx('cmd'); } catch (_) {}
+          renderComicPage();
+        }
+      });
+    }
+    if (comicNextBtn) {
+      comicNextBtn.addEventListener('click', function () {
+        if (comicPageIdx < 3) {
+          comicPageIdx += 1;
+          try { audio.sfx('cmd'); } catch (_) {}
+          renderComicPage();
+        }
+      });
+    }
+    if (replayInt) {
+      replayInt.addEventListener('click', function () {
+        launchUplinkHijack(null);
+      });
+    }
+
+    ['replayChoiceBtn', 'replayPartBtn', 'hubBtn'].forEach(function (btnId) {
+      const btn = doc.getElementById(btnId);
+      if (!btn) return;
+      btn.addEventListener('click', function (ev) {
+        if (hijackBypass) return;
+        let seen = false;
+        try { seen = (win.localStorage && win.localStorage.getItem(STINGER_SEEN_KEY) === '1'); } catch (_) {}
+        if (!seen) {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          launchUplinkHijack(function () {
+            hijackBypass = true;
+            btn.click();
+            hijackBypass = false;
+          });
+        }
+      }, true);
+    });
+
+    const restored = restoreLiveSnapshot();
+    if (!restored) {
+      const engageBriefingAudio = function () {
+        const hint = doc.getElementById('briefAudioHint');
+        if (hint) hint.classList.add('hidden');
+        if (!started) {
+          try { audio.unlock(); audio.setMode('briefing'); } catch (_) {}
+        }
+      };
+      try { audio.unlock(); audio.setMode('briefing'); } catch (_) {}
+      doc.addEventListener('pointerdown', engageBriefingAudio, { once: true, passive: true });
+      doc.addEventListener('keydown', engageBriefingAudio, { once: true, passive: true });
+    }
+
+    win.addEventListener('resize', syncViewportOnly, { passive: true });
+    win.addEventListener('orientationchange', function () {
+      setTimeout(syncViewportOnly, 80);
+      setTimeout(syncViewportOnly, 260);
+    }, { passive: true });
+    win.addEventListener('pagehide', saveLiveSnapshot);
+    win.addEventListener('beforeunload', saveLiveSnapshot);
+    doc.addEventListener('visibilitychange', function () {
+      if (doc.hidden) saveLiveSnapshot();
+    });
+    setInterval(saveLiveSnapshot, 1500);
+  }
+  // END_FINALE_AND_PERSIST_V3
+
+return {
       getSim: () => sim,
       audio,
       startMission,
@@ -3815,98 +4820,7 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
     }
   }
 
-  // LIVE_PERSIST_AND_VIEWPORT_V2
-  const LIVE_SAVE_KEY = 's031_part6_live_v1';
-
-  function isLiveMatchScreen() {
-    if (!started || !sim || typeof sim.exportSnapshot !== 'function') return false;
-    if (els.briefOverlay && !els.briefOverlay.classList.contains('hidden')) return false;
-    if (els.endingOverlay && !els.endingOverlay.classList.contains('hidden')) return false;
-    if (els.defeatOverlay && !els.defeatOverlay.classList.contains('hidden')) return false;
-    if (els.stingerOverlay && !els.stingerOverlay.classList.contains('hidden')) return false;
-    return true;
-  }
-
-  function saveLiveSnapshot() {
-    try {
-      if (isLiveMatchScreen()) {
-        const payload = {
-          ts: Date.now(),
-          selectedMode: selectedMode,
-          zoomIdx: zoomIdx,
-          zoom: zoom,
-          cam: { x: cam.x, y: cam.y },
-          snap: sim.exportSnapshot()
-        };
-        localStorage.setItem(LIVE_SAVE_KEY, JSON.stringify(payload));
-      } else if (
-        (els.endingOverlay && !els.endingOverlay.classList.contains('hidden')) ||
-        (els.defeatOverlay && !els.defeatOverlay.classList.contains('hidden')) ||
-        (els.stingerOverlay && !els.stingerOverlay.classList.contains('hidden'))
-      ) {
-        localStorage.removeItem(LIVE_SAVE_KEY);
-      }
-    } catch (_) {}
-  }
-
-  function syncViewportOnly() {
-    try { resizePlayCanvas(); } catch (_) {}
-    try { resizeStingerCanvas(); } catch (_) {}
-    try { updateHud(); } catch (_) {}
-  }
-
-  function restoreLiveSnapshot() {
-    try {
-      const raw = localStorage.getItem(LIVE_SAVE_KEY);
-      if (!raw) return;
-      const data = JSON.parse(raw);
-      if (!data || !data.snap || !data.snap.state) return;
-      if (Date.now() - (data.ts || 0) > 12 * 3600 * 1000) {
-        localStorage.removeItem(LIVE_SAVE_KEY);
-        return;
-      }
-      selectedMode = data.selectedMode || selectedMode;
-      sim = S.createSim(selectedMode);
-      if (!sim.importSnapshot(data.snap)) return;
-      started = true;
-      if (typeof data.zoomIdx === 'number') zoomIdx = data.zoomIdx;
-      if (typeof data.zoom === 'number') zoom = data.zoom;
-      if (els.zoomBtn) els.zoomBtn.textContent = zoom.toFixed(1) + 'x';
-      if (els.briefOverlay) els.briefOverlay.classList.add('hidden');
-      if (els.endingOverlay) els.endingOverlay.classList.add('hidden');
-      if (els.spireOverlay) els.spireOverlay.classList.add('hidden');
-      if (els.stingerOverlay) els.stingerOverlay.classList.add('hidden');
-      if (els.defeatOverlay) els.defeatOverlay.classList.add('hidden');
-      stopStingerLoop();
-      resizePlayCanvas();
-      if (data.cam && typeof data.cam.x === 'number' && typeof data.cam.y === 'number') {
-        cam.x = data.cam.x;
-        cam.y = data.cam.y;
-      }
-      lastSideKey = '';
-      updateHud();
-      document.addEventListener('pointerdown', function () {
-        try { audio.unlock(); audio.setMode('tactical'); } catch (_) {}
-      }, { once: true, passive: true });
-    } catch (_) {}
-  }
-
-  if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-    window.addEventListener('resize', syncViewportOnly, { passive: true });
-    window.addEventListener('orientationchange', function () {
-      setTimeout(syncViewportOnly, 80);
-      setTimeout(syncViewportOnly, 260);
-    }, { passive: true });
-    window.addEventListener('pagehide', saveLiveSnapshot);
-    window.addEventListener('beforeunload', saveLiveSnapshot);
-    document.addEventListener('visibilitychange', function () {
-      if (document.hidden) saveLiveSnapshot();
-    });
-    setInterval(saveLiveSnapshot, 1500);
-    restoreLiveSnapshot();
-  }
-  // END_LIVE_PERSIST_AND_VIEWPORT_V2
-
+  
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 </body>

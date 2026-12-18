@@ -155,9 +155,11 @@ assert.ok(playedTracks.includes('./Side-B.wav'), 'Side-B.wav plays on Ending B')
 elMap.stingerTriggerBtn.click();
 app.renderStingerFrame(5.4);
 assert.strictEqual(elMap.stingerLine.textContent, '"Sarah?"');
-app.renderStingerFrame(19.2);
+app.renderStingerFrame(17.5);
+assert.ok(elMap.stingerLine.textContent.includes("We've been waiting for you."));
+app.renderStingerFrame(20.5);
 assert.ok(elMap.stingerLine.textContent.includes("You thought you were the only one..."));
-app.renderStingerFrame(21.0);
+app.renderStingerFrame(24.0);
 assert.strictEqual(elMap.stingerLine.textContent, '');
 assert.strictEqual(app.audio.getState().droneActive, false);
 console.log('4. BUILDER-ONLY UI, AUDIO & 20S POV STINGER TESTS PASSED');

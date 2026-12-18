@@ -114,6 +114,19 @@
           const m = melody[Math.floor(step / 16) % melody.length];
           tone(musicBus, m, t, 1.8, 'sine', 0.04, 720);
         }
+      } else if (mode === 'briefing') {
+        const bNotes = [55, 55, 65.41, 55, 73.42, 65.41, 49, 55];
+        if (step % 2 === 0) {
+          const f = bNotes[Math.floor(step / 2) % bNotes.length];
+          tone(musicBus, f, t, 0.42, 'triangle', 0.14, 340);
+        }
+        if (step % 8 === 0) {
+          tone(musicBus, 220, t, 0.55, 'sine', 0.045, 780);
+          tone(musicBus, 329.63, t + 0.08, 0.48, 'sine', 0.032, 920);
+        }
+        if (step % 16 === 12) {
+          tone(musicBus, 880, t, 0.14, 'sine', 0.025, 1400);
+        }
       }
       step++;
     }
@@ -266,7 +279,26 @@
       if (!c) return;
       if (c.state === 'suspended') c.resume().catch(() => {});
       const t = c.currentTime;
-      if (kind === 'cmd') {
+      if (kind === 'codecRing') {
+      for (let i = 0; i < 3; i++) {
+        const off = i * 0.22;
+        tone(sfxBus, 1480, t + off, 0.06, 'square', 0.09, 2600);
+        tone(sfxBus, 1975, t + off + 0.07, 0.07, 'square', 0.08, 2800);
+      }
+      return;
+    }
+    if (kind === 'staticBurst') {
+      noiseHit(sfxBus, t, 0.36, 1600, 0.7, 0.24);
+      noiseHit(sfxBus, t + 0.28, 0.42, 950, 0.6, 0.2);
+      tone(sfxBus, 110, t, 0.22, 'sawtooth', 0.11, 420);
+      return;
+    }
+    if (kind === 'uplinkAlarm') {
+      tone(sfxBus, 440, t, 0.12, 'sawtooth', 0.11, 1200);
+      tone(sfxBus, 293.66, t + 0.14, 0.18, 'sawtooth', 0.12, 900);
+      return;
+    }
+    if (kind === 'cmd') {
         tone(sfxBus, 640, t, 0.05, 'triangle', 0.11, 2200);
       } else if (kind === 'gun') {
         noiseHit(sfxBus, t, 0.05, 1600, 1.8, 0.07);

@@ -751,7 +751,7 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
     ctx.fillStyle = '#020305';
     ctx.fillRect(0, 0, w, h);
 
-    if (elapsed >= 20.8) return;
+    if (elapsed >= 23.8) return;
     preloadStingerAssets();
 
     const cx = w * 0.5;
@@ -842,6 +842,13 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
       const bobY = Math.sin((elapsed - 9.4) * 5.2) * 3.0 * (1 - t);
       const zoom = 1.46 + t * 0.84;
       drawStingerFrameImg(ctx, stingerImgs.hallway, w, h, zoom, 0.50, 0.48, 0, bobY, 1, 0.62 + t * 0.18);
+      
+      // DOORWAY_DIP_GUARD
+      if (elapsed > 12.65) {
+        const dipA = Math.min(1, (elapsed - 12.65) / 0.72);
+        ctx.fillStyle = 'rgba(2,3,5,' + dipA.toFixed(3) + ')';
+        ctx.fillRect(0, 0, w, h);
+      }
       return;
     }
 
@@ -860,13 +867,19 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
       const shadowVeil = 0.82 - ease * 0.24;
       ctx.fillStyle = 'rgba(2,4,8,' + shadowVeil.toFixed(3) + ')';
       ctx.fillRect(0, 0, w, h);
+      
+      if (elapsed < 14.2) {
+        const liftA = Math.max(0, 1 - (elapsed - 13.5) / 0.7);
+        ctx.fillStyle = 'rgba(2,3,5,' + liftA.toFixed(3) + ')';
+        ctx.fillRect(0, 0, w, h);
+      }
       return;
     }
 
     // Scene 5 (16.9s - 20.8s): Counterpart Reveal (#3 Orange Jacket)
     const revT = (elapsed - 16.9) / 3.9;
     const zoom = 1.04 + revT * 0.08;
-    const endFade = elapsed > 20.25 ? Math.max(0, 1 - (elapsed - 20.25) / 0.55) : 1;
+    const endFade = elapsed > 22.85 ? Math.max(0, 1 - (elapsed - 22.85) / 0.95) : 1;
     drawStingerFrameImg(ctx, stingerImgs.reveal, w, h, zoom, 0.50, 0.48, 0, 0, endFade, 0.48);
     if (elapsed < 17.45) {
       const lift = 1 - (elapsed - 16.9) / 0.55;
@@ -878,4 +891,163 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
   S.renderBattlefield = renderBattlefield;
   S.renderMinimap = renderMinimap;
   S.renderStinger = renderStinger;
+  function renderCodecPortrait(ctx, w, h, t, speaking) {
+    ctx.clearRect(0, 0, w, h);
+    const bg = ctx.createRadialGradient(w * 0.5, h * 0.44, 10, w * 0.5, h * 0.5, w * 0.72);
+    bg.addColorStop(0, '#0f3b22');
+    bg.addColorStop(0.65, '#071f12');
+    bg.addColorStop(1, '#030d07');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = 'rgba(72, 232, 138, 0.12)';
+    ctx.lineWidth = 1;
+    for (let x = 20; x < w; x += 24) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+    for (let y = 20; y < h; y += 24) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    const cx = w * 0.5;
+    const cy = h * 0.46;
+    const bob = Math.sin(t * 2.1) * 1.4;
+
+    ctx.save();
+    ctx.translate(cx, cy + bob);
+
+    ctx.fillStyle = '#114428';
+    ctx.strokeStyle = '#53f29a';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-66, 98);
+    ctx.quadraticCurveTo(-56, 44, -22, 34);
+    ctx.lineTo(22, 34);
+    ctx.quadraticCurveTo(56, 44, 66, 98);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#227a48';
+    ctx.beginPath();
+    ctx.moveTo(-22, 34); ctx.lineTo(-7, 56); ctx.lineTo(0, 44); ctx.lineTo(7, 56); ctx.lineTo(22, 34);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#7dffb3';
+    ctx.fillRect(-42, 54, 14, 3);
+    ctx.fillRect(-42, 60, 14, 3);
+    ctx.fillRect(28, 54, 14, 3);
+    ctx.fillRect(28, 60, 14, 3);
+
+    ctx.fillStyle = '#1d663d';
+    ctx.fillRect(-10, 20, 20, 20);
+
+    ctx.fillStyle = '#0c2f1b';
+    ctx.strokeStyle = '#4be58e';
+    ctx.beginPath();
+    ctx.moveTo(-36, -6);
+    ctx.quadraticCurveTo(-40, -52, 0, -56);
+    ctx.quadraticCurveTo(40, -52, 36, -6);
+    ctx.lineTo(34, 28);
+    ctx.quadraticCurveTo(20, 24, 18, 12);
+    ctx.lineTo(-18, 12);
+    ctx.quadraticCurveTo(-20, 24, -34, 28);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#2a8f56';
+    ctx.strokeStyle = '#7effb8';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-24, -22);
+    ctx.quadraticCurveTo(-25, 10, 0, 24);
+    ctx.quadraticCurveTo(25, 10, 24, -22);
+    ctx.quadraticCurveTo(22, -42, 0, -44);
+    ctx.quadraticCurveTo(-22, -42, -24, -22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#0c2f1b';
+    ctx.beginPath();
+    ctx.moveTo(-26, -24);
+    ctx.quadraticCurveTo(-10, -46, 24, -34);
+    ctx.lineTo(25, -20);
+    ctx.quadraticCurveTo(4, -26, -12, -16);
+    ctx.closePath();
+    ctx.fill();
+
+    const blink = (t % 4.3) > 4.16;
+    ctx.strokeStyle = '#b4ffd5';
+    ctx.fillStyle = '#072112';
+    if (blink) {
+      ctx.beginPath();
+      ctx.moveTo(-15, -10); ctx.lineTo(-5, -10);
+      ctx.moveTo(5, -10); ctx.lineTo(15, -10);
+      ctx.stroke();
+    } else {
+      ctx.fillRect(-15, -12, 9, 4);
+      ctx.fillRect(6, -12, 9, 4);
+      ctx.fillStyle = '#c8ffe0';
+      ctx.fillRect(-12, -11, 3, 2);
+      ctx.fillRect(9, -11, 3, 2);
+    }
+    ctx.strokeStyle = '#0a2917';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-17, -16); ctx.lineTo(-4, -15);
+    ctx.moveTo(4, -15); ctx.lineTo(17, -16);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#154d2d';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(0, -8); ctx.lineTo(-1, 1); ctx.lineTo(2, 2);
+    ctx.stroke();
+
+    const mouthH = speaking ? (1.5 + Math.abs(Math.sin(t * 16.5)) * 4.2) : 1.2;
+    ctx.fillStyle = '#0a2b18';
+    ctx.strokeStyle = '#92ffc4';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.ellipse(0, 11, 7, mouthH, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#103821';
+    ctx.strokeStyle = '#7dffb3';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(-31, -16, 7, 16);
+    ctx.strokeRect(-31, -16, 7, 16);
+    ctx.beginPath();
+    ctx.moveTo(-27, -2);
+    ctx.quadraticCurveTo(-20, 11, -7, 11);
+    ctx.stroke();
+    ctx.fillStyle = '#9effc8';
+    ctx.beginPath();
+    ctx.arc(-6, 11, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+
+    for (let i = 0; i < 12; i++) {
+      const y = h - 22 - i * 11;
+      const lvl = speaking ? (0.35 + 0.65 * Math.abs(Math.sin(t * 11 + i * 0.7))) : (0.18 + 0.15 * Math.sin(t * 3 + i));
+      const active = (i / 12) < lvl;
+      ctx.fillStyle = active ? 'rgba(110, 255, 174, 0.82)' : 'rgba(40, 120, 72, 0.22)';
+      ctx.fillRect(8, y, 10, 7);
+      ctx.fillRect(w - 18, y, 10, 7);
+    }
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+    for (let y = 0; y < h; y += 3) {
+      ctx.fillRect(0, y, w, 1);
+    }
+    ctx.strokeStyle = 'rgba(104, 255, 170, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(2, 2, w - 4, h - 4);
+  }
+  S.renderCodecPortrait = renderCodecPortrait;
+
 })(typeof window !== 'undefined' ? window : globalThis);
