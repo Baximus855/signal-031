@@ -916,7 +916,7 @@ html, body {
       musicBus = ctx.createGain();
       sfxBus = ctx.createGain();
       master.gain.value = muted ? 0 : 0.85;
-      musicBus.gain.value = 0.28;
+      musicBus.gain.value = 0.42;
       sfxBus.gain.value = 0.65;
       musicBus.connect(master);
       sfxBus.connect(master);
@@ -934,21 +934,21 @@ html, body {
       const g = ctx.createGain();
       o.type = type || 'sine';
       o.frequency.setValueAtTime(freq, t);
+      const atk = dur > 0.6 ? Math.min(0.14, dur * 0.2) : Math.min(0.012, dur * 0.2);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(vol || 0.12, t + Math.min(0.18, dur * 0.25));
+      g.gain.linearRampToValueAtTime(Math.max(0.001, vol || 0.12), t + atk);
       g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.04, dur));
       if (cutoff) {
         const f = ctx.createBiquadFilter();
         f.type = 'lowpass';
         f.frequency.setValueAtTime(cutoff, t);
-        o.connect(f);
-        f.connect(g);
+        o.connect(f); f.connect(g);
       } else {
         o.connect(g);
       }
       g.connect(bus);
       o.start(t);
-      o.stop(t + dur + 0.04);
+      o.stop(t + Math.max(0.04, dur) + 0.04);
     }
 
     function noiseHit(bus, t, dur, freq, q, vol) {
@@ -961,67 +961,139 @@ html, body {
       f.Q.value = q || 2;
       const g = ctx.createGain();
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(vol, t + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      src.connect(f);
-      f.connect(g);
-      g.connect(bus);
+      g.gain.linearRampToValueAtTime(Math.max(0.001, vol || 0.08), t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.025, dur));
+      src.connect(f); f.connect(g); g.connect(bus);
       src.start(t);
-      src.stop(t + dur + 0.02);
+      src.stop(t + Math.max(0.025, dur) + 0.02);
     }
+
+    function kick(t, vol) {
+      if (!ctx || !musicBus) return;
+      const v = vol || 0.34;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(165, t);
+      if (typeof o.frequency.exponentialRampToValueAtTime === 'function') o.frequency.exponentialRampToValueAtTime(52, t + 0.11);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(v, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      o.connect(g); g.connect(musicBus);
+      o.start(t); o.stop(t + 0.18);
+      noiseHit(musicBus, t, 0.022, 2400, 1.5, v * 0.26);
+    }
+
+    function snare(t, vol) {
+      if (!ctx || !musicBus) return;
+      const v = vol || 0.24;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(215, t);
+      if (typeof o.frequency.exponentialRampToValueAtTime === 'function') o.frequency.exponentialRampToValueAtTime(125, t + 0.07);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(v * 0.65, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+      o.connect(g); g.connect(musicBus);
+      o.start(t); o.stop(t + 0.12);
+      noiseHit(musicBus, t, 0.13, 1850, 0.85, v);
+      noiseHit(musicBus, t, 0.08, 4200, 1.1, v * 0.55);
+    }
+
+    function hat(t, vol, open) {
+      noiseHit(musicBus, t, open ? 0.12 : 0.032, 6600, 2.0, vol || 0.07);
+    }
+
+    function powerChord(freq, t, dur, vol, cutoff) {
+      const cut = cutoff || 1150;
+      tone(musicBus, freq, t, dur, 'sawtooth', vol, cut);
+      tone(musicBus, freq * 1.498, t, dur, 'sawtooth', vol * 0.72, cut * 1.15);
+      tone(musicBus, freq * 2, t, dur * 0.9, 'square', vol * 0.34, cut * 1.3);
+    }
+
+    const TAC_RIFFS = [
+      [73.42,0,73.42,73.42,0,0,87.31,0,73.42,0,73.42,73.42,0,0,82.41,77.78],
+      [73.42,0,73.42,73.42,0,0,98,0,87.31,0,82.41,0,77.78,0,73.42,0],
+      [116.54,0,116.54,116.54,0,0,116.54,0,130.81,0,130.81,0,116.54,0,98,0],
+      [110,0,110,110,0,0,110,0,110,0,98,0,87.31,82.41,77.78,0]
+    ];
+    const TAC_LEADS = [
+      [293.66,0,0,293.66,349.23,0,329.63,0,293.66,0,0,0,440,0,349.23,0],
+      [329.63,0,0,293.66,349.23,0,392,0,349.23,0,329.63,0,293.66,0,0,0],
+      [466.16,0,0,466.16,440,0,392,0,523.25,0,0,466.16,440,0,392,0],
+      [440,0,0,440,392,0,349.23,0,329.63,0,311.13,0,293.66,0,0,0]
+    ];
 
     function tick() {
       if (!ctx || muted || ctx.state !== 'running') return;
       if (mode === 'silent' || mode === 'wav') return;
       const t = ctx.currentTime + 0.02;
       if (mode === 'tactical') {
-        const riff = [55, 55, 65.41, 55, 73.42, 55, 61.74, 49];
-        const note = riff[step % riff.length];
-        tone(musicBus, note, t, 0.22, 'sawtooth', 0.16, 320);
-        if (step % 2 === 0) tone(musicBus, 48, t, 0.12, 'triangle', 0.14, 140);
-        if (step % 4 === 2) noiseHit(musicBus, t, 0.09, 1400, 1.5, 0.08);
-        if (step % 8 === 7) tone(musicBus, 110, t, 0.14, 'square', 0.06, 520);
+        const bar = Math.floor(step / 16) % 8, hBar = bar % 4, s = step % 16, chorus = bar >= 4;
+        if (s === 0 || s === 6 || s === 8 || (chorus && s === 10) || (hBar === 3 && s === 14)) kick(t, chorus ? 0.36 : 0.31);
+        if (s === 4 || s === 12) snare(t, chorus ? 0.26 : 0.22);
+        else if (hBar === 3 && (s === 14 || s === 15)) snare(t, s === 15 ? 0.24 : 0.16);
+        if (s === 14 && hBar !== 3) hat(t, 0.09, true);
+        else if (s % 2 === 0) hat(t, s % 4 === 2 ? 0.075 : 0.048, false);
+        else if (chorus && (s === 3 || s === 11)) hat(t, 0.04, false);
+        const root = TAC_RIFFS[hBar][s];
+        if (root > 0) {
+          const accent = (s === 0 || s === 6 || s === 8 || s === 12);
+          powerChord(root, t, accent ? 0.21 : 0.11, chorus ? 0.145 : 0.13, chorus ? (accent ? 1480 : 1120) : (accent ? 1240 : 940));
+        }
+        if (!chorus) {
+          if (s === 0 || s === 8) tone(musicBus, hBar === 2 ? 466.16 : 440, t, 0.09, 'square', 0.042, 1400);
+        } else {
+          const lead = TAC_LEADS[hBar][s];
+          if (lead > 0) {
+            const lDur = (s === 0 || s === 8 || s === 12) ? 0.34 : 0.21;
+            tone(musicBus, lead, t, lDur, 'sawtooth', 0.105, 2050);
+            tone(musicBus, lead, t + 0.004, lDur * 0.9, 'square', 0.05, 1650);
+          }
+        }
       } else if (mode === 'spire') {
-        if (step % 4 === 0) tone(musicBus, 55, t, 0.9, 'sine', 0.18, 180);
-        if (step % 8 === 0) tone(musicBus, 82.41, t, 0.7, 'triangle', 0.07, 260);
+        const bar = Math.floor(step / 16) % 4, s = step % 16;
+        const r = [73.42, 73.42, 77.78, 69.30][bar];
+        if (s === 0) kick(t, 0.32);
+        if (s === 8) snare(t, 0.17);
+        if (s % 4 === 0) {
+          tone(musicBus, r, t, 0.44, 'sawtooth', 0.14, 520);
+          tone(musicBus, r * 2, t, 0.38, 'triangle', 0.11, 780);
+        }
+        if (s === 12) tone(musicBus, bar % 2 === 0 ? 587.33 : 622.25, t, 0.45, 'sine', 0.07, 1500);
+        if (s === 0 && bar % 2 === 0) {
+          const pad = bar === 0 ? [220, 293.66, 349.23] : [233.08, 293.66, 392];
+          tone(musicBus, pad[0], t, 3.4, 'triangle', 0.075, 680);
+          tone(musicBus, pad[1], t + 0.05, 3.2, 'sine', 0.065, 920);
+          tone(musicBus, pad[2], t + 0.1, 3.0, 'sine', 0.05, 1100);
+        }
       } else if (mode === 'endingA') {
-        // Grounded evolving minor pad progression for Ending A resolution
-        const chords = [
-          [73.42, 146.83, 174.61, 220.0],
-          [58.27, 116.54, 174.61, 220.0],
-          [65.41, 130.81, 164.81, 196.0],
-          [55.00, 110.00, 164.81, 220.0]
-        ];
-        if (step % 16 === 0) {
-          const ch = chords[Math.floor(step / 16) % chords.length];
-          tone(musicBus, ch[0], t, 3.6, 'triangle', 0.11, 260);
-          tone(musicBus, ch[1], t, 3.5, 'sine', 0.09, 420);
-          tone(musicBus, ch[2], t + 0.08, 3.2, 'sine', 0.06, 540);
-          tone(musicBus, ch[3], t + 0.16, 3.0, 'sine', 0.045, 620);
+        const chords = [[73.42,146.83,174.61,220],[116.54,146.83,174.61,220],[130.81,164.81,196,261.63],[110,164.81,220,261.63]];
+        if (step % 32 === 0) {
+          const ch = chords[Math.floor(step / 32) % chords.length];
+          tone(musicBus, ch[0], t, 3.7, 'triangle', 0.12, 340);
+          tone(musicBus, ch[1], t, 3.6, 'sine', 0.095, 520);
+          tone(musicBus, ch[2], t + 0.08, 3.3, 'sine', 0.065, 680);
+          tone(musicBus, ch[3], t + 0.16, 3.1, 'sine', 0.05, 820);
         }
-        if (step % 16 === 8) {
-          const melody = [293.66, 261.63, 220.0, 174.61];
-          const m = melody[Math.floor(step / 16) % melody.length];
-          tone(musicBus, m, t, 1.8, 'sine', 0.04, 720);
-        }
+        if (step % 32 === 16) tone(musicBus, [293.66,261.63,220,174.61][Math.floor(step / 32) % 4], t, 1.9, 'triangle', 0.055, 880);
       } else if (mode === 'briefing') {
-        const bass = [110, 110, 130.81, 110, 146.83, 130.81, 98, 110];
-        const lead = [220, 0, 261.63, 329.63, 293.66, 0, 261.63, 246.94];
-        if (step % 2 === 0) {
-          const idx = Math.floor(step / 2) % bass.length;
-          tone(musicBus, bass[idx], t, 0.36, 'sawtooth', 0.22, 680);
-          tone(musicBus, bass[idx] * 2, t, 0.26, 'triangle', 0.16, 1200);
+        const bar = Math.floor(step / 16) % 4, s = step % 16;
+        const bass = [110,110,130.81,110,146.83,130.81,98,110];
+        const lead = [220,0,261.63,329.63,293.66,0,261.63,246.94];
+        if (s === 0 || s === 8) kick(t, 0.22);
+        if (s === 4 || s === 12) hat(t, 0.065, false);
+        if (s % 4 === 0) {
+          const idx = Math.floor(step / 4) % bass.length;
+          tone(musicBus, bass[idx], t, 0.34, 'sawtooth', 0.15, 760);
+          tone(musicBus, bass[idx] * 2, t, 0.24, 'triangle', 0.11, 1280);
         }
-        if (step % 4 === 0) {
-          const l = lead[Math.floor(step / 4) % lead.length];
-          if (l > 0) tone(musicBus, l, t, 0.42, 'triangle', 0.14, 1600);
+        if (s % 8 === 0) {
+          const l = lead[Math.floor(step / 8) % lead.length];
+          if (l > 0) tone(musicBus, l, t, 0.44, 'triangle', 0.12, 1650);
         }
-        if (step % 4 === 2) {
-          noiseHit(musicBus, t, 0.04, 3400, 1.5, 0.07);
-        }
-        if (step % 16 === 0) {
-          tone(musicBus, 440, t, 0.18, 'sine', 0.09, 1800);
-        }
+        if (s === 0 && bar === 0) tone(musicBus, 440, t, 0.18, 'sine', 0.08, 1800);
       }
       step++;
     }
@@ -1031,24 +1103,18 @@ html, body {
       if (!c) return false;
       if (c.state === 'suspended') c.resume().catch(() => {});
       if (timerId === null && typeof root.setInterval === 'function') {
-        timerId = root.setInterval(tick, 240);
+        timerId = root.setInterval(tick, 125);
         if (timerId && typeof timerId.unref === 'function') timerId.unref();
       }
       return true;
     }
 
     function zeroSynthBus() {
-      if (musicBus && ctx) {
-        musicBus.gain.cancelScheduledValues(ctx.currentTime);
-        musicBus.gain.setValueAtTime(0.0, ctx.currentTime);
-      }
+      if (musicBus && ctx) { musicBus.gain.cancelScheduledValues(ctx.currentTime); musicBus.gain.setValueAtTime(0.0, ctx.currentTime); }
     }
 
     function restoreSynthBus(level) {
-      if (musicBus && ctx) {
-        musicBus.gain.cancelScheduledValues(ctx.currentTime);
-        musicBus.gain.setValueAtTime(level !== undefined ? level : 0.28, ctx.currentTime);
-      }
+      if (musicBus && ctx) { musicBus.gain.cancelScheduledValues(ctx.currentTime); musicBus.gain.setValueAtTime(level !== undefined ? level : 0.42, ctx.currentTime); }
     }
 
     function stopWav() {
@@ -1062,12 +1128,10 @@ html, body {
     }
 
     function setMode(nextMode) {
-      mode = nextMode;
-      step = 0;
-      stopDrone();
-      if (nextMode === 'tactical' || nextMode === 'spire' || nextMode === 'endingA') {
+      mode = nextMode; step = 0; stopDrone();
+      if (nextMode === 'tactical' || nextMode === 'spire' || nextMode === 'endingA' || nextMode === 'briefing') {
         stopWav();
-        restoreSynthBus(nextMode === 'endingA' ? 0.30 : 0.28);
+        restoreSynthBus(nextMode === 'tactical' ? 0.44 : (nextMode === 'briefing' ? 0.36 : 0.38));
       } else if (nextMode === 'silent' || nextMode === 'wav') {
         zeroSynthBus();
       }
