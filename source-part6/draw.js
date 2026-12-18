@@ -542,6 +542,60 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
         ctx.fillStyle = isPlayer ? '#66ff7a' : (st.weaponsCold ? '#86b2ca' : '#ff5e63');
         ctx.fillRect(u.x - u.r, u.y - u.r - 8, bw * Math.max(0, u.hp / u.maxHp), 4);
       }
+      if (u.evadeFlash > 0) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(120, 235, 255, ' + Math.min(1, u.evadeFlash * 2).toFixed(2) + ')';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(u.x, u.y, u.r + 5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (u.vetFlash > 0) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 216, 77, ' + Math.min(1, u.vetFlash).toFixed(2) + ')';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(u.x, u.y, u.r + 7 + (1.3 - u.vetFlash) * 8, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (u.vet > 0) {
+        const showBar = u.hp < u.maxHp || isSelected;
+        const baseY = u.y - u.r - (showBar ? 11 : 6);
+        const cx = u.x;
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (let k = 0; k < u.vet; k++) {
+          const cy = baseY - k * 4.5;
+          ctx.strokeStyle = '#1a1200';
+          ctx.lineWidth = 3.6;
+          ctx.beginPath();
+          ctx.moveTo(cx - 5.5, cy);
+          ctx.lineTo(cx, cy - 3.8);
+          ctx.lineTo(cx + 5.5, cy);
+          ctx.stroke();
+          ctx.strokeStyle = (u.vet === 3 && k === 2) ? '#fff4a8' : '#ffd84d';
+          ctx.lineWidth = 1.9;
+          ctx.beginPath();
+          ctx.moveTo(cx - 5.5, cy);
+          ctx.lineTo(cx, cy - 3.8);
+          ctx.lineTo(cx + 5.5, cy);
+          ctx.stroke();
+        }
+        if (u.vet >= 3 && u.hp < u.maxHp) {
+          const rx = cx + 10;
+          const ry = baseY - 5;
+          ctx.strokeStyle = '#66ff7a';
+          ctx.lineWidth = 1.7;
+          ctx.beginPath();
+          ctx.moveTo(rx - 3, ry); ctx.lineTo(rx + 3, ry);
+          ctx.moveTo(rx, ry - 3); ctx.lineTo(rx, ry + 3);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
 
       if (!isPlayer) {
         const tag = st.weaponsCold

@@ -58,37 +58,37 @@
     rifle: {
       name: 'Rifle Squad', cost: 120, hp: 145, r: 10, speed: 102, buildTime: 3.5,
       range: 175, dmg: 14, cd: 0.40, proj: 'bullet', projSpeed: 520, group: 2,
-      desc: 'Fast frontline infantry. Effective in packs.'
+      desc: 'Frontline infantry. Skill: Dug-In Cover (-30% infantry dmg when holding).'
     },
     rocket_inf: {
       name: 'Rocket Trooper', cost: 220, hp: 170, r: 11, speed: 88, buildTime: 5,
       range: 235, dmg: 44, splash: 22, cd: 1.25, proj: 'rocket', projSpeed: 340, group: 2,
-      desc: 'Anti-armor infantry. Punches through tanks and turrets.'
+      desc: 'Anti-armor infantry. Skill: AP Lock (+30% dmg vs armor and turrets).'
     },
     heavy_inf: {
       name: 'Heavy Gunner', cost: 320, hp: 290, r: 12, speed: 80, buildTime: 6.5,
       range: 205, dmg: 26, cd: 0.38, proj: 'bullet', projSpeed: 540, group: 2,
-      desc: 'Armored suppression trooper with rapid heavy cannon.'
+      desc: 'Armored suppressor. Skill: Spin-Up Ramp (+35% fire rate, slows targets).'
     },
     buggy: {
-      name: 'Scout Buggy', cost: 240, hp: 260, r: 14, speed: 152, buildTime: 4.5,
-      range: 195, dmg: 18, cd: 0.42, proj: 'bullet', projSpeed: 540, group: 2,
-      desc: 'High-speed wheeled raider for flanking and interception.'
+      name: 'Scout Buggy', cost: 240, hp: 290, r: 14, speed: 162, buildTime: 4.5,
+      range: 205, dmg: 22, cd: 0.36, proj: 'bullet', projSpeed: 560, group: 2,
+      desc: 'Fast .50-cal gun jeep. +25% tank crit evade, 60% infantry strafe-evade.'
     },
     tank: {
       name: 'Battle Tank', cost: 450, hp: 560, r: 18, speed: 98, buildTime: 7.5,
       range: 250, dmg: 64, splash: 20, cd: 1.22, proj: 'shell', projSpeed: 430, group: 3,
-      desc: 'Tracked main battle tank with rotating cannon turret.'
+      desc: 'Main battle tank. Skill: Reactive Armor (halves a heavy hit every 6.5s).'
     },
     artillery: {
       name: 'Siege Artillery', cost: 650, hp: 380, r: 19, speed: 74, buildTime: 10,
       range: 410, dmg: 110, splash: 62, cd: 2.35, proj: 'artillery', projSpeed: 310, group: 3,
-      desc: 'Long-range siege cannon. Outranges turrets and levels bunkers.'
+      desc: 'Long-range siege gun. Skill: Siege Barrage (+35% dmg vs structures).'
     },
     mammoth: {
       name: 'Mammoth Tank', cost: 900, hp: 1180, r: 23, speed: 68, buildTime: 13,
       range: 275, dmg: 96, splash: 34, cd: 1.18, proj: 'shell', projSpeed: 440, group: 3,
-      desc: 'Twin-cannon super-heavy war machine built to break bases.'
+      desc: 'Super-heavy tank. Skill: Twin Rocket Salvo. Self-repairs at 3 chevrons.'
     }
   };
 
@@ -261,6 +261,12 @@
         rawCallsign: isEnemy ? (type === 'tank' || type === 'mammoth' || type === 'artillery' ? 'HOSTILE ARMOR' : 'HOSTILE CELL') : '',
         humanCallsign: isEnemy ? HUMAN_CALLSIGNS[(callIdx++) % HUMAN_CALLSIGNS.length] : ''
       };
+      u.vet = 0; u.xp = 0;
+      u.baseDmg = u.dmg; u.baseFireRate = u.fireRate;
+      u.baseSpeed = u.speed; u.baseMaxHp = u.maxHp;
+      u.reactiveCd = 0; u.salvoCd = 0; u.rampStacks = 0; u.rampTargetId = null;
+      u.slowTtl = 0; u.evadeFlash = 0; u.vetFlash = 0;
+      u.strafeDir = (u.id % 2 === 0 ? 1 : -1); u.strafeTimer = 0; u.stillTime = 0;
       state.units.push(u);
       return u;
     }
@@ -736,10 +742,86 @@
     return true;
     }
 
-    function applyDamage(target, dmg, events) {
+    function awardVeterancy(shooter, target, dmgDealt, killed, events) {
+      if (!shooter || shooter.hp <= 0 || shooter.isBuilder || shooter.vet === undefined) return;
+      const isTargetUnit = target.fireRate !== undefined || target.isBuilder !== undefined;
+      let gain = dmgDealt * 0.28;
+      if (killed) gain += isTargetUnit ? (target.maxHp >= 500 ? 140 : 85) : 130;
+      shooter.xp = (shooter.xp || 0) + gain;
+      const nextVet = shooter.xp >= 560 ? 3 : (shooter.xp >= 300 ? 2 : (shooter.xp >= 120 ? 1 : 0));
+      if (nextVet > shooter.vet) {
+        shooter.vet = nextVet;
+        const dmgMul = nextVet === 1 ? 1.15 : (nextVet === 2 ? 1.30 : 1.50);
+        const spdMul = nextVet === 1 ? 1.10 : (nextVet === 2 ? 1.16 : 1.22);
+        const cdMul = nextVet === 1 ? 0.96 : (nextVet === 2 ? 0.85 : 0.75);
+        const hpMul = nextVet === 1 ? 1.10 : (nextVet === 2 ? 1.22 : 1.35);
+        const oldMax = shooter.maxHp;
+        shooter.maxHp = Math.round(shooter.baseMaxHp * hpMul);
+        shooter.hp = Math.min(shooter.maxHp, shooter.hp + (shooter.maxHp - oldMax) + Math.round(shooter.maxHp * 0.20));
+        shooter.dmg = Math.round(shooter.baseDmg * dmgMul);
+        shooter.speed = Math.round(shooter.baseSpeed * spdMul);
+        shooter.fireRate = shooter.baseFireRate * cdMul;
+        shooter.vetFlash = 1.3;
+        if (shooter.team === 'player' && nextVet === 3) {
+          const nm = (UNIT_SPECS[shooter.type] && UNIT_SPECS[shooter.type].name || shooter.type).toUpperCase();
+          state.lastComms = 'HEROIC PROMOTION: ' + nm + ' (3 CHEVRONS - SELF-REPAIR ONLINE)';
+          state.lastCommsTone = 'warn';
+        }
+        if (events) events.push({ type: 'vet_up', unitId: shooter.id, vet: nextVet });
+      }
+    }
+    
+    function applyDamage(target, dmg, events, meta) {
       if (!target || target.hp <= 0) return;
       if (target.type === 'spire') return;
-      target.hp -= dmg;
+      const isUnit = target.fireRate !== undefined || target.isBuilder !== undefined;
+      const isArmor = target.type === 'tank' || target.type === 'mammoth' || target.type === 'artillery' || target.type === 'buggy';
+      let adj = dmg;
+    
+      if (target.type === 'buggy' && meta) {
+        if (meta.isInfantryShot && Math.random() < 0.60) {
+          target.evadeFlash = 0.45;
+          target.strafeDir = -(target.strafeDir || 1);
+          return;
+        }
+        if ((meta.isHeavyShell || adj >= 45) && Math.random() < 0.25) {
+          target.evadeFlash = 0.55;
+          target.strafeDir = -(target.strafeDir || 1);
+          return;
+        }
+        if (meta.isHeavyShell) {
+          adj = Math.min(adj, Math.round(target.maxHp * 0.44));
+        }
+      }
+    
+      if (meta) {
+        if (meta.antiArmor && (isArmor || !isUnit)) adj *= 1.30;
+        if (meta.antiStruct && !isUnit) adj *= 1.35;
+        if (meta.suppress && isUnit) target.slowTtl = Math.max(target.slowTtl || 0, 1.4);
+      }
+    
+      if (isUnit) {
+        if (target.type === 'rifle' && (target.stillTime || 0) >= 1.2 && meta && meta.isInfantryShot) {
+          adj *= 0.70;
+        }
+        if (target.type === 'tank' && (target.reactiveCd || 0) <= 0 && adj >= 35) {
+          adj *= 0.50;
+          target.reactiveCd = 6.5;
+          target.evadeFlash = 0.45;
+        }
+        if (target.vet >= 3) adj *= 0.72;
+        else if (target.vet === 2) adj *= 0.82;
+        else if (target.vet === 1) adj *= 0.92;
+      }
+    
+      adj = Math.max(1, Math.round(adj));
+      target.hp -= adj;
+      if (meta && meta.shooterId) {
+        const shooter = findEntity(meta.shooterId);
+        if (shooter && shooter.team !== target.team) {
+          awardVeterancy(shooter, target, adj, target.hp <= 0, events);
+        }
+      }
       if (target.hp <= 0) {
         target.hp = 0;
         state.explosions.push({ x: target.x, y: target.y, r: target.r * 1.9, ttl: 0.45, maxTtl: 0.45 });
@@ -782,6 +864,13 @@
         dmg: spec.dmg,
         splash: spec.splash || 0,
         targetId: target.id,
+        shooterId: shooter.id,
+        shooterType: shooter.type,
+        isInfantryShot: shooter.type === 'rifle' || shooter.type === 'rocket_inf' || shooter.type === 'heavy_inf',
+        isHeavyShell: shooter.type === 'tank' || shooter.type === 'mammoth' || shooter.type === 'artillery' || spec.proj === 'shell' || spec.proj === 'artillery',
+        suppress: shooter.type === 'heavy_inf',
+        antiArmor: shooter.type === 'rocket_inf' || !!spec.antiArmor,
+        antiStruct: shooter.type === 'artillery',
         ttl: 2.2
       });
       if (spec.proj === 'rocket') events.push({ type: 'sfx', kind: 'rocket' });
@@ -1002,6 +1091,15 @@
           }
         }
 
+        if (u.reactiveCd > 0) u.reactiveCd = Math.max(0, u.reactiveCd - d);
+        if (u.salvoCd > 0) u.salvoCd = Math.max(0, u.salvoCd - d);
+        if (u.slowTtl > 0) u.slowTtl = Math.max(0, u.slowTtl - d);
+        if (u.evadeFlash > 0) u.evadeFlash = Math.max(0, u.evadeFlash - d);
+        if (u.vetFlash > 0) u.vetFlash = Math.max(0, u.vetFlash - d);
+        if (u.vet >= 3 && u.hp > 0 && u.hp < u.maxHp) {
+          u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.035 * d);
+        }
+        const moveSpd = u.speed * (u.slowTtl > 0 ? 0.62 : 1);
         const inRange = target && (dist(u.x, u.y, target.x, target.y) - (target.r || 0) <= u.range);
         if (inRange) {
           u.turretAngle = Math.atan2(target.y - u.y, target.x - u.x);
@@ -1012,13 +1110,33 @@
               dmg: u.dmg,
               splash: u.splash
             }, events);
-            u.cd = u.fireRate;
+            if (u.type === 'heavy_inf') {
+              if (u.rampTargetId === target.id) u.rampStacks = Math.min(5, (u.rampStacks || 0) + 1);
+              else { u.rampTargetId = target.id; u.rampStacks = 0; }
+              u.cd = u.fireRate * (1 - u.rampStacks * 0.07);
+            } else {
+              u.cd = u.fireRate;
+            }
           }
+          if (u.type === 'mammoth' && (u.salvoCd || 0) <= 0) {
+            const salvoDmg = Math.round(u.dmg * 0.42);
+            fireWeapon(u, { id: target.id, x: target.x - 10, y: target.y - 6 }, {
+              proj: 'rocket', projSpeed: 360, dmg: salvoDmg, splash: 24, antiArmor: true
+            }, events);
+            fireWeapon(u, { id: target.id, x: target.x + 10, y: target.y + 6 }, {
+              proj: 'rocket', projSpeed: 360, dmg: salvoDmg, splash: 24, antiArmor: true
+            }, events);
+            u.salvoCd = u.vet >= 2 ? 3.5 : 4.5;
+          }
+        } else if (u.type === 'heavy_inf') {
+          u.rampStacks = 0;
         }
-
+        
         // Explicit player move orders ALWAYS keep moving (fire-on-the-move, never stall!)
+        let unitMoved = false;
         if (u.forceMove) {
-          moveWithBridges(u, u.speed * d);
+          moveWithBridges(u, moveSpd * d);
+          unitMoved = true;
           if (dist(u.x, u.y, u.tx, u.ty) <= 36) {
             u.forceMove = false;
           }
@@ -1027,8 +1145,28 @@
             u.tx = target.x;
             u.ty = target.y;
           }
-          moveWithBridges(u, u.speed * d);
+          if (dist(u.x, u.y, u.tx, u.ty) > 8) unitMoved = true;
+          moveWithBridges(u, moveSpd * d);
+        } else if (u.type === 'buggy' && target) {
+          u.strafeTimer = (u.strafeTimer || 0) + d;
+          if (u.strafeTimer > 1.15) {
+            u.strafeTimer = 0;
+            u.strafeDir = -(u.strafeDir || 1);
+          }
+          const sa = Math.atan2(target.y - u.y, target.x - u.x) + (Math.PI / 2) * (u.strafeDir || 1);
+          const stepS = moveSpd * 0.62 * d;
+          const nx = clamp(u.x + Math.cos(sa) * stepS, 36, MAP_W - 36);
+          const ny = clamp(u.y + Math.sin(sa) * stepS, 36, MAP_H - 36);
+          if (isPassable(nx, ny)) {
+            u.x = nx;
+            u.y = ny;
+            u.angle = sa;
+            unitMoved = true;
+          } else {
+            u.strafeDir = -(u.strafeDir || 1);
+          }
         }
+        u.stillTime = unitMoved ? 0 : Math.min(3, (u.stillTime || 0) + d);
       }
 
       // Soft unit separation
@@ -1103,16 +1241,16 @@
               state.explosions.push({ x: p.x, y: p.y, r: p.splash * 0.9, ttl: 0.28, maxTtl: 0.28 });
               for (const u of state.units) {
                 if (u.hp > 0 && u.team !== p.team && dist(p.x, p.y, u.x, u.y) <= p.splash + u.r) {
-                  applyDamage(u, p.dmg, events);
+                  applyDamage(u, p.dmg, events, p);
                 }
               }
               for (const b of state.buildings) {
                 if (b.hp > 0 && b.team !== p.team && b.type !== 'spire' && dist(p.x, p.y, b.x, b.y) <= p.splash + b.r) {
-                  applyDamage(b, p.dmg, events);
+                  applyDamage(b, p.dmg, events, p);
                 }
               }
             } else if (hitTarget) {
-              applyDamage(hitTarget, p.dmg, events);
+              applyDamage(hitTarget, p.dmg, events, p);
             }
           }
           state.projectiles.splice(i, 1);

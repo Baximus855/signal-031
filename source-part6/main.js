@@ -442,8 +442,25 @@
 
       if (els.selName && els.selDetail) {
         if (sel.mode === 'army') {
-          els.selName.textContent = sel.units.length + ' COMBAT UNITS';
-          els.selDetail.textContent = 'Tap anywhere to move/attack · Drag to pan';
+          if (sel.units.length === 1) {
+            const u = sel.units[0];
+            const sp = S.UNIT_SPECS[u.type] || { name: u.type };
+            const rankLbl = u.vet === 3 ? ' · ^^^ HEROIC' : (u.vet === 2 ? ' · ^^ HARDENED' : (u.vet === 1 ? ' · ^ VET' : ''));
+            const skillTag = u.type === 'buggy' ? '25% Tank Evade / 60% Inf Strafe'
+              : (u.type === 'tank' ? 'Reactive Armor'
+              : (u.type === 'mammoth' ? 'Twin Salvo' + (u.vet >= 3 ? ' + Self-Repair' : '')
+              : (u.type === 'heavy_inf' ? 'Suppressive Ramp'
+              : (u.type === 'rocket_inf' ? '+30% Anti-Armor'
+              : (u.type === 'artillery' ? '+35% Siege Splash' : 'Dug-In Cover')))));
+            els.selName.textContent = sp.name.toUpperCase() + rankLbl;
+            els.selDetail.textContent = Math.ceil(u.hp) + '/' + u.maxHp + ' HP · ' + skillTag;
+          } else {
+            const heroN = sel.units.filter(u => u.vet >= 3).length;
+            const vetN = sel.units.filter(u => u.vet === 1 || u.vet === 2).length;
+            const badge = (heroN ? ' · ' + heroN + ' HEROIC' : '') + (vetN ? ' · ' + vetN + ' VET' : '');
+            els.selName.textContent = sel.units.length + ' COMBAT UNITS' + badge;
+            els.selDetail.textContent = 'Tap anywhere to move/attack · Drag to pan';
+          }
         } else if (sel.mode === 'builder') {
           els.selName.textContent = sel.units.length + ' BUILDER';
           els.selDetail.textContent = 'Pick a building on right · Tap damaged site to repair';
