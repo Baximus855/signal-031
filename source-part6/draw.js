@@ -378,7 +378,24 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
             ctx.fillRect(-3, 3, 20, 5);
           }
           ctx.restore();
-        } else if (b.type === 'relay') {
+        
+      if (b.type === 'rocket' && b.team === 'player' && state.lowPower) {
+        const pulse = 0.55 + 0.45 * Math.sin((state.time || 0) * 9);
+        ctx.save();
+        ctx.fillStyle = 'rgba(12, 6, 8, 0.52)';
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r + 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 62, 78, ' + pulse.toFixed(2) + ')';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 76, 92, ' + (0.72 + 0.28 * pulse).toFixed(2) + ')';
+        ctx.font = 'bold 9px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('NO PWR', b.x, b.y - b.r - 4);
+        ctx.restore();
+      }
+    } else if (b.type === 'relay') {
           ctx.beginPath(); ctx.arc(b.x, b.y, 24, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = '#fcae38';
           ctx.lineWidth = 3;

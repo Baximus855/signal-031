@@ -57,11 +57,11 @@
       <div id="briefContText"></div>
     </div>
     <div class="modeGrid">
-      <button id="modeCommander" class="modeBtn active" type="button">
+      <button id="modeCommander" class="modeBtn modeHard" type="button">
         <strong>COMMANDER</strong>
         <span>Hard campaign. Relentless mixed armor waves, heavy turrets, full base warfare.</span>
       </button>
-      <button id="modeSkirmish" class="modeBtn" type="button">
+      <button id="modeSkirmish" class="modeBtn active" type="button">
         <strong>SKIRMISH</strong>
         <span>Steadier enemy wave cadence with full base building and combat.</span>
       </button>
@@ -70,6 +70,15 @@
       <button id="startBtn" class="primaryBtn" type="button">DEPLOY COMMAND HQ</button>
   </div>
 </div>
+
+  <div id="pauseOverlay" class="overlay hidden">
+    <div class="card pauseCard">
+      <div class="kicker">SIGNAL 031 // TACTICAL HOLD</div>
+      <h2 id="pauseTitle">SIMULATION PAUSED</h2>
+      <p id="pauseSub">Battlefield held while inactive or restored. Tap below when ready.</p>
+      <button id="resumeBtn" class="primaryBtn" type="button">RESUME COMMAND</button>
+    </div>
+  </div>
 
 <div id="interceptOverlay" class="overlay hidden">
   <div class="card">

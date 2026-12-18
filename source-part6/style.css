@@ -544,3 +544,38 @@ html, body {
 #comicNextBtn.hidden {
   display: none !important;
 }
+
+/* RA2_POWER_PAUSE_POLISH_V31 */
+.modeBtn.modeHard {
+  border-color: rgba(255, 92, 92, 0.52) !important;
+  background: linear-gradient(180deg, rgba(64, 18, 22, 0.72) 0%, rgba(28, 10, 14, 0.85) 100%) !important;
+}
+.modeBtn.modeHard.active {
+  border-color: #ff4d5a !important;
+  box-shadow: 0 0 14px rgba(255, 64, 78, 0.35) !important;
+}
+.powLow {
+  background: rgba(145, 16, 26, 0.92) !important;
+  border-color: #ff4d5a !important;
+  color: #fff2f3 !important;
+  font-weight: 900 !important;
+  animation: pwrAlarm 0.7s steps(2, start) infinite !important;
+}
+@keyframes pwrAlarm {
+  0%, 100% { box-shadow: 0 0 0 rgba(255, 58, 72, 0.2); }
+  50% { box-shadow: 0 0 14px rgba(255, 58, 72, 0.85); }
+}
+.commsBar, #commsBar {
+  white-space: normal !important;
+  line-height: 1.25 !important;
+}
+.pauseCard {
+  text-align: center;
+  border: 2px solid #59f09c;
+  box-shadow: 0 0 26px rgba(15, 36, 26, 0.85);
+}
+.pauseCard p {
+  font-size: 12px;
+  color: #b7c9dc;
+  margin: 8px 0 14px;
+}

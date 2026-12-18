@@ -17,7 +17,7 @@
     },
     power: {
       name: 'Power Plant', cost: 250, hp: 550, r: 26, power: 14, income: 0, buildTime: 5,
-      desc: 'Supplies +14 power. Low power slows turrets and production.'
+      desc: 'Supplies +14 power. Low power shuts down Rocket Towers and slows production.'
     },
     barracks: {
       name: 'Barracks', cost: 400, hp: 950, r: 34, power: -4, income: 0, buildTime: 7,
@@ -30,7 +30,7 @@
       produces: ['buggy', 'tank', 'artillery', 'mammoth']
     },
     turret: {
-      name: 'Gun Turret', cost: 300, hp: 780, r: 22, power: -3, income: 0, buildTime: 5,
+      name: 'Gun Turret', cost: 300, hp: 780, r: 22, power: 0, income: 0, buildTime: 5,
       range: 270, dmg: 22, cd: 0.34, proj: 'bullet', projSpeed: 540,
       desc: 'Rapid autocannon defense. Shreds enemy infantry and buggies.'
     },
@@ -553,6 +553,11 @@
       let best = null;
       let bestD = strict ? 22 : 34;
       for (const u of state.units) {
+      if (u.flank && dist(u.x, u.y, u.tx, u.ty) < 110) {
+        u.tx = u.flank.tx;
+        u.ty = u.flank.ty;
+        u.flank = null;
+      }
         if (u.team !== 'player' || u.hp <= 0) continue;
         const d = dist(wx, wy, u.x, u.y);
         if (d < Math.max(bestD, u.r + uPad)) { bestD = d; best = u; }
@@ -646,39 +651,89 @@
       const targetX = playerHq ? playerHq.x : 900;
       const targetY = playerHq ? playerHq.y : 1580;
 
-      const src = spawners[(w - 1) % spawners.length];
-      const roster = [];
-      if (w === 1) {
-        roster.push('rifle', 'rifle', 'buggy');
-        if (isCommander) roster.push('rocket_inf');
-      } else if (w === 2) {
-        roster.push('rifle', 'rocket_inf', 'buggy', 'tank'); if (isCommander) roster.push('heavy_inf');
-        if (isCommander) roster.push('buggy');
-      } else if (w === 3) {
-        roster.push('rifle', 'rocket_inf', 'heavy_inf', 'tank');
-        if (isCommander) roster.push('tank');
+      const sortedSpawners = spawners.slice().sort((a, b) => a.x - b.x);
+    const leftSrc = sortedSpawners[0];
+    const rightSrc = sortedSpawners[sortedSpawners.length - 1];
+    const roster = [];
+    if (w === 1) {
+      roster.push('rifle', 'rifle', 'buggy');
+      if (isCommander) roster.push('rocket_inf');
+    } else if (w === 2) {
+      roster.push('rifle', 'rocket_inf', 'buggy', 'tank');
+      if (isCommander) roster.push('buggy');
+    } else if (w === 3) {
+      roster.push('rifle', 'rocket_inf', 'heavy_inf', 'tank');
+      if (isCommander) roster.push('tank');
+    } else {
+      roster.push('rocket_inf', 'heavy_inf', 'tank', 'tank');
+      if (isCommander || w >= 5) roster.push('artillery');
+      if (isCommander && w >= 5) roster.push('mammoth');
+    }
+
+    let routeMode = 'predictable';
+    if (isCommander) {
+      const modes = sortedSpawners.length >= 2
+        ? ['left', 'right', 'pincer', 'cross_r2l', 'cross_l2r']
+        : ['direct', 'cross_r2l', 'cross_l2r'];
+      routeMode = modes[Math.floor(Math.random() * modes.length)];
+    }
+
+    let routeTag = 'NORTH';
+    roster.forEach((ut, idx) => {
+      const ox = (idx % 3 - 1) * 32;
+      const oy = Math.floor(idx / 3) * 30 + 55;
+      let spawnSrc = spawners[(w - 1) % spawners.length];
+      let finalTx = targetX + (Math.random() - 0.5) * 140;
+      let finalTy = targetY - 60;
+      let initTx = finalTx;
+      let initTy = finalTy;
+      let flank = null;
+
+      if (!isCommander) {
+        spawnSrc = sortedSpawners[(w - 1) % sortedSpawners.length];
+        routeTag = spawnSrc.x < MAP_W * 0.38 ? 'WEST FLANK' : (spawnSrc.x > MAP_W * 0.62 ? 'EAST FLANK' : 'CENTER');
+      } else if (routeMode === 'left') {
+        spawnSrc = leftSrc;
+        routeTag = 'WEST FLANK';
+      } else if (routeMode === 'right') {
+        spawnSrc = rightSrc;
+        routeTag = 'EAST FLANK';
+      } else if (routeMode === 'pincer') {
+        spawnSrc = (idx % 2 === 0) ? leftSrc : rightSrc;
+        finalTx = (idx % 2 === 0) ? (targetX - 160 + (Math.random() - 0.5) * 80) : (targetX + 160 + (Math.random() - 0.5) * 80);
+        initTx = finalTx;
+        routeTag = 'TWO-SIDED PINCER';
+      } else if (routeMode === 'cross_r2l') {
+        spawnSrc = rightSrc;
+        initTx = clamp(MAP_W * 0.22 + (Math.random() - 0.5) * 90, 120, MAP_W - 120);
+        initTy = clamp(targetY - 460, 620, MAP_H - 260);
+        flank = { tx: finalTx - 90, ty: finalTy };
+        routeTag = 'CROSS-FLANK';
+      } else if (routeMode === 'cross_l2r') {
+        spawnSrc = leftSrc;
+        initTx = clamp(MAP_W * 0.78 + (Math.random() - 0.5) * 90, 120, MAP_W - 120);
+        initTy = clamp(targetY - 460, 620, MAP_H - 260);
+        flank = { tx: finalTx + 90, ty: finalTy };
+        routeTag = 'CROSS-FLANK';
       } else {
-        roster.push('rocket_inf', 'heavy_inf', 'tank', 'tank');
-        if (isCommander || w >= 5) roster.push('artillery');
-        if (isCommander && w >= 5) roster.push('mammoth');
+        spawnSrc = sortedSpawners[0];
+        routeTag = 'DIRECT ASSAULT';
       }
 
-      roster.forEach((ut, idx) => {
-        const ox = (idx % 3 - 1) * 32;
-        const oy = Math.floor(idx / 3) * 30 + 55;
-        addUnit('enemy', ut, clamp(src.x + ox, 60, MAP_W - 60), clamp(src.y + oy, 60, MAP_H - 60), {
-          tx: targetX + (Math.random() - 0.5) * 140,
-          ty: targetY - 60,
-          attackMove: true,
-          sector: 'wave'
-        });
+      addUnit('enemy', ut, clamp(spawnSrc.x + ox, 60, MAP_W - 60), clamp(spawnSrc.y + oy, 60, MAP_H - 60), {
+        tx: initTx,
+        ty: initTy,
+        flank: flank,
+        attackMove: true,
+        sector: 'wave'
       });
+    });
 
-      state.lastComms = (state.truthLevel >= 1
-        ? 'WARNING: RESISTANCE COUNTER-ATTACK WAVE ' + w + ' ADVANCING ON YOUR BASE!'
-        : 'WARNING: HOSTILE ASSAULT WAVE ' + w + ' INBOUND TOWARD SOUTHERN PLATEAU!');
-      state.lastCommsTone = 'alert';
-      return true;
+    state.lastComms = (state.truthLevel >= 1
+      ? 'COUNTER-ATTACK WAVE ' + w + ': ' + routeTag
+      : 'WAVE ' + w + ' INBOUND: ' + routeTag);
+    state.lastCommsTone = 'alert';
+    return true;
     }
 
     function applyDamage(target, dmg, events) {
@@ -819,7 +874,8 @@
         const spec = STRUCT_SPECS[b.type];
         if (b.built && spec && spec.range && !state.weaponsCold) {
           const isEnemyT = b.team === 'enemy';
-          const mult = isEnemyT ? 1.0 : powerMult;
+          if (!isEnemyT && b.type === 'rocket' && state.lowPower) continue;
+      const mult = (isEnemyT || b.type === 'turret') ? 1.0 : powerMult;
           if (b.cd > 0) b.cd = Math.max(0, b.cd - d * mult);
           if (b.cd <= 0) {
             let best = null;

@@ -554,6 +554,41 @@ html, body {
 #comicNextBtn.hidden {
   display: none !important;
 }
+
+/* RA2_POWER_PAUSE_POLISH_V31 */
+.modeBtn.modeHard {
+  border-color: rgba(255, 92, 92, 0.52) !important;
+  background: linear-gradient(180deg, rgba(64, 18, 22, 0.72) 0%, rgba(28, 10, 14, 0.85) 100%) !important;
+}
+.modeBtn.modeHard.active {
+  border-color: #ff4d5a !important;
+  box-shadow: 0 0 14px rgba(255, 64, 78, 0.35) !important;
+}
+.powLow {
+  background: rgba(145, 16, 26, 0.92) !important;
+  border-color: #ff4d5a !important;
+  color: #fff2f3 !important;
+  font-weight: 900 !important;
+  animation: pwrAlarm 0.7s steps(2, start) infinite !important;
+}
+@keyframes pwrAlarm {
+  0%, 100% { box-shadow: 0 0 0 rgba(255, 58, 72, 0.2); }
+  50% { box-shadow: 0 0 14px rgba(255, 58, 72, 0.85); }
+}
+.commsBar, #commsBar {
+  white-space: normal !important;
+  line-height: 1.25 !important;
+}
+.pauseCard {
+  text-align: center;
+  border: 2px solid #59f09c;
+  box-shadow: 0 0 26px rgba(15, 36, 26, 0.85);
+}
+.pauseCard p {
+  font-size: 12px;
+  color: #b7c9dc;
+  margin: 8px 0 14px;
+}
 </style>
 </head>
 <body>
@@ -616,11 +651,11 @@ html, body {
       <div id="briefContText"></div>
     </div>
     <div class="modeGrid">
-      <button id="modeCommander" class="modeBtn active" type="button">
+      <button id="modeCommander" class="modeBtn modeHard" type="button">
         <strong>COMMANDER</strong>
         <span>Hard campaign. Relentless mixed armor waves, heavy turrets, full base warfare.</span>
       </button>
-      <button id="modeSkirmish" class="modeBtn" type="button">
+      <button id="modeSkirmish" class="modeBtn active" type="button">
         <strong>SKIRMISH</strong>
         <span>Steadier enemy wave cadence with full base building and combat.</span>
       </button>
@@ -629,6 +664,15 @@ html, body {
       <button id="startBtn" class="primaryBtn" type="button">DEPLOY COMMAND HQ</button>
   </div>
 </div>
+
+  <div id="pauseOverlay" class="overlay hidden">
+    <div class="card pauseCard">
+      <div class="kicker">SIGNAL 031 // TACTICAL HOLD</div>
+      <h2 id="pauseTitle">SIMULATION PAUSED</h2>
+      <p id="pauseSub">Battlefield held while inactive or restored. Tap below when ready.</p>
+      <button id="resumeBtn" class="primaryBtn" type="button">RESUME COMMAND</button>
+    </div>
+  </div>
 
 <div id="interceptOverlay" class="overlay hidden">
   <div class="card">
@@ -1224,7 +1268,7 @@ html, body {
     },
     power: {
       name: 'Power Plant', cost: 250, hp: 550, r: 26, power: 14, income: 0, buildTime: 5,
-      desc: 'Supplies +14 power. Low power slows turrets and production.'
+      desc: 'Supplies +14 power. Low power shuts down Rocket Towers and slows production.'
     },
     barracks: {
       name: 'Barracks', cost: 400, hp: 950, r: 34, power: -4, income: 0, buildTime: 7,
@@ -1237,7 +1281,7 @@ html, body {
       produces: ['buggy', 'tank', 'artillery', 'mammoth']
     },
     turret: {
-      name: 'Gun Turret', cost: 300, hp: 780, r: 22, power: -3, income: 0, buildTime: 5,
+      name: 'Gun Turret', cost: 300, hp: 780, r: 22, power: 0, income: 0, buildTime: 5,
       range: 270, dmg: 22, cd: 0.34, proj: 'bullet', projSpeed: 540,
       desc: 'Rapid autocannon defense. Shreds enemy infantry and buggies.'
     },
@@ -1760,6 +1804,11 @@ html, body {
       let best = null;
       let bestD = strict ? 22 : 34;
       for (const u of state.units) {
+      if (u.flank && dist(u.x, u.y, u.tx, u.ty) < 110) {
+        u.tx = u.flank.tx;
+        u.ty = u.flank.ty;
+        u.flank = null;
+      }
         if (u.team !== 'player' || u.hp <= 0) continue;
         const d = dist(wx, wy, u.x, u.y);
         if (d < Math.max(bestD, u.r + uPad)) { bestD = d; best = u; }
@@ -1853,39 +1902,89 @@ html, body {
       const targetX = playerHq ? playerHq.x : 900;
       const targetY = playerHq ? playerHq.y : 1580;
 
-      const src = spawners[(w - 1) % spawners.length];
-      const roster = [];
-      if (w === 1) {
-        roster.push('rifle', 'rifle', 'buggy');
-        if (isCommander) roster.push('rocket_inf');
-      } else if (w === 2) {
-        roster.push('rifle', 'rocket_inf', 'buggy', 'tank'); if (isCommander) roster.push('heavy_inf');
-        if (isCommander) roster.push('buggy');
-      } else if (w === 3) {
-        roster.push('rifle', 'rocket_inf', 'heavy_inf', 'tank');
-        if (isCommander) roster.push('tank');
+      const sortedSpawners = spawners.slice().sort((a, b) => a.x - b.x);
+    const leftSrc = sortedSpawners[0];
+    const rightSrc = sortedSpawners[sortedSpawners.length - 1];
+    const roster = [];
+    if (w === 1) {
+      roster.push('rifle', 'rifle', 'buggy');
+      if (isCommander) roster.push('rocket_inf');
+    } else if (w === 2) {
+      roster.push('rifle', 'rocket_inf', 'buggy', 'tank');
+      if (isCommander) roster.push('buggy');
+    } else if (w === 3) {
+      roster.push('rifle', 'rocket_inf', 'heavy_inf', 'tank');
+      if (isCommander) roster.push('tank');
+    } else {
+      roster.push('rocket_inf', 'heavy_inf', 'tank', 'tank');
+      if (isCommander || w >= 5) roster.push('artillery');
+      if (isCommander && w >= 5) roster.push('mammoth');
+    }
+
+    let routeMode = 'predictable';
+    if (isCommander) {
+      const modes = sortedSpawners.length >= 2
+        ? ['left', 'right', 'pincer', 'cross_r2l', 'cross_l2r']
+        : ['direct', 'cross_r2l', 'cross_l2r'];
+      routeMode = modes[Math.floor(Math.random() * modes.length)];
+    }
+
+    let routeTag = 'NORTH';
+    roster.forEach((ut, idx) => {
+      const ox = (idx % 3 - 1) * 32;
+      const oy = Math.floor(idx / 3) * 30 + 55;
+      let spawnSrc = spawners[(w - 1) % spawners.length];
+      let finalTx = targetX + (Math.random() - 0.5) * 140;
+      let finalTy = targetY - 60;
+      let initTx = finalTx;
+      let initTy = finalTy;
+      let flank = null;
+
+      if (!isCommander) {
+        spawnSrc = sortedSpawners[(w - 1) % sortedSpawners.length];
+        routeTag = spawnSrc.x < MAP_W * 0.38 ? 'WEST FLANK' : (spawnSrc.x > MAP_W * 0.62 ? 'EAST FLANK' : 'CENTER');
+      } else if (routeMode === 'left') {
+        spawnSrc = leftSrc;
+        routeTag = 'WEST FLANK';
+      } else if (routeMode === 'right') {
+        spawnSrc = rightSrc;
+        routeTag = 'EAST FLANK';
+      } else if (routeMode === 'pincer') {
+        spawnSrc = (idx % 2 === 0) ? leftSrc : rightSrc;
+        finalTx = (idx % 2 === 0) ? (targetX - 160 + (Math.random() - 0.5) * 80) : (targetX + 160 + (Math.random() - 0.5) * 80);
+        initTx = finalTx;
+        routeTag = 'TWO-SIDED PINCER';
+      } else if (routeMode === 'cross_r2l') {
+        spawnSrc = rightSrc;
+        initTx = clamp(MAP_W * 0.22 + (Math.random() - 0.5) * 90, 120, MAP_W - 120);
+        initTy = clamp(targetY - 460, 620, MAP_H - 260);
+        flank = { tx: finalTx - 90, ty: finalTy };
+        routeTag = 'CROSS-FLANK';
+      } else if (routeMode === 'cross_l2r') {
+        spawnSrc = leftSrc;
+        initTx = clamp(MAP_W * 0.78 + (Math.random() - 0.5) * 90, 120, MAP_W - 120);
+        initTy = clamp(targetY - 460, 620, MAP_H - 260);
+        flank = { tx: finalTx + 90, ty: finalTy };
+        routeTag = 'CROSS-FLANK';
       } else {
-        roster.push('rocket_inf', 'heavy_inf', 'tank', 'tank');
-        if (isCommander || w >= 5) roster.push('artillery');
-        if (isCommander && w >= 5) roster.push('mammoth');
+        spawnSrc = sortedSpawners[0];
+        routeTag = 'DIRECT ASSAULT';
       }
 
-      roster.forEach((ut, idx) => {
-        const ox = (idx % 3 - 1) * 32;
-        const oy = Math.floor(idx / 3) * 30 + 55;
-        addUnit('enemy', ut, clamp(src.x + ox, 60, MAP_W - 60), clamp(src.y + oy, 60, MAP_H - 60), {
-          tx: targetX + (Math.random() - 0.5) * 140,
-          ty: targetY - 60,
-          attackMove: true,
-          sector: 'wave'
-        });
+      addUnit('enemy', ut, clamp(spawnSrc.x + ox, 60, MAP_W - 60), clamp(spawnSrc.y + oy, 60, MAP_H - 60), {
+        tx: initTx,
+        ty: initTy,
+        flank: flank,
+        attackMove: true,
+        sector: 'wave'
       });
+    });
 
-      state.lastComms = (state.truthLevel >= 1
-        ? 'WARNING: RESISTANCE COUNTER-ATTACK WAVE ' + w + ' ADVANCING ON YOUR BASE!'
-        : 'WARNING: HOSTILE ASSAULT WAVE ' + w + ' INBOUND TOWARD SOUTHERN PLATEAU!');
-      state.lastCommsTone = 'alert';
-      return true;
+    state.lastComms = (state.truthLevel >= 1
+      ? 'COUNTER-ATTACK WAVE ' + w + ': ' + routeTag
+      : 'WAVE ' + w + ' INBOUND: ' + routeTag);
+    state.lastCommsTone = 'alert';
+    return true;
     }
 
     function applyDamage(target, dmg, events) {
@@ -2026,7 +2125,8 @@ html, body {
         const spec = STRUCT_SPECS[b.type];
         if (b.built && spec && spec.range && !state.weaponsCold) {
           const isEnemyT = b.team === 'enemy';
-          const mult = isEnemyT ? 1.0 : powerMult;
+          if (!isEnemyT && b.type === 'rocket' && state.lowPower) continue;
+      const mult = (isEnemyT || b.type === 'turret') ? 1.0 : powerMult;
           if (b.cd > 0) b.cd = Math.max(0, b.cd - d * mult);
           if (b.cd <= 0) {
             let best = null;
@@ -2709,7 +2809,24 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
             ctx.fillRect(-3, 3, 20, 5);
           }
           ctx.restore();
-        } else if (b.type === 'relay') {
+        
+      if (b.type === 'rocket' && b.team === 'player' && state.lowPower) {
+        const pulse = 0.55 + 0.45 * Math.sin((state.time || 0) * 9);
+        ctx.save();
+        ctx.fillStyle = 'rgba(12, 6, 8, 0.52)';
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r + 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 62, 78, ' + pulse.toFixed(2) + ')';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 76, 92, ' + (0.72 + 0.28 * pulse).toFixed(2) + ')';
+        ctx.font = 'bold 9px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('NO PWR', b.x, b.y - b.r - 4);
+        ctx.restore();
+      }
+    } else if (b.type === 'relay') {
           ctx.beginPath(); ctx.arc(b.x, b.y, 24, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = '#fcae38';
           ctx.lineWidth = 3;
@@ -3466,12 +3583,12 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
     };
 
     const audio = S.createAudio();
-    let selectedMode = 'commander';
+    let selectedMode = 'skirmish';
     let sim = S.createSim(selectedMode);
     let started = false;
     let spireIdx = 0;
     let lastTs = 0;
-    const zoomLevels = [0.60, 0.48, 0.82];
+    const zoomLevels = [0.60, 0.46, 0.34, 0.82];
     let zoomIdx = 0;
     let zoom = zoomLevels[0];
     let viewW = 600;
@@ -3497,11 +3614,13 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
     }
 
     function clampCam() {
-      const maxX = Math.max(0, sim.state.width - viewW);
-      const maxY = Math.max(0, sim.state.height - viewH);
-      cam.x = Math.max(0, Math.min(maxX, cam.x));
-      cam.y = Math.max(0, Math.min(maxY, cam.y));
-    }
+    const maxX = S.MAP_W - viewW;
+    const maxY = S.MAP_H - viewH;
+    if (maxX <= 0) cam.x = maxX * 0.5;
+    else cam.x = Math.max(0, Math.min(maxX, cam.x));
+    if (maxY <= 0) cam.y = maxY * 0.5;
+    else cam.y = Math.max(0, Math.min(maxY, cam.y));
+  }
 
     function centerCamOn(wx, wy) {
       cam.x = wx - viewW * 0.5;
@@ -3806,6 +3925,7 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
         const netPwr = st.powerGen - st.powerUse;
         els.hudPower.textContent = 'PWR ' + (netPwr >= 0 ? '+' + netPwr : String(netPwr));
         els.hudPower.classList.toggle('powLow', st.lowPower);
+      if (typeof handleLowPowerTransition === 'function') handleLowPowerTransition(st.lowPower);
       }
 
       if (els.commsStrip) {
@@ -4087,6 +4207,7 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
 
     function startMission() {
     if (typeof resetFinaleSession === 'function') resetFinaleSession();
+    const _pov = doc.getElementById('pauseOverlay'); if (_pov) _pov.classList.add('hidden');
     if (typeof saveLiveSnapshot === 'function') setTimeout(saveLiveSnapshot, 100);
       audio.unlock();
       audio.setMode('tactical');
@@ -4757,6 +4878,44 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
     }
   }
 
+
+  var prevLowPower = false;
+  function handleLowPowerTransition(isLow) {
+    if (isLow && !prevLowPower && sim && sim.state) {
+      sim.state.lastComms = 'LOW POWER: ROCKET TOWERS OFFLINE - BUILD POWER PLANT';
+      sim.state.lastCommsTone = 'alert';
+      try { audio.sfx('uplinkAlarm'); } catch (_) {}
+    }
+    prevLowPower = !!isLow;
+  }
+
+  function hasBlockingModalOpen() {
+    const ids = ['briefOverlay', 'codecOverlay', 'spireOverlay', 'endingOverlay', 'defeatOverlay', 'stingerOverlay', 'uplinkHijackOverlay', 'interceptOverlay'];
+    for (let i = 0; i < ids.length; i++) {
+      const el = doc.getElementById(ids[i]);
+      if (el && !el.classList.contains('hidden')) return true;
+    }
+    return false;
+  }
+
+  function pauseMatch(reason) {
+    if (!isRealBrowser || !started || !sim || !sim.state) return;
+    if (hasBlockingModalOpen()) return;
+    sim.state.paused = true;
+    const ov = doc.getElementById('pauseOverlay');
+    const sub = doc.getElementById('pauseSub');
+    if (sub && reason) sub.textContent = reason;
+    if (ov) ov.classList.remove('hidden');
+  }
+
+  function resumeMatch() {
+    if (!isRealBrowser || !started || !sim || !sim.state) return;
+    const ov = doc.getElementById('pauseOverlay');
+    if (ov) ov.classList.add('hidden');
+    if (!hasBlockingModalOpen()) sim.state.paused = false;
+    try { audio.unlock(); audio.setMode('tactical'); audio.sfx('cmd'); } catch (_) {}
+  }
+
   function isLiveMatchScreen() {
     if (!started || !sim || typeof sim.exportSnapshot !== 'function') return false;
     if (els.briefOverlay && !els.briefOverlay.classList.contains('hidden')) return false;
@@ -4948,6 +5107,7 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
 
     const restored = restoreLiveSnapshot();
     if (restored) {
+      pauseMatch('Match restored right where you left off. Tap below to resume.');
       setTimeout(syncViewportOnly, 80);
       setTimeout(syncViewportOnly, 260);
       setTimeout(syncViewportOnly, 650);
@@ -4996,8 +5156,13 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
     }
     win.addEventListener('pagehide', saveLiveSnapshot);
     win.addEventListener('beforeunload', saveLiveSnapshot);
+    const resumeBtn = doc.getElementById('resumeBtn');
+    if (resumeBtn) resumeBtn.addEventListener('click', resumeMatch);
     doc.addEventListener('visibilitychange', function () {
-      if (doc.hidden) saveLiveSnapshot();
+      if (doc.hidden) {
+        saveLiveSnapshot();
+        pauseMatch('Paused automatically while you switched tabs. Tap below to resume.');
+      }
     });
     doc.addEventListener('pointerup', function () { saveLiveSnapshot(); }, { passive: true });
     ['replayPartBtn', 'retryDefeatBtn', 'stingerReplayPart'].forEach(function (id) {

@@ -80,12 +80,12 @@
     };
 
     const audio = S.createAudio();
-    let selectedMode = 'commander';
+    let selectedMode = 'skirmish';
     let sim = S.createSim(selectedMode);
     let started = false;
     let spireIdx = 0;
     let lastTs = 0;
-    const zoomLevels = [0.60, 0.48, 0.82];
+    const zoomLevels = [0.60, 0.46, 0.34, 0.82];
     let zoomIdx = 0;
     let zoom = zoomLevels[0];
     let viewW = 600;
@@ -111,11 +111,13 @@
     }
 
     function clampCam() {
-      const maxX = Math.max(0, sim.state.width - viewW);
-      const maxY = Math.max(0, sim.state.height - viewH);
-      cam.x = Math.max(0, Math.min(maxX, cam.x));
-      cam.y = Math.max(0, Math.min(maxY, cam.y));
-    }
+    const maxX = S.MAP_W - viewW;
+    const maxY = S.MAP_H - viewH;
+    if (maxX <= 0) cam.x = maxX * 0.5;
+    else cam.x = Math.max(0, Math.min(maxX, cam.x));
+    if (maxY <= 0) cam.y = maxY * 0.5;
+    else cam.y = Math.max(0, Math.min(maxY, cam.y));
+  }
 
     function centerCamOn(wx, wy) {
       cam.x = wx - viewW * 0.5;
@@ -420,6 +422,7 @@
         const netPwr = st.powerGen - st.powerUse;
         els.hudPower.textContent = 'PWR ' + (netPwr >= 0 ? '+' + netPwr : String(netPwr));
         els.hudPower.classList.toggle('powLow', st.lowPower);
+      if (typeof handleLowPowerTransition === 'function') handleLowPowerTransition(st.lowPower);
       }
 
       if (els.commsStrip) {
@@ -701,6 +704,7 @@
 
     function startMission() {
     if (typeof resetFinaleSession === 'function') resetFinaleSession();
+    const _pov = doc.getElementById('pauseOverlay'); if (_pov) _pov.classList.add('hidden');
     if (typeof saveLiveSnapshot === 'function') setTimeout(saveLiveSnapshot, 100);
       audio.unlock();
       audio.setMode('tactical');
@@ -1371,6 +1375,44 @@
     }
   }
 
+
+  var prevLowPower = false;
+  function handleLowPowerTransition(isLow) {
+    if (isLow && !prevLowPower && sim && sim.state) {
+      sim.state.lastComms = 'LOW POWER: ROCKET TOWERS OFFLINE - BUILD POWER PLANT';
+      sim.state.lastCommsTone = 'alert';
+      try { audio.sfx('uplinkAlarm'); } catch (_) {}
+    }
+    prevLowPower = !!isLow;
+  }
+
+  function hasBlockingModalOpen() {
+    const ids = ['briefOverlay', 'codecOverlay', 'spireOverlay', 'endingOverlay', 'defeatOverlay', 'stingerOverlay', 'uplinkHijackOverlay', 'interceptOverlay'];
+    for (let i = 0; i < ids.length; i++) {
+      const el = doc.getElementById(ids[i]);
+      if (el && !el.classList.contains('hidden')) return true;
+    }
+    return false;
+  }
+
+  function pauseMatch(reason) {
+    if (!isRealBrowser || !started || !sim || !sim.state) return;
+    if (hasBlockingModalOpen()) return;
+    sim.state.paused = true;
+    const ov = doc.getElementById('pauseOverlay');
+    const sub = doc.getElementById('pauseSub');
+    if (sub && reason) sub.textContent = reason;
+    if (ov) ov.classList.remove('hidden');
+  }
+
+  function resumeMatch() {
+    if (!isRealBrowser || !started || !sim || !sim.state) return;
+    const ov = doc.getElementById('pauseOverlay');
+    if (ov) ov.classList.add('hidden');
+    if (!hasBlockingModalOpen()) sim.state.paused = false;
+    try { audio.unlock(); audio.setMode('tactical'); audio.sfx('cmd'); } catch (_) {}
+  }
+
   function isLiveMatchScreen() {
     if (!started || !sim || typeof sim.exportSnapshot !== 'function') return false;
     if (els.briefOverlay && !els.briefOverlay.classList.contains('hidden')) return false;
@@ -1562,6 +1604,7 @@
 
     const restored = restoreLiveSnapshot();
     if (restored) {
+      pauseMatch('Match restored right where you left off. Tap below to resume.');
       setTimeout(syncViewportOnly, 80);
       setTimeout(syncViewportOnly, 260);
       setTimeout(syncViewportOnly, 650);
@@ -1610,8 +1653,13 @@
     }
     win.addEventListener('pagehide', saveLiveSnapshot);
     win.addEventListener('beforeunload', saveLiveSnapshot);
+    const resumeBtn = doc.getElementById('resumeBtn');
+    if (resumeBtn) resumeBtn.addEventListener('click', resumeMatch);
     doc.addEventListener('visibilitychange', function () {
-      if (doc.hidden) saveLiveSnapshot();
+      if (doc.hidden) {
+        saveLiveSnapshot();
+        pauseMatch('Paused automatically while you switched tabs. Tap below to resume.');
+      }
     });
     doc.addEventListener('pointerup', function () { saveLiveSnapshot(); }, { passive: true });
     ['replayPartBtn', 'retryDefeatBtn', 'stingerReplayPart'].forEach(function (id) {
