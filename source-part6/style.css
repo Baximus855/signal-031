@@ -22,7 +22,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;height:100dvh;background:#0a
 .commsTag{font-size:9px;font-weight:800;letter-spacing:.1em;color:#59e3b8;flex-shrink:0}
 .commsStrip.warn .commsTag{color:#ffc45c}
 .commsStrip.alert .commsTag{color:#ff6c72}
-.commsText{color:#d5e4ea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.commsText{color:#d5e4ea;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
 
 .buildInfo{position:absolute;top:56px;left:8px;max-width:215px;padding:8px 9px;border-radius:4px;background:rgba(215,210,198,.86);color:#121714;border:1px solid #494f46;font-size:10.5px;line-height:1.38;z-index:7;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.55)}
 .buildInfo strong{display:block;font-size:11.5px;margin-bottom:3px;color:#0c1c10}
