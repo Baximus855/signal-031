@@ -173,6 +173,11 @@
       selectedIds: [],
       truthLevel: 0,
       relaysDestroyed: 0,
+      baseTurnIdx: Math.floor(Math.random() * 3),
+      lastTactic: '',
+      spikeCooldown: 0,
+      lastWaveSpike: false,
+      bossSurgeDone: false,
       weaponsCold: false,
       spireUnlocked: false,
       spireReached: false,
@@ -181,7 +186,7 @@
       paused: false,
       elapsed: 0,
       waveNumber: 0,
-      waveTimer: isCommander ? 37 : 48,
+      waveTimer: isCommander ? 58 : 54,
       lastComms: 'Select a Builder (1·BLD) to construct Extractors, Barracks, War Factory, and Turrets.',
       lastCommsTone: 'normal'
     };
@@ -261,7 +266,7 @@
         rawCallsign: isEnemy ? (type === 'tank' || type === 'mammoth' || type === 'artillery' ? 'HOSTILE ARMOR' : 'HOSTILE CELL') : '',
         humanCallsign: isEnemy ? HUMAN_CALLSIGNS[(callIdx++) % HUMAN_CALLSIGNS.length] : ''
       };
-      u.vet = 0; u.xp = 0;
+      u.vet = 0; u.xp = 0; u.patrol = null;
       u.baseDmg = u.dmg; u.baseFireRate = u.fireRate;
       u.baseSpeed = u.speed; u.baseMaxHp = u.maxHp;
       u.reactiveCd = 0; u.salvoCd = 0; u.rampStacks = 0; u.rampTargetId = null;
@@ -641,105 +646,232 @@
         u.attackMove = true;
         // Direct ground tap ALWAYS moves units immediately (never frozen mid-fight!)
         u.forceMove = !targetEnemy;
+        u.patrol = null;
       });
       state.markers.push({ x: safe.x, y: safe.y, color: targetEnemy ? '#ff5e63' : '#66ff7a', ttl: 0.75, maxTtl: 0.75 });
       return { ok: true, kind: targetEnemy ? 'attack' : 'move' };
     }
 
+    function issuePatrolOrder(ax, ay, bx, by) {
+      const selUnits = state.units.filter(u => u.team === 'player' && u.hp > 0 && !u.isBuilder && state.selectedIds.includes(u.id));
+      if (!selUnits.length) return { ok: false };
+      const sa = sanitizeGroundTarget(ax, ay);
+      const sb = sanitizeGroundTarget(bx, by);
+      const cols = Math.ceil(Math.sqrt(selUnits.length));
+      selUnits.forEach((u, idx) => {
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        const ox = (col - (cols - 1) * 0.5) * 32;
+        const oy = (row - Math.floor((selUnits.length - 1) / cols) * 0.5) * 32;
+        const pa = sanitizeGroundTarget(sa.x + ox, sa.y + oy);
+        const pb = sanitizeGroundTarget(sb.x + ox, sb.y + oy);
+        const startLeg = dist(u.x, u.y, pa.x, pa.y) <= 65 ? 1 : 0;
+        u.patrol = { ax: pa.x, ay: pa.y, bx: pb.x, by: pb.y, leg: startLeg };
+        u.tx = startLeg === 1 ? pb.x : pa.x;
+        u.ty = startLeg === 1 ? pb.y : pa.y;
+        u.buildTargetId = null;
+        u.buildQueue = [];
+        u.targetId = null;
+        u.attackMove = true;
+        u.forceMove = false;
+      });
+      state.markers.push({ x: sa.x, y: sa.y, ttl: 1.1, maxTtl: 1.1, kind: 'move' });
+      state.markers.push({ x: sb.x, y: sb.y, ttl: 1.1, maxTtl: 1.1, kind: 'move' });
+      return { ok: true, kind: 'patrol', count: selUnits.length };
+    }
+
+    function triggerFinalBaseBoss(events) {
+      const lastRelay = state.buildings.find(b => b.team === 'enemy' && b.type === 'relay' && b.hp > 0);
+      if (!lastRelay) return;
+      state.bossSurgeDone = true;
+      lastRelay.isBossRelay = true;
+      if (lastRelay.hp > lastRelay.maxHp * 0.25) {
+        lastRelay.maxHp = Math.round(lastRelay.maxHp * 1.55);
+        lastRelay.hp = lastRelay.maxHp;
+      }
+      const rx = lastRelay.x;
+      const ry = lastRelay.y;
+      const sec = lastRelay.sector || 'boss';
+      const turretOffsets = [[-130, 88], [130, 88]];
+      turretOffsets.forEach(([ox, oy]) => {
+        const tx = clamp(rx + ox, 90, MAP_W - 90);
+        const ty = clamp(ry + oy, 110, MAP_H - 120);
+        if (isPassable(tx, ty)) {
+          addBuilding('enemy', isCommander ? 'rocket' : 'turret', tx, ty, { sector: sec });
+        }
+      });
+      const bossRoster = isCommander
+        ? [
+            ['mammoth', 0, 95, 2],
+            ['tank', -88, 72, 1],
+            ['tank', 88, 72, 1],
+            ['artillery', 0, -78, 1],
+            ['heavy_inf', -62, 108, 1],
+            ['heavy_inf', 62, 108, 1],
+            ['rocket_inf', -96, 105, 0],
+            ['rocket_inf', 96, 105, 0]
+          ]
+        : [
+            ['mammoth', 0, 95, 1],
+            ['tank', -82, 74, 1],
+            ['tank', 82, 74, 0],
+            ['artillery', 0, -78, 0],
+            ['heavy_inf', -58, 106, 0],
+            ['rocket_inf', 58, 106, 0]
+          ];
+      bossRoster.forEach(([ut, ox, oy, vetRank]) => {
+        const pt = sanitizeGroundTarget(clamp(rx + ox, 70, MAP_W - 70), clamp(ry + oy, 90, MAP_H - 90));
+        const bu = addUnit('enemy', ut, pt.x, pt.y, { sector: sec });
+        if (vetRank > 0) {
+          bu.vet = vetRank;
+          const dmgMul = vetRank === 1 ? 1.15 : 1.30;
+          const hpMul = vetRank === 1 ? 1.10 : 1.22;
+          bu.maxHp = Math.round(bu.baseMaxHp * hpMul);
+          bu.hp = bu.maxHp;
+          bu.dmg = Math.round(bu.baseDmg * dmgMul);
+        }
+      });
+      state.lastComms = 'FINAL STRONGHOLD LOCKDOWN: HEAVY BOSS GARRISON DEPLOYED AT LAST RELAY';
+      state.lastCommsTone = 'alert';
+      if (events) events.push({ type: 'sfx', kind: 'warn' });
+    }
+
     function spawnAttackWave() {
       if (state.weaponsCold || state.defeated) return false;
-      const spawners = state.buildings.filter(b => b.team === 'enemy' && b.hp > 0 && (b.type === 'barracks' || b.type === 'factory'));
+      const spawners = state.buildings.filter(b => b.team === 'enemy' && b.hp > 0 && b.type === 'relay');
       if (!spawners.length) return false;
-
       state.waveNumber++;
+      state.lastWaveSpike = false;
       const w = state.waveNumber;
-      const playerHq = state.buildings.find(b => b.team === 'player' && b.type === 'hq' && b.hp > 0);
+      const playerHq = state.buildings.find(b => b.team === 'player' && b.type === 'hq');
+      const playerExtractors = state.buildings.filter(b => b.team === 'player' && b.hp > 0 && b.type === 'extractor');
       const targetX = playerHq ? playerHq.x : 900;
       const targetY = playerHq ? playerHq.y : 1580;
-
       const sortedSpawners = spawners.slice().sort((a, b) => a.x - b.x);
-    const leftSrc = sortedSpawners[0];
-    const rightSrc = sortedSpawners[sortedSpawners.length - 1];
-    const roster = [];
-    if (w === 1) {
-      roster.push('rifle', 'rifle', 'buggy');
-      if (isCommander) roster.push('rocket_inf');
-    } else if (w === 2) {
-      roster.push('rifle', 'rocket_inf', 'buggy', 'tank');
-      if (isCommander) roster.push('buggy');
-    } else if (w === 3) {
-      roster.push('rifle', 'rocket_inf', 'heavy_inf', 'tank');
-      if (isCommander) roster.push('tank');
-    } else {
-      roster.push('rocket_inf', 'heavy_inf', 'tank', 'tank');
-      if (isCommander || w >= 5) roster.push('artillery');
-      if (isCommander && w >= 5) roster.push('mammoth');
-    }
 
-    let routeMode = 'predictable';
-    if (isCommander) {
-      const modes = sortedSpawners.length >= 2
-        ? ['left', 'right', 'pincer', 'cross_r2l', 'cross_l2r']
-        : ['direct', 'cross_r2l', 'cross_l2r'];
-      routeMode = modes[Math.floor(Math.random() * modes.length)];
-    }
+      // Rotate one base per turn so enemy bases do not dogpile every wave
+      const primaryIdx = state.baseTurnIdx % sortedSpawners.length;
+      const primarySrc = sortedSpawners[primaryIdx];
+      state.baseTurnIdx = (state.baseTurnIdx + 1) % Math.max(1, sortedSpawners.length);
+      const secondarySrc = sortedSpawners[(primaryIdx + 1) % sortedSpawners.length];
 
-    let routeTag = 'NORTH';
-    roster.forEach((ut, idx) => {
-      const ox = (idx % 3 - 1) * 32;
-      const oy = Math.floor(idx / 3) * 30 + 55;
-      let spawnSrc = spawners[(w - 1) % spawners.length];
-      let finalTx = targetX + (Math.random() - 0.5) * 140;
-      let finalTy = targetY - 60;
-      let initTx = finalTx;
-      let initTy = finalTy;
-      let flank = null;
+      let tactic = 'direct';
+      let roster = [];
+      let routeTag = 'CENTER RAPID RESPONSE';
 
-      if (!isCommander) {
-        spawnSrc = sortedSpawners[(w - 1) % sortedSpawners.length];
-        routeTag = spawnSrc.x < MAP_W * 0.38 ? 'WEST FLANK' : (spawnSrc.x > MAP_W * 0.62 ? 'EAST FLANK' : 'CENTER');
-      } else if (routeMode === 'left') {
-        spawnSrc = leftSrc;
-        routeTag = 'WEST FLANK';
-      } else if (routeMode === 'right') {
-        spawnSrc = rightSrc;
-        routeTag = 'EAST FLANK';
-      } else if (routeMode === 'pincer') {
-        spawnSrc = (idx % 2 === 0) ? leftSrc : rightSrc;
-        finalTx = (idx % 2 === 0) ? (targetX - 160 + (Math.random() - 0.5) * 80) : (targetX + 160 + (Math.random() - 0.5) * 80);
-        initTx = finalTx;
-        routeTag = 'TWO-SIDED PINCER';
-      } else if (routeMode === 'cross_r2l') {
-        spawnSrc = rightSrc;
-        initTx = clamp(MAP_W * 0.22 + (Math.random() - 0.5) * 90, 120, MAP_W - 120);
-        initTy = clamp(targetY - 460, 620, MAP_H - 260);
-        flank = { tx: finalTx - 90, ty: finalTy };
-        routeTag = 'CROSS-FLANK';
-      } else if (routeMode === 'cross_l2r') {
-        spawnSrc = leftSrc;
-        initTx = clamp(MAP_W * 0.78 + (Math.random() - 0.5) * 90, 120, MAP_W - 120);
-        initTy = clamp(targetY - 460, 620, MAP_H - 260);
-        flank = { tx: finalTx + 90, ty: finalTy };
-        routeTag = 'CROSS-FLANK';
+      if (w === 1) {
+        // Small opening rapid-response team so player has a real window for Extractor 3
+        roster = ['buggy', 'rifle', 'rifle'];
+        tactic = Math.random() < 0.68 ? 'rapid_center' : 'raider_flank';
+        routeTag = tactic === 'rapid_center' ? 'RAPID RESPONSE (CENTER)' : 'RAPID RESPONSE (FLANK)';
       } else {
-        spawnSrc = sortedSpawners[0];
-        routeTag = 'DIRECT ASSAULT';
+        if (state.spikeCooldown > 0) state.spikeCooldown--;
+        const canSpike = isCommander && w >= 4 && state.spikeCooldown <= 0 && Math.random() < 0.22;
+        if (canSpike) {
+          tactic = 'massive_spike';
+          state.spikeCooldown = 3;
+          state.lastWaveSpike = true;
+          roster = ['rifle', 'rocket_inf', 'heavy_inf', 'tank', 'tank', 'artillery'];
+          if (w >= 5) roster.push('mammoth');
+          routeTag = sortedSpawners.length >= 2 ? 'MASSIVE MULTI-BASE SPIKE' : 'MASSIVE ASSAULT SPIKE';
+        } else {
+          const pool = isCommander
+            ? (w === 2
+                ? ['west_flank', 'east_flank', 'siege_barrage', 'raider_flank']
+                : ['west_flank', 'east_flank', 'cross_flank', 'siege_barrage', 'raider_flank', 'direct'])
+            : ['direct', 'west_flank', 'east_flank', 'raider_flank'];
+          const filtered = pool.filter(t => t !== state.lastTactic);
+          tactic = filtered[Math.floor(Math.random() * filtered.length)] || 'direct';
+          state.lastTactic = tactic;
+
+          if (tactic === 'siege_barrage') {
+            roster = w >= 4 ? ['artillery', 'artillery', 'buggy', 'rifle'] : ['artillery', 'buggy', 'rifle'];
+            routeTag = 'STANDOFF SIEGE BARRAGE';
+          } else if (tactic === 'raider_flank') {
+            roster = w >= 4 ? ['buggy', 'buggy', 'rocket_inf', 'tank'] : ['buggy', 'buggy', 'rifle'];
+            routeTag = 'FAST RAIDER FLANK';
+          } else {
+            if (w === 2) roster = ['rifle', 'rocket_inf', 'buggy'];
+            else if (w === 3) roster = isCommander ? ['rifle', 'rocket_inf', 'tank', 'buggy'] : ['rifle', 'rocket_inf', 'tank'];
+            else {
+              roster = ['rocket_inf', 'heavy_inf', 'tank', 'tank'];
+              if (isCommander && w >= 6 && Math.random() < 0.45) roster.push('mammoth');
+            }
+            routeTag = tactic === 'west_flank' ? 'WEST FLANK'
+              : (tactic === 'east_flank' ? 'EAST FLANK'
+              : (tactic === 'cross_flank' ? 'CROSS-FLANK' : 'CENTER ASSAULT'));
+          }
+        }
       }
 
-      addUnit('enemy', ut, clamp(spawnSrc.x + ox, 60, MAP_W - 60), clamp(spawnSrc.y + oy, 60, MAP_H - 60), {
-        tx: initTx,
-        ty: initTy,
-        flank: flank,
-        attackMove: true,
-        sector: 'wave'
-      });
-    });
+      // Pick objective: occasionally raid an outer extractor instead of always marching straight on HQ
+      let objX = targetX;
+      let objY = targetY;
+      if ((tactic === 'raider_flank' || tactic === 'siege_barrage') && playerExtractors.length && Math.random() < 0.65) {
+        const pickExt = playerExtractors[Math.floor(Math.random() * playerExtractors.length)];
+        objX = pickExt.x;
+        objY = pickExt.y;
+      }
 
-    state.lastComms = (state.truthLevel >= 1
-      ? 'COUNTER-ATTACK WAVE ' + w + ': ' + routeTag
-      : 'WAVE ' + w + ' INBOUND: ' + routeTag);
-    state.lastCommsTone = 'alert';
-    return true;
+      roster.forEach((ut, idx) => {
+        const ox = (idx % 3 - 1) * 32;
+        const oy = Math.floor(idx / 3) * 30 + 55;
+        const spawnSrc = (tactic === 'massive_spike' && sortedSpawners.length >= 2 && idx % 2 === 1)
+          ? secondarySrc
+          : primarySrc;
+
+        let finalTx = objX + (Math.random() - 0.5) * 140;
+        let finalTy = objY - 65;
+        let initTx = finalTx;
+        let initTy = finalTy;
+        let flank = null;
+
+        if (tactic === 'rapid_center' || tactic === 'direct') {
+          initTx = clamp(MAP_W * 0.5 + (Math.random() - 0.5) * 140, 140, MAP_W - 140);
+          initTy = clamp(targetY - 380, 620, MAP_H - 260);
+          flank = { tx: finalTx, ty: finalTy };
+        } else if (tactic === 'west_flank') {
+          initTx = clamp(MAP_W * 0.20 + (Math.random() - 0.5) * 90, 120, MAP_W - 120);
+          initTy = clamp(targetY - 420, 620, MAP_H - 260);
+          flank = { tx: finalTx - 70, ty: finalTy };
+        } else if (tactic === 'east_flank') {
+          initTx = clamp(MAP_W * 0.80 + (Math.random() - 0.5) * 90, 120, MAP_W - 120);
+          initTy = clamp(targetY - 420, 620, MAP_H - 260);
+          flank = { tx: finalTx + 70, ty: finalTy };
+        } else if (tactic === 'cross_flank' || tactic === 'raider_flank') {
+          const goEast = spawnSrc.x < MAP_W * 0.5;
+          initTx = clamp(MAP_W * (goEast ? 0.80 : 0.20) + (Math.random() - 0.5) * 90, 120, MAP_W - 120);
+          initTy = clamp(objY - 360, 600, MAP_H - 260);
+          flank = { tx: finalTx, ty: finalTy };
+        } else if (tactic === 'siege_barrage') {
+          // Park siege units around perimeter standoff arc (330-370px out) to shell defenses
+          const side = (idx % 2 === 0 ? -1 : 1);
+          const standX = clamp(objX + side * (220 + Math.random() * 120), 120, MAP_W - 120);
+          const standY = clamp(objY - (290 + Math.random() * 75), 540, MAP_H - 240);
+          initTx = standX;
+          initTy = standY;
+          flank = ut === 'artillery' ? null : { tx: objX + side * 90, ty: objY - 120 };
+        } else if (tactic === 'massive_spike') {
+          const wing = idx % 2 === 0 ? -160 : 160;
+          initTx = clamp(targetX + wing, 130, MAP_W - 130);
+          initTy = clamp(targetY - 360, 600, MAP_H - 260);
+          flank = { tx: finalTx + wing * 0.35, ty: finalTy };
+        }
+
+        addUnit('enemy', ut, clamp(spawnSrc.x + ox, 60, MAP_W - 60), clamp(spawnSrc.y + oy, 80, MAP_H - 80), {
+          tx: initTx,
+          ty: initTy,
+          flank: flank,
+          attackMove: true,
+          sector: 'wave'
+        });
+      });
+
+      state.lastComms = (state.truthLevel >= 1
+        ? 'COUNTER-ATTACK WAVE ' + w + ': ' + routeTag
+        : 'WAVE ' + w + ' INBOUND: ' + routeTag);
+      state.lastCommsTone = 'alert';
+      return true;
     }
 
     function awardVeterancy(shooter, target, dmgDealt, killed, events) {
@@ -832,7 +964,10 @@
           state.truthLevel = state.relaysDestroyed;
           state.credits += 450;
           events.push({ type: 'relay_destroyed', intercept: state.relaysDestroyed });
-          if (state.relaysDestroyed >= 3) {
+          if (state.relaysDestroyed === 2 && !state.bossSurgeDone) {
+          triggerFinalBaseBoss(events);
+        }
+        if (state.relaysDestroyed >= 3) {
             state.weaponsCold = true;
             state.spireUnlocked = true;
             state.lastComms = 'ALL 3 RELAYS DESTROYED · RESISTANCE WEAPONS COLD · ADVANCE TO ANCHOR SPIRE (NORTH)';
@@ -937,8 +1072,11 @@
       if (!state.weaponsCold) {
         state.waveTimer -= d;
         if (state.waveTimer <= 0) {
-          state.waveTimer = isCommander ? Math.max(26, 38 - state.waveNumber * 2) : Math.max(35, 50 - state.waveNumber * 2);
           if (spawnAttackWave()) events.push({ type: 'sfx', kind: 'warn' });
+          const baseGap = isCommander
+            ? Math.max(42, 56 - state.waveNumber * 1.5) + (Math.random() * 10 - 4)
+            : Math.max(44, 56 - state.waveNumber * 1.4);
+          state.waveTimer = baseGap + (state.lastWaveSpike ? 14 : 0);
         }
       }
 
@@ -1133,6 +1271,16 @@
         }
         
         // Explicit player move orders ALWAYS keep moving (fire-on-the-move, never stall!)
+        if (u.patrol && !target) {
+          const px = u.patrol.leg === 1 ? u.patrol.bx : u.patrol.ax;
+          const py = u.patrol.leg === 1 ? u.patrol.by : u.patrol.ay;
+          if (dist(u.x, u.y, px, py) <= 44) {
+            u.patrol.leg = u.patrol.leg === 1 ? 0 : 1;
+          }
+          u.tx = u.patrol.leg === 1 ? u.patrol.bx : u.patrol.ax;
+          u.ty = u.patrol.leg === 1 ? u.patrol.by : u.patrol.ay;
+          u.forceMove = false;
+        }
         let unitMoved = false;
         if (u.forceMove) {
           moveWithBridges(u, moveSpd * d);
@@ -1304,6 +1452,7 @@
       selectByType,
       selectAt,
       issueOrder,
+      issuePatrolOrder,
       spawnAttackWave,
       step,
       findEntity

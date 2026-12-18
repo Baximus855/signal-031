@@ -461,6 +461,59 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
     }
 
     // Units with RA2 voxel details (treads, dual-cannons, exhaust smoke)
+    // Draw active patrol loops for selected squads & Point A beacon while targeting
+    const seenPatrol = new Set();
+    for (const u of st.units) {
+      if (u.hp <= 0 || !u.patrol || !(st.selectedIds && st.selectedIds.includes(u.id))) continue;
+      const pk = Math.round(u.patrol.ax / 40) + ':' + Math.round(u.patrol.ay / 40) + ':' + Math.round(u.patrol.bx / 40) + ':' + Math.round(u.patrol.by / 40);
+      if (seenPatrol.has(pk)) continue;
+      seenPatrol.add(pk);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(98, 240, 200, 0.72)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      ctx.moveTo(u.patrol.ax, u.patrol.ay);
+      ctx.lineTo(u.patrol.bx, u.patrol.by);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#62f0c8';
+      ctx.font = 'bold 10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.beginPath(); ctx.arc(u.patrol.ax, u.patrol.ay, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(u.patrol.bx, u.patrol.by, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillText('PATROL A', u.patrol.ax, u.patrol.ay - 9);
+      ctx.fillText('PATROL B', u.patrol.bx, u.patrol.by - 9);
+      ctx.restore();
+    }
+    if (st._patrolPick && st._patrolPick.step === 2) {
+      const pa = st._patrolPick;
+      ctx.save();
+      ctx.strokeStyle = '#62f0c8';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(pa.ax, pa.ay, 12 + Math.sin((st.time || 0) * 8) * 3, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#62f0c8';
+      ctx.font = 'bold 10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('PT A (TAP PT B)', pa.ax, pa.ay - 16);
+      ctx.restore();
+    }
+    for (const b of st.buildings) {
+      if (b.hp <= 0 || !b.isBossRelay) continue;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 77, 90, 0.78)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r + 14 + Math.sin((st.time || 0) * 6) * 4, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#ff787c';
+      ctx.font = 'bold 10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('FINAL STRONGHOLD', b.x, b.y - b.r - 18);
+      ctx.restore();
+    }
     for (const u of st.units) {
       if (u.hp <= 0) continue;
       const isPlayer = u.team === 'player';

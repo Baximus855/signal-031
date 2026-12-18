@@ -332,6 +332,21 @@
           cmd: true,
           onClick: () => { sim.issueOrder(900, 1360); audio.sfx('cmd'); }
         });
+        const pp = st._patrolPick;
+        addSideButton(
+          pp ? (pp.step === 1 ? 'PATROL: PT A' : 'PATROL: PT B') : 'PATROL LOOP',
+          pp ? 'TAP MAP (CANCEL)' : 'LOOP PT A <-> B',
+          {
+            cmd: true,
+            active: !!pp,
+            onClick: () => {
+              st._patrolPick = st._patrolPick ? null : { step: 1 };
+              audio.sfx('cmd');
+              lastSideKey = '';
+              updateHud();
+            }
+          }
+        );
       }
 
       if (sel.mode === 'builder') {
@@ -459,7 +474,9 @@
             const vetN = sel.units.filter(u => u.vet === 1 || u.vet === 2).length;
             const badge = (heroN ? ' · ' + heroN + ' HEROIC' : '') + (vetN ? ' · ' + vetN + ' VET' : '');
             els.selName.textContent = sel.units.length + ' COMBAT UNITS' + badge;
-            els.selDetail.textContent = 'Tap anywhere to move/attack · Drag to pan';
+            els.selDetail.textContent = st._patrolPick
+              ? (st._patrolPick.step === 1 ? 'PATROL: Tap Point A on map (e.g. Extractor 1)' : 'PATROL: Tap Point B on map (e.g. Extractor 2)')
+              : 'Tap anywhere to move/attack · Drag to pan';
           }
         } else if (sel.mode === 'builder') {
           els.selName.textContent = sel.units.length + ' BUILDER';
@@ -857,6 +874,23 @@
         }
 
         const sel = getSelectionSummary();
+        if (sel.mode !== 'army' && sim.state._patrolPick) sim.state._patrolPick = null;
+        if (sim.state._patrolPick && sel.mode === 'army') {
+          if (sim.state._patrolPick.step === 1) {
+            sim.state._patrolPick = { step: 2, ax: wx, ay: wy };
+            audio.sfx('cmd');
+            lastSideKey = '';
+            updateHud();
+            return;
+          } else {
+            const ordP = sim.issuePatrolOrder(sim.state._patrolPick.ax, sim.state._patrolPick.ay, wx, wy);
+            sim.state._patrolPick = null;
+            if (ordP && ordP.ok) audio.sfx('cmd');
+            lastSideKey = '';
+            updateHud();
+            return;
+          }
+        }
         const tappedEnemy = !sim.state.weaponsCold && (
           sim.state.units.some(u => u.team === 'enemy' && u.hp > 0 && Math.hypot(wx - u.x, wy - u.y) <= u.r + 26) ||
           sim.state.buildings.some(b => b.team === 'enemy' && b.hp > 0 && b.type !== 'spire' && Math.hypot(wx - b.x, wy - b.y) <= b.r + 26)
