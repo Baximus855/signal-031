@@ -115,17 +115,22 @@
           tone(musicBus, m, t, 1.8, 'sine', 0.04, 720);
         }
       } else if (mode === 'briefing') {
-        const bNotes = [55, 55, 65.41, 55, 73.42, 65.41, 49, 55];
+        const bass = [110, 110, 130.81, 110, 146.83, 130.81, 98, 110];
+        const lead = [220, 0, 261.63, 329.63, 293.66, 0, 261.63, 246.94];
         if (step % 2 === 0) {
-          const f = bNotes[Math.floor(step / 2) % bNotes.length];
-          tone(musicBus, f, t, 0.42, 'triangle', 0.14, 340);
+          const idx = Math.floor(step / 2) % bass.length;
+          tone(musicBus, bass[idx], t, 0.36, 'sawtooth', 0.22, 680);
+          tone(musicBus, bass[idx] * 2, t, 0.26, 'triangle', 0.16, 1200);
         }
-        if (step % 8 === 0) {
-          tone(musicBus, 220, t, 0.55, 'sine', 0.045, 780);
-          tone(musicBus, 329.63, t + 0.08, 0.48, 'sine', 0.032, 920);
+        if (step % 4 === 0) {
+          const l = lead[Math.floor(step / 4) % lead.length];
+          if (l > 0) tone(musicBus, l, t, 0.42, 'triangle', 0.14, 1600);
         }
-        if (step % 16 === 12) {
-          tone(musicBus, 880, t, 0.14, 'sine', 0.025, 1400);
+        if (step % 4 === 2) {
+          noiseHit(musicBus, t, 0.04, 3400, 1.5, 0.07);
+        }
+        if (step % 16 === 0) {
+          tone(musicBus, 440, t, 0.18, 'sine', 0.09, 1800);
         }
       }
       step++;

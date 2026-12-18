@@ -1362,7 +1362,9 @@
   }
 
   function syncViewportOnly() {
+    try { if (isRealBrowser && win.scrollTo) win.scrollTo(0, 0); } catch (_) {}
     try { resizePlayCanvas(); } catch (_) {}
+    try { clampCam(); } catch (_) {}
     try { resizeStingerCanvas(); } catch (_) {}
     try { updateHud(); } catch (_) {}
   }
@@ -1398,9 +1400,13 @@
       }
       lastSideKey = '';
       updateHud();
-      doc.addEventListener('pointerdown', function () {
+      const wakeRestoredAudio = function () {
         try { audio.unlock(); audio.setMode('tactical'); } catch (_) {}
-      }, { once: true, passive: true });
+        doc.removeEventListener('click', wakeRestoredAudio, true);
+        doc.removeEventListener('touchend', wakeRestoredAudio, true);
+      };
+      doc.addEventListener('click', wakeRestoredAudio, true);
+      doc.addEventListener('touchend', wakeRestoredAudio, true);
       return true;
     } catch (_) {
       return false;
@@ -1476,24 +1482,53 @@
     });
 
     const restored = restoreLiveSnapshot();
-    if (!restored) {
+    if (restored) {
+      setTimeout(syncViewportOnly, 80);
+      setTimeout(syncViewportOnly, 260);
+      setTimeout(syncViewportOnly, 650);
+    } else {
+      let briefAudioEngaged = false;
       const engageBriefingAudio = function () {
+        if (started) {
+          doc.removeEventListener('click', engageBriefingAudio, true);
+          doc.removeEventListener('touchend', engageBriefingAudio, true);
+          doc.removeEventListener('keydown', engageBriefingAudio, true);
+          return;
+        }
+        try {
+          audio.unlock();
+          audio.setMode('briefing');
+          if (!briefAudioEngaged) {
+            briefAudioEngaged = true;
+            audio.sfx('cmd');
+          }
+        } catch (_) {}
         const hint = doc.getElementById('briefAudioHint');
         if (hint) hint.classList.add('hidden');
-        if (!started) {
-          try { audio.unlock(); audio.setMode('briefing'); } catch (_) {}
-        }
       };
-      try { audio.unlock(); audio.setMode('briefing'); } catch (_) {}
-      doc.addEventListener('pointerdown', engageBriefingAudio, { once: true, passive: true });
-      doc.addEventListener('keydown', engageBriefingAudio, { once: true, passive: true });
+      doc.addEventListener('click', engageBriefingAudio, true);
+      doc.addEventListener('touchend', engageBriefingAudio, true);
+      doc.addEventListener('keydown', engageBriefingAudio, true);
     }
 
     win.addEventListener('resize', syncViewportOnly, { passive: true });
     win.addEventListener('orientationchange', function () {
       setTimeout(syncViewportOnly, 80);
       setTimeout(syncViewportOnly, 260);
+      setTimeout(syncViewportOnly, 650);
     }, { passive: true });
+    if (win.visualViewport) {
+      win.visualViewport.addEventListener('resize', syncViewportOnly, { passive: true });
+    }
+    if (typeof ResizeObserver !== 'undefined') {
+      const playCol = doc.querySelector('.playCol');
+      if (playCol) {
+        try {
+          const ro = new ResizeObserver(function () { syncViewportOnly(); });
+          ro.observe(playCol);
+        } catch (_) {}
+      }
+    }
     win.addEventListener('pagehide', saveLiveSnapshot);
     win.addEventListener('beforeunload', saveLiveSnapshot);
     doc.addEventListener('visibilitychange', function () {

@@ -468,6 +468,47 @@ h2{font-size:16px}
   letter-spacing: 0.08em;
   color: #ffd1d6;
 }
+
+/* VIEWPORT_LOCK_FIX_V29 */
+html, body {
+  position: fixed;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100vw !important;
+  max-height: 100dvh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+#app {
+  position: fixed;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100vw !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+}
+.playCol {
+  position: relative !important;
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  overflow: hidden !important;
+}
+#tacCanvas {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  display: block !important;
+}
+.audioHint {
+  cursor: pointer;
+}
 </style>
 </head>
 <body>
@@ -875,17 +916,22 @@ h2{font-size:16px}
           tone(musicBus, m, t, 1.8, 'sine', 0.04, 720);
         }
       } else if (mode === 'briefing') {
-        const bNotes = [55, 55, 65.41, 55, 73.42, 65.41, 49, 55];
+        const bass = [110, 110, 130.81, 110, 146.83, 130.81, 98, 110];
+        const lead = [220, 0, 261.63, 329.63, 293.66, 0, 261.63, 246.94];
         if (step % 2 === 0) {
-          const f = bNotes[Math.floor(step / 2) % bNotes.length];
-          tone(musicBus, f, t, 0.42, 'triangle', 0.14, 340);
+          const idx = Math.floor(step / 2) % bass.length;
+          tone(musicBus, bass[idx], t, 0.36, 'sawtooth', 0.22, 680);
+          tone(musicBus, bass[idx] * 2, t, 0.26, 'triangle', 0.16, 1200);
         }
-        if (step % 8 === 0) {
-          tone(musicBus, 220, t, 0.55, 'sine', 0.045, 780);
-          tone(musicBus, 329.63, t + 0.08, 0.48, 'sine', 0.032, 920);
+        if (step % 4 === 0) {
+          const l = lead[Math.floor(step / 4) % lead.length];
+          if (l > 0) tone(musicBus, l, t, 0.42, 'triangle', 0.14, 1600);
         }
-        if (step % 16 === 12) {
-          tone(musicBus, 880, t, 0.14, 'sine', 0.025, 1400);
+        if (step % 4 === 2) {
+          noiseHit(musicBus, t, 0.04, 3400, 1.5, 0.07);
+        }
+        if (step % 16 === 0) {
+          tone(musicBus, 440, t, 0.18, 'sine', 0.09, 1800);
         }
       }
       step++;
@@ -4657,7 +4703,9 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
   }
 
   function syncViewportOnly() {
+    try { if (isRealBrowser && win.scrollTo) win.scrollTo(0, 0); } catch (_) {}
     try { resizePlayCanvas(); } catch (_) {}
+    try { clampCam(); } catch (_) {}
     try { resizeStingerCanvas(); } catch (_) {}
     try { updateHud(); } catch (_) {}
   }
@@ -4693,9 +4741,13 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
       }
       lastSideKey = '';
       updateHud();
-      doc.addEventListener('pointerdown', function () {
+      const wakeRestoredAudio = function () {
         try { audio.unlock(); audio.setMode('tactical'); } catch (_) {}
-      }, { once: true, passive: true });
+        doc.removeEventListener('click', wakeRestoredAudio, true);
+        doc.removeEventListener('touchend', wakeRestoredAudio, true);
+      };
+      doc.addEventListener('click', wakeRestoredAudio, true);
+      doc.addEventListener('touchend', wakeRestoredAudio, true);
       return true;
     } catch (_) {
       return false;
@@ -4771,24 +4823,53 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
     });
 
     const restored = restoreLiveSnapshot();
-    if (!restored) {
+    if (restored) {
+      setTimeout(syncViewportOnly, 80);
+      setTimeout(syncViewportOnly, 260);
+      setTimeout(syncViewportOnly, 650);
+    } else {
+      let briefAudioEngaged = false;
       const engageBriefingAudio = function () {
+        if (started) {
+          doc.removeEventListener('click', engageBriefingAudio, true);
+          doc.removeEventListener('touchend', engageBriefingAudio, true);
+          doc.removeEventListener('keydown', engageBriefingAudio, true);
+          return;
+        }
+        try {
+          audio.unlock();
+          audio.setMode('briefing');
+          if (!briefAudioEngaged) {
+            briefAudioEngaged = true;
+            audio.sfx('cmd');
+          }
+        } catch (_) {}
         const hint = doc.getElementById('briefAudioHint');
         if (hint) hint.classList.add('hidden');
-        if (!started) {
-          try { audio.unlock(); audio.setMode('briefing'); } catch (_) {}
-        }
       };
-      try { audio.unlock(); audio.setMode('briefing'); } catch (_) {}
-      doc.addEventListener('pointerdown', engageBriefingAudio, { once: true, passive: true });
-      doc.addEventListener('keydown', engageBriefingAudio, { once: true, passive: true });
+      doc.addEventListener('click', engageBriefingAudio, true);
+      doc.addEventListener('touchend', engageBriefingAudio, true);
+      doc.addEventListener('keydown', engageBriefingAudio, true);
     }
 
     win.addEventListener('resize', syncViewportOnly, { passive: true });
     win.addEventListener('orientationchange', function () {
       setTimeout(syncViewportOnly, 80);
       setTimeout(syncViewportOnly, 260);
+      setTimeout(syncViewportOnly, 650);
     }, { passive: true });
+    if (win.visualViewport) {
+      win.visualViewport.addEventListener('resize', syncViewportOnly, { passive: true });
+    }
+    if (typeof ResizeObserver !== 'undefined') {
+      const playCol = doc.querySelector('.playCol');
+      if (playCol) {
+        try {
+          const ro = new ResizeObserver(function () { syncViewportOnly(); });
+          ro.observe(playCol);
+        } catch (_) {}
+      }
+    }
     win.addEventListener('pagehide', saveLiveSnapshot);
     win.addEventListener('beforeunload', saveLiveSnapshot);
     doc.addEventListener('visibilitychange', function () {
