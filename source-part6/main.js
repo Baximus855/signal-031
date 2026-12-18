@@ -111,13 +111,13 @@
     }
 
     function clampCam() {
-    const maxX = S.MAP_W - viewW;
-    const maxY = S.MAP_H - viewH;
-    if (maxX <= 0) cam.x = maxX * 0.5;
-    else cam.x = Math.max(0, Math.min(maxX, cam.x));
-    if (maxY <= 0) cam.y = maxY * 0.5;
-    else cam.y = Math.max(0, Math.min(maxY, cam.y));
-  }
+    if (!Number.isFinite(cam.x)) cam.x = 0;
+    if (!Number.isFinite(cam.y)) cam.y = 0;
+      const maxX = Math.max(0, sim.state.width - viewW);
+      const maxY = Math.max(0, sim.state.height - viewH);
+      cam.x = Math.max(0, Math.min(maxX, cam.x));
+      cam.y = Math.max(0, Math.min(maxY, cam.y));
+    }
 
     function centerCamOn(wx, wy) {
       cam.x = wx - viewW * 0.5;
@@ -1479,9 +1479,10 @@
       if (els.defeatOverlay) els.defeatOverlay.classList.add('hidden');
       stopStingerLoop();
       resizePlayCanvas();
-      if (data.cam && typeof data.cam.x === 'number' && typeof data.cam.y === 'number') {
+      if (data.cam && Number.isFinite(data.cam.x) && Number.isFinite(data.cam.y)) {
         cam.x = data.cam.x;
         cam.y = data.cam.y;
+        clampCam();
       }
       lastSideKey = '';
       updateHud();

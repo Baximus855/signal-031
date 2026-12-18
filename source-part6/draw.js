@@ -379,8 +379,8 @@ function renderBattlefield(ctx, w, h, st, cam, placement, timeSec) {
           }
           ctx.restore();
         
-      if (b.type === 'rocket' && b.team === 'player' && state.lowPower) {
-        const pulse = 0.55 + 0.45 * Math.sin((state.time || 0) * 9);
+      if (b.type === 'rocket' && b.team === 'player' && w.lowPower) {
+        const pulse = 0.55 + 0.45 * Math.sin((w.time || 0) * 9);
         ctx.save();
         ctx.fillStyle = 'rgba(12, 6, 8, 0.52)';
         ctx.beginPath();
