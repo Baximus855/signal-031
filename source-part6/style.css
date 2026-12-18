@@ -582,20 +582,23 @@ html, body {
 
 /* TOOLBAR_DECRAMP_V32 */
 .sideCol {
-  width: clamp(112px, 29vw, 146px) !important;
+  width: clamp(104px, 28vw, 148px) !important;
   box-sizing: border-box !important;
   padding-bottom: max(4px, env(safe-area-inset-bottom)) !important;
 }
 .miniWrap {
   width: 100% !important;
-  height: 86px !important;
+  height: auto !important;
+  padding: 3px 2px !important;
+  box-sizing: border-box !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
 }
 #miniCanvas {
-  width: 84px !important;
-  height: 84px !important;
+  width: min(calc(100% - 4px), clamp(66px, 12.5dvh, 102px)) !important;
+  height: auto !important;
+  aspect-ratio: 1 / 1 !important;
 }
 .sideScroll {
   padding: 3px !important;
@@ -614,12 +617,12 @@ html, body {
 .sideBtn {
   min-height: 30px !important;
   padding: 3px 4px !important;
-  font-size: 9.5px !important;
+  font-size: clamp(8.5px, 2.4vw, 10px) !important;
   line-height: 1.12 !important;
   gap: 1px !important;
 }
 .sideBtn .sub {
-  font-size: 8px !important;
+  font-size: clamp(7.5px, 2vw, 8.5px) !important;
   line-height: 1.05 !important;
 }
 .groupRow {
@@ -631,10 +634,62 @@ html, body {
 .grpBtn {
   min-height: 29px !important;
   padding: 3px 2px !important;
-  font-size: 9px !important;
+  font-size: clamp(8.5px, 2.3vw, 10px) !important;
   letter-spacing: 0.01em !important;
   white-space: nowrap !important;
 }
 #grp3 {
   grid-column: 1 / -1 !important;
+}
+
+@media (max-height: 520px) and (min-width: 500px) {
+  .sideCol {
+    width: clamp(144px, 24vw, 182px) !important;
+  }
+  #miniCanvas {
+    width: 62px !important;
+  }
+  .sideBtn {
+    min-height: 26px !important;
+    font-size: 9px !important;
+  }
+  .groupRow {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  .grpBtn {
+    min-height: 26px !important;
+    font-size: 8.5px !important;
+  }
+  #grp3 {
+    grid-column: auto !important;
+  }
+}
+
+@media (min-width: 720px) and (min-height: 521px) {
+  .sideCol {
+    width: clamp(164px, 18vw, 210px) !important;
+  }
+  #miniCanvas {
+    width: clamp(112px, 15dvh, 144px) !important;
+  }
+  .sideBtn {
+    min-height: 34px !important;
+    padding: 5px 6px !important;
+    font-size: 10.5px !important;
+  }
+  .sideBtn .sub {
+    font-size: 9px !important;
+  }
+  .groupRow {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+    padding: 5px 4px !important;
+  }
+  .grpBtn {
+    min-height: 32px !important;
+    font-size: 9.5px !important;
+  }
+  #grp3 {
+    grid-column: auto !important;
+  }
 }
