@@ -701,6 +701,7 @@
 
     function startMission() {
     if (typeof resetFinaleSession === 'function') resetFinaleSession();
+    if (typeof saveLiveSnapshot === 'function') setTimeout(saveLiveSnapshot, 100);
       audio.unlock();
       audio.setMode('tactical');
       audio.sfx('cmd');
@@ -1373,34 +1374,28 @@
   function isLiveMatchScreen() {
     if (!started || !sim || typeof sim.exportSnapshot !== 'function') return false;
     if (els.briefOverlay && !els.briefOverlay.classList.contains('hidden')) return false;
-    if (els.endingOverlay && !els.endingOverlay.classList.contains('hidden')) return false;
-    if (els.defeatOverlay && !els.defeatOverlay.classList.contains('hidden')) return false;
-    if (els.stingerOverlay && !els.stingerOverlay.classList.contains('hidden')) return false;
-    const codecOv = doc.getElementById('codecOverlay');
-    if (codecOv && !codecOv.classList.contains('hidden')) return false;
     return true;
   }
 
-  function saveLiveSnapshot() {
+  function clearLiveSnapshot() {
     if (!isRealBrowser) return;
+    try { if (win.localStorage) win.localStorage.removeItem(LIVE_SAVE_KEY); } catch (_) {}
+    try { if (win.sessionStorage) win.sessionStorage.removeItem(LIVE_SAVE_KEY); } catch (_) {}
+  }
+
+  function saveLiveSnapshot() {
+    if (!isRealBrowser || !isLiveMatchScreen()) return;
     try {
-      if (isLiveMatchScreen()) {
-        const payload = {
-          ts: Date.now(),
-          selectedMode: selectedMode,
-          zoomIdx: zoomIdx,
-          zoom: zoom,
-          cam: { x: cam.x, y: cam.y },
-          snap: sim.exportSnapshot()
-        };
-        win.localStorage.setItem(LIVE_SAVE_KEY, JSON.stringify(payload));
-      } else if (
-        (els.endingOverlay && !els.endingOverlay.classList.contains('hidden')) ||
-        (els.defeatOverlay && !els.defeatOverlay.classList.contains('hidden')) ||
-        (els.stingerOverlay && !els.stingerOverlay.classList.contains('hidden'))
-      ) {
-        win.localStorage.removeItem(LIVE_SAVE_KEY);
-      }
+      const payload = JSON.stringify({
+        ts: Date.now(),
+        selectedMode: selectedMode,
+        zoomIdx: zoomIdx,
+        zoom: zoom,
+        cam: { x: cam.x, y: cam.y },
+        snap: sim.exportSnapshot()
+      });
+      try { if (win.localStorage) win.localStorage.setItem(LIVE_SAVE_KEY, payload); } catch (_) {}
+      try { if (win.sessionStorage) win.sessionStorage.setItem(LIVE_SAVE_KEY, payload); } catch (_) {}
     } catch (_) {}
   }
 
@@ -1414,13 +1409,17 @@
 
   function restoreLiveSnapshot() {
     if (!isRealBrowser) return false;
+    let raw = null;
+    try { if (win.localStorage) raw = win.localStorage.getItem(LIVE_SAVE_KEY); } catch (_) {}
+    if (!raw) {
+      try { if (win.sessionStorage) raw = win.sessionStorage.getItem(LIVE_SAVE_KEY); } catch (_) {}
+    }
+    if (!raw) return false;
     try {
-      const raw = win.localStorage.getItem(LIVE_SAVE_KEY);
-      if (!raw) return false;
       const data = JSON.parse(raw);
       if (!data || !data.snap || !data.snap.state) return false;
-      if (Date.now() - (data.ts || 0) > 12 * 3600 * 1000) {
-        win.localStorage.removeItem(LIVE_SAVE_KEY);
+      if (Date.now() - (data.ts || 0) > 24 * 3600 * 1000) {
+        clearLiveSnapshot();
         return false;
       }
       selectedMode = data.selectedMode || selectedMode;
@@ -1614,7 +1613,12 @@
     doc.addEventListener('visibilitychange', function () {
       if (doc.hidden) saveLiveSnapshot();
     });
-    setInterval(saveLiveSnapshot, 1500);
+    doc.addEventListener('pointerup', function () { saveLiveSnapshot(); }, { passive: true });
+    ['replayPartBtn', 'retryDefeatBtn', 'stingerReplayPart'].forEach(function (id) {
+      const b = doc.getElementById(id);
+      if (b) b.addEventListener('click', clearLiveSnapshot, true);
+    });
+    setInterval(saveLiveSnapshot, 1000);
   }
   // END_FINALE_AND_PERSIST_V3
 
