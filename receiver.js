@@ -250,6 +250,10 @@ function align(announce=true){
   gauge(false);
   if(announce)audition();
 }
+function normalizeSignature(v) {
+  return String(v || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim().replace(/\s+/g, ' ');
+}
+
 function recovered(show){
   view=show;
   const spec=show==='spec', c=E('recovered');
@@ -260,7 +264,7 @@ function recovered(show){
   E('zoomSpec').setAttribute('aria-pressed',String(zoom));
   c.parentElement.classList.toggle('zoomed',zoom);
   if(spec){
-    if(!decodedMap)decodedMap=DSP.spectrum(mastered);
+    if(!decodedMap && typeof mastered!=='undefined')decodedMap=DSP.spectrum(mastered);
     plot(c,decodedMap,zoom?279:0);
     c.setAttribute('aria-label','A lighthouse. The sound reads Thank you, user. You activated ONYX.');
     E('unit').textContent='0.78–5.16 kHz';
